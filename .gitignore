@@ -145,8 +145,11 @@ dist
 .pnp.*
 
 # Song audio stays local (large, and not ours to redistribute)
-ui/public/*.wav
+*.wav
 ui/public/*.mp3
 
 # Sequences the Sequence Player renders, made by src/export-sequence.ts
 ui/public/*.sequence.json
+
+# VS Code workspace file (personal)
+led-rings.code-workspace
