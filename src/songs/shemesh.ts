@@ -121,19 +121,22 @@ const shemesh = async () => {
         for (let i = 0; i < STAR_FADE_STEPS; i++)
           stars(k, peak, STAR_FADE_START + i * step, STAR_FADE_START + (i + 1) * step, 1 - (i + 0.5) / STAR_FADE_STEPS);
       }));
-      elements(STAR_PEAK.map(([ring]) => ring), () => beats(0, 4, () => fade({ start: 0, end: 1 })));
-      // The 6 bottom rings stay dark through bar 2, then come in over bars 3-6 (beats BOTTOM_FROM - BOTTOM_IN) pixel by
-      // pixel, in a scattered order: along rand the sky shows only from an edge moving steadily from 1 down to 0, so
-      // the lit part grows from 1 - 1 to 0 - 1, rand's shuffled order lighting the pixels one at a time all over the
-      // ring. Below the edge is blacked out by a dark snake from 0 up to just below it.
-      const BOTTOM_FROM = 8, BOTTOM_IN = 24;
+      // Each ring's colors come in from its outer edge inwards, not the whole ring at once: along rad the ring shows
+      // only from an edge moving steadily from 1 (the outer edge) down to 0 (the inner side, facing the center), so
+      // the lit part grows from the outside in. Below the edge is blacked out by a dark snake from 0 up to just below
+      // it. The 6 top rings (with their stars) come in over bars 1-2 (beats 0 - TOP_IN); the 6 bottom rings stay dark
+      // through bar 2, then come in over bars 3-6 (beats BOTTOM_FROM - BOTTOM_IN).
+      const TOP_IN = 8, BOTTOM_FROM = 8, BOTTOM_IN = 24;
+      const revealFromOutside = (rings: number[], from: number, to: number) =>
+        elements(rings, () => beats(from, to, () => segment("rad", () => {
+          addEffect({ snake_brightness: {
+            head: { linear: { start: 0.999, end: -0.001 } }, tail_length: { linear: { start: 1.009, end: 0.009 } }, cyclic: false,
+            mult_factor_decrease: { const_value: { value: 0 } },
+          } });
+        })));
+      revealFromOutside(STAR_PEAK.map(([ring]) => ring), 0, TOP_IN);
       elements([3, 4, 5, 6, 7, 8], () => beats(0, BOTTOM_FROM, () => fade({ start: 0, end: 0 })));
-      elements([3, 4, 5, 6, 7, 8], () => beats(BOTTOM_FROM, BOTTOM_IN, () => segment(segment_rand, () => {
-        addEffect({ snake_brightness: {
-          head: { linear: { start: 0.999, end: -0.001 } }, tail_length: { linear: { start: 1.009, end: 0.009 } }, cyclic: false,
-          mult_factor_decrease: { const_value: { value: 0 } },
-        } });
-      })));
+      revealFromOutside([3, 4, 5, 6, 7, 8], BOTTOM_FROM, BOTTOM_IN);
     });
 
     // Sun up, beats 64-116: the sun moves across the sky, from ring 9 over the top to ring 1. It fades in from beat
@@ -1015,10 +1018,12 @@ const shemesh = async () => {
         beats(STILL + 2 * k, STILL + 2 * k + 2, () => cycle(1, () => addEffect({
           snake_brightness: { head: L(0, 1 + STILL_TAIL), tail_length: K(STILL_TAIL), cyclic: false, mult_factor_increase: L(0, peak) },
         }))))));
-      // Beats 378-383, "blue wind": the bottom four rings (4-7) turn into the sea, as in verse 1, and stay it for the
-      // rest of the verse (through its fade-out, until the chorus' sparkles take each ring over): over SEA_TURN their
-      // hue slides smoothly down by SEA_SHIFT (through red and violet to blue, rather than through green), then the
-      // sea's blue itself, paler on the outer two, near the sun. Over the water the wind blows, once over beats
+      // Beats 378-383, "blue wind": the bottom four rings (4-7) turn into the sea, as in verse 1, only while the wind
+      // blows; the rest of the verse they keep the sun coloring like every other ring. Over SEA_TURN the verse's
+      // coloring on them slides smoothly to the sea: its hue down by SEA_SHIFT (through red and violet to blue, rather
+      // than through green), its saturation to the sea's (paler on the outer two, near the sun) and its brightness to
+      // SEA_VAL. From SEA_BACK, as "raise your head up" dims the bottom rings almost to black, it all slides back to
+      // the coloring over SEA_BACK_LEN, so the change back happens in the dark. Over the water the wind blows, once over beats
       // 378-383: a single burst of wind, scattered whitening flecks (a snake on rand lowering the saturation, most at
       // its head, passing once through the ring over WIND_GUST beats), emerges on the rightmost sea ring (4) and passes
       // on to the left (5, 6, 7), each ring WIND_LAG behind the one to its right and weaker (its head's saturation from
@@ -1036,9 +1041,18 @@ const shemesh = async () => {
         [6, { hue: 0.66, sat: 1, val: SEA_VAL }],
         [7, { hue: 0.66, sat: 0.85, val: SEA_VAL }],
       ];
+      const SEA_BACK = 383, SEA_BACK_LEN = 3;
       VERSE2_SEA.forEach(([ring, sea], k) => elements([ring], () => {
-        beats(WIND, WIND + SEA_TURN, () => addEffect({ timed_hue: { offset_factor: L(0, SEA_SHIFT) } }));
-        beats(WIND + SEA_TURN, VERSE2_END + VERSE2_FADE_OUT, () => constColor(sea));
+        // The verse's coloring turned toward the sea: `f(coloring, sea)` gives each change over time, from its value
+        // that leaves the coloring as it is (hue offset 0, saturation and brightness times 1) to its value at sea.
+        const toSea = (f: (coloring: number, atSea: number) => object) => {
+          addEffect({ timed_hue: { offset_factor: f(0, SEA_SHIFT) } });
+          if (sea.sat < 1) addEffect({ timed_saturation: { mult_factor_decrease: f(1, sea.sat) } });
+          addEffect({ timed_brightness: { mult_factor_decrease: f(1, sea.val) } });
+        };
+        beats(WIND, WIND + SEA_TURN, () => toSea((coloring, atSea) => L(coloring, atSea)));
+        beats(WIND + SEA_TURN, SEA_BACK, () => toSea((_, atSea) => K(atSea)));
+        beats(SEA_BACK, SEA_BACK + SEA_BACK_LEN, () => toSea((coloring, atSea) => L(atSea, coloring)));
         beats(WIND + k * WIND_LAG, WIND + k * WIND_LAG + WIND_GUST, () => segment(segment_rand, () => addEffect({
           snake_saturation: { head: L(0, 1 + WIND_TAIL), tail_length: K(WIND_TAIL), cyclic: false, mult_factor_decrease: L(1, WIND_SAT + k * WIND_WEAKEN) },
         })));
@@ -1046,30 +1060,41 @@ const shemesh = async () => {
           snake_brightness: { head: L(0, 1), tail_length: K(GLINT_TAIL), cyclic: true, mult_factor_increase: { sin: { min: 0, max: GLINT_PEAK - k * GLINT_WEAKEN, phase: -0.25, repeats: 1 } } },
         }))));
       }));
-      // Beats 383-386, "raise your head up": the light climbs the big ring. Ring r's height h runs from 0 at the bottom
-      // to 1 at the top; it dims to RAISE_LOW + (1 - RAISE_LOW) h² (the bottom rings nearly black, the top ones still
-      // lit), starting RAISE_DELAY h beats in and taking RAISE_DIM beats, so the bottom goes dark first and the
-      // darkness creeps upward, all within the first beat; the top rings also lift a little brighter (RAISE_TOP h³).
-      // Then kept for 2 beats, to RAISE_END, the dark bottom moving with the beat: on each beat the light reaches
-      // RAISE_PUSH further down (every ring lit as if it were that much higher) and the darkness stretches back up by
-      // the middle of the beat (a sin once a beat). Then filling back to the coloring gradually over the next
-      // RAISE_BACK beat (under the inward darkening that starts there).
+      // While the bottom rings are the sea, the ring on each side of it (SEA_GAP_RINGS: 3, 8) is dark, so a gap
+      // separates the blue from the sun rings: it fades out over SEA_TURN as the sea turns, and stays dark until the
+      // end of "raise your head up" (below, dark there anyway), filling back with every other ring from 386.
+      const SEA_GAP_RINGS = [3, 8];
+      elements(SEA_GAP_RINGS, () => {
+        beats(WIND, WIND + SEA_TURN, () => addEffect({ timed_brightness: { mult_factor_decrease: L(1, 0) } }));
+        beats(WIND + SEA_TURN, SEA_BACK + SEA_BACK_LEN, () => addEffect({ timed_brightness: { mult_factor_decrease: K(0) } }));
+      });
+      // Beats 383-386, "raise your head up": the light climbs to the top of the big ring. Ring r's height h runs from
+      // 0 at the bottom to 1 at the top. Over the first beat the rings darken from the bottom up (each starting
+      // RAISE_DELAY h beats in and taking RAISE_DIM beats), until at beat 384 only the 2 top rings (RAISE_TOP_RINGS:
+      // 11, 12) stay lit, at RAISE_LOW + (1 - RAISE_LOW) h² and lifted a little brighter (RAISE_TOP h³), and every
+      // other ring is nearly black (RAISE_LOW). Then kept for 2 beats, to RAISE_END, moving with the beat: on each
+      // beat the light reaches 2 rings further down (RAISE_NEXT_RINGS: 10, 1) at full, and they go dark again by the
+      // middle of the beat (a sin once a beat); they stay lit through the first beat, into the first of them. Then
+      // filling back to the coloring gradually over the next RAISE_BACK beat (under the inward darkening that starts there).
       const RAISE = 383, RAISE_END = 386, RAISE_LOW = 0.04, RAISE_DELAY = 0.5, RAISE_DIM = 0.5, RAISE_TOP = 0.3, RAISE_BACK = 1;
-      const RAISE_PUSH = 0.15, RAISE_HELD = RAISE + 1;
+      const RAISE_HELD = RAISE + 1, RAISE_TOP_RINGS = [11, 12], RAISE_NEXT_RINGS = [10, 1];
       all.forEach(ring => elements([ring], () => {
         const h = (Math.cos(((ring + 0.5) * Math.PI) / 6) + 1) / 2;
-        const lowAt = (h: number) => RAISE_LOW + (1 - RAISE_LOW) * h * h;
-        const low = lowAt(h), pushed = lowAt(Math.min(1, h + RAISE_PUSH)), top = RAISE_TOP * h * h * h;
+        const isTop = RAISE_TOP_RINGS.includes(ring), isNext = RAISE_NEXT_RINGS.includes(ring);
+        // The ring's brightness over beats 384-386: between `low` (the middle of each beat) and `high` (on the beats).
+        const low = isTop ? RAISE_LOW + (1 - RAISE_LOW) * h * h : RAISE_LOW;
+        const high = isNext ? 1 : low;
+        const top = isTop ? RAISE_TOP * h * h * h : 0;
         const dimFrom = RAISE + RAISE_DELAY * h, dimTo = dimFrom + RAISE_DIM, backFrom = RAISE_END;
         const both = (dec: object, inc: object) => {
           addEffect({ timed_brightness: { mult_factor_decrease: dec } });
           addEffect({ timed_brightness: { mult_factor_increase: inc } });
         };
-        beats(dimFrom, dimTo, () => both(L(1, low), L(0, top)));
-        if (dimTo < RAISE_HELD) beats(dimTo, RAISE_HELD, () => both(K(low), K(top)));
-        beats(RAISE_HELD, backFrom, () =>
-          both({ sin: { min: low, max: pushed, phase: 0.25, repeats: backFrom - RAISE_HELD } }, K(top)));
-        beats(backFrom, backFrom + RAISE_BACK, () => both(L(low, 1), L(top, 0)));
+        beats(dimFrom, dimTo, () => both(L(1, high), L(0, top)));
+        if (dimTo < RAISE_HELD) beats(dimTo, RAISE_HELD, () => both(K(high), K(top)));
+        beats(RAISE_HELD, backFrom, () => both(low === high ? K(low)
+          : { sin: { min: low, max: high, phase: 0.25, repeats: backFrom - RAISE_HELD } }, K(top)));
+        beats(backFrom, backFrom + RAISE_BACK, () => both(L(high, 1), L(top, 0)));
       }));
       // Beats 386-389, the same inward: on every ring the light gathers to its inner side (towards the center of the
       // installation) and its outside goes dark. A dark snake on rad with its head past the rim and its tail growing
@@ -1095,13 +1120,6 @@ const shemesh = async () => {
       const FLOW_FAST: [number, number] = [393, 399];
       galleryRange("flow", VERSE2_FLOW[0], 390, FLOW_FAST[0]);
       galleryRange("flow", { ...VERSE2_FLOW[0], speed: "fast" }, FLOW_FAST[0], FLOW_FAST[1]);
-      // The flow brings its own warm coloring (hue about 0.02-0.14); on the sea rings it is turned to the sea's blue
-      // (and saturation), so the light flows over the water.
-      const FLOW_TO_SEA = -0.41;
-      VERSE2_SEA.forEach(([ring, sea]) => elements([ring], () => beats(390, FLOW_FAST[1], () => {
-        addEffect({ timed_hue: { offset_factor: K(FLOW_TO_SEA) } });
-        if (sea.sat < 1) addEffect({ timed_saturation: { mult_factor_decrease: K(sea.sat) } });
-      })));
       // The fade-out (beats 400-406) brings in the chorus' red sparkles, a square of rings a beat: on beats 400, 401
       // and 402 one square (rings 1, 4, 7, 10, then 2, 5, 8, 11, then 3, 6, 9, 12) turns to the chorus' sun coloring
       // with a flash of its sparkles, fading out to the static sparkles of the chorus 2 intro, while the rings still
