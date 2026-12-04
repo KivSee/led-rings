@@ -1,19 +1,20 @@
 """
 Rings show controller: triggers with RFID interaction, then songs.
 
-Cycle (the live show opens with the first song in SONG_ORDER, then step 1)
+Cycle (the live show opens with the first song of the order, then step 1)
   1. Trigger phase (PHASE_SECONDS): a trigger from TRIGGER_LIST plays and RFID is
      live (boxes show "ready").
-  2. No interaction: when the phase ends, the next song in SONG_ORDER plays (skipping
+  2. No interaction: when the phase ends, the next song in the order plays (skipping
      it if it is the song that just played), then after a dark pause of SONG_GAP_SECONDS
-     the next trigger starts.
+     the next trigger starts. Each song has a chance (control page): when its turn comes it
+     plays with that chance, otherwise the order goes on to the next song (which rolls its own).
   3. First chip (A): agent (AGENT_SONG) plays at once and A is remembered. Until agent ends plus
      SECOND_CHIP_GRACE seconds, a different chip (B) may be tapped (boxes show a
      rainbow). More taps of A do nothing. The trigger phase clock is paused while
      agent plays.
   4. Second chip (B != A) in time: agent is cut, an agent_story (one of
-     STORY_SONGS, at random) plays (boxes show confetti), then the song picked for the pair (A, B) (boxes off), then the next
-     trigger.
+     STORY_SONGS, at random) plays (boxes show confetti), then the song picked for the pair (A, B) from PAIR_SONGS
+     (boxes off), then the next trigger.
   5. No second chip in time: A is forgotten and the trigger we were on resumes with
      the time it had left.
   RFID is ignored while agent_story or a song plays, and in the pause after a song. Brightness is left to the
@@ -23,13 +24,17 @@ Control page (http://<pi>:SHOW_UI_PORT/): shows what plays and the next song.
   Play now: during a trigger phase (or the pause after a song), ends it and plays the next song at once.
   Stop: a song stops and the next trigger starts (so does the pause after a song); agent / agent_story stop and the
     trigger we were on resumes (chip and pair song dropped).
-  Next song: pick any song from SONG_ORDER to play next; the order continues after it.
-  On/Off per song: an off song is left out of the order and of the pair songs, until it is switched on
-    again (kept in DISABLED_FILE, across restarts). A song that is playing when switched off plays on.
+  Next song: pick any song to play next; it plays for sure (its chance doesn't apply, even 0); the order continues
+    after it.
+  Chance per song (CHANCE_STEPS, 0-100 %): how likely the song plays when its turn comes in the order. 0 = off: left
+    out of the order. The next song is rolled ahead, so the page shows what will really play; changing a chance or
+    the order rolls again. A song that is playing when set to 0 plays on.
+  Order: drag the songs to reorder them; the order goes on from the song that was next.
+  Order and chances are kept in SETTINGS_FILE across restarts (SONG_ORDER is the default order).
 
-Pair -> song uses rendezvous hashing over the two chip UIDs (order-independent):
-a pair always gets the same song, pairs spread evenly over the songs, and adding a
-song later only moves about 1/n of the pairs to it.
+Pair -> song uses rendezvous hashing over the two chip UIDs (order-independent), over PAIR_SONGS (the chances
+don't apply): a pair always gets the same song, pairs spread evenly over the songs, and adding a song later only
+moves about 1/n of the pairs to it.
 
 Song ends are read from the trigger service's retained MQTT "trigger" topic: the
 song's name while it plays, {} once it has ended.
@@ -53,10 +58,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # --- show configuration -------------------------------------------------------
 
 TRIGGER_LIST = ["background", "background2", "background3"]
-# No two songs by the same author back to back, the wrap-around included:
-# Sapir's (el_jaguar, alor, jamaican_bam_bam) and Oren's (loop, inequal, buttons).
 SONG_ORDER = ["el_jaguar", "loop", "aladdin", "alor", "inequal", "jamaican_bam_bam", "buttons", "shemesh", "children"]
-SAME_AUTHOR = [{"el_jaguar", "alor", "jamaican_bam_bam"}, {"loop", "inequal", "buttons"}]
+PAIR_SONGS = list(SONG_ORDER)  # the songs a pair of chips can get, evenly (its own list; for now all the songs)
+CHANCE_STEPS = (0, 10, 25, 50, 75, 100)   # the chances the control page offers, in %
+ORDER_ROLL_PASSES = 20        # rounds of the order to roll through before playing the first song on regardless
 PHASE_SECONDS = 3 * 60
 AGENT_SONG = "agent1"
 STORY_SONGS = ["agent_story1", "agent_story2"]   # one picked at random per second chip
@@ -72,6 +77,8 @@ MQTT_RFID_TOPIC = "sensors/rfid"
 NUM_BOXES = 5
 DEVICE_QUIET_SECONDS = 20  # rings report every 5 s; this long without a report shows them as quiet
 SHOW_UI_PORT = int(os.environ.get("SHOW_UI_PORT", "8090"))
+SETTINGS_FILE = os.environ.get("SHOW_SETTINGS_FILE", os.path.expanduser("~/rings_show_settings.json"))
+# the on/off list from before the chances: its songs start at 0 % when there is no SETTINGS_FILE yet
 DISABLED_FILE = os.environ.get("SHOW_DISABLED_FILE", os.path.expanduser("~/rings_show_disabled.json"))
 
 # Box LEDs (esp32-Kivsee-box/include/LED_control.h): master_state 0 = off, 1 = confetti
@@ -98,38 +105,66 @@ def pick_song(chip_a, chip_b, songs):
     return max(songs, key=lambda s: hashlib.sha256(f"{pair}|{s}".encode()).digest())
 
 
-def load_disabled(path):
-    """Songs switched off on the control page; a missing or broken file means none. Stale names are dropped."""
+def _read_json(path):
     try:
         with open(path, encoding="utf-8") as f:
-            names = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
-        return set()
-    return set(names) & set(SONG_ORDER) if isinstance(names, list) else set()
+        return None
 
 
-def save_disabled(path, disabled):
+def load_settings(path, disabled_path=None):
+    """(order, chances) from the control page: the song order (SONG_ORDER's songs; any missing are added at the end)
+    and each song's chance in % (100 for a song not in the file). With no settings file yet, the songs of the old
+    on/off file (disabled_path) start at 0. Stale names and bad values are dropped."""
+    order = list(SONG_ORDER)
+    chances = {s: 100 for s in SONG_ORDER}
+    saved = _read_json(path)
+    if isinstance(saved, dict):
+        if isinstance(saved.get("order"), list):
+            names = [x for x in saved["order"] if x in chances]
+            names = list(dict.fromkeys(names))
+            order = names + [x for x in SONG_ORDER if x not in names]
+        for song, chance in (saved.get("chances") if isinstance(saved.get("chances"), dict) else {}).items():
+            if song in chances and isinstance(chance, (int, float)) and not isinstance(chance, bool):
+                chances[song] = int(max(0, min(100, chance)))
+    elif disabled_path:
+        off = _read_json(disabled_path)
+        for song in off if isinstance(off, list) else []:
+            if song in chances:
+                chances[song] = 0
+    if not any(chances.values()):
+        chances = {s: 100 for s in SONG_ORDER}  # never leave the show with nothing to play
+    return order, chances
+
+
+def save_settings(path, order, chances):
     try:
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(sorted(disabled), f)
+            json.dump({"order": order, "chances": chances}, f, indent=1)
         os.replace(tmp, path)
     except OSError as e:
-        log(f"could not save the songs switched off: {e}")
+        log(f"could not save the song order and chances: {e}")
 
 
 # --- the show state machine (no I/O: actions are injected, time is passed in) ---
 
 class Show:
-    def __init__(self, actions, now, start_with_song=False, disabled=()):
+    def __init__(self, actions, now, start_with_song=False, chances=None, order=None, rng=None):
         self.a = actions
-        self.disabled = set(disabled)    # songs switched off on the control page
+        # the song order and each song's chance in % (control page); 0 = off
+        self.order = list(order) if order and sorted(order) == sorted(SONG_ORDER) else list(SONG_ORDER)
+        self.chances = {s: 100 for s in SONG_ORDER}
+        self.chances.update({s: c for s, c in (chances or {}).items() if s in self.chances})
+        self.rng = rng or random.Random()
+        self._roll = None                # (key, (song, order_idx after it)): the next order song, rolled ahead
         self.mode = "trigger"            # trigger | agent | story | song | gap (dark pause after a song)
         self.gap_until = None            # when the pause after a song ends
         self.trig_idx = 0
         self.phase_left = PHASE_SECONDS  # seconds left in the current trigger phase
         self.phase_since = None          # when the phase clock last (re)started; None = paused
-        self.order_idx = 0               # next song in SONG_ORDER
+        self.order_idx = 0               # where the order goes on: the next song in self.order
         self.next_pick = None            # song picked on the control page to play next
         self.last_song = None
         self.chip_a = None               # first chip, waiting for a second one
@@ -193,24 +228,52 @@ class Show:
             self._song_ended(now, song)
 
     def _enabled_songs(self):
-        return [s for s in SONG_ORDER if s not in self.disabled]
+        """Songs with a chance above 0, in order."""
+        return [s for s in self.order if self.chances[s] > 0]
+
+    def _pair_song(self):
+        return pick_song(*self.pair_chips, PAIR_SONGS)
+
+    def _recent_song(self):
+        """The song the next order song must not repeat: the one playing (or the pair song about to), else the
+        one that played last. Taken this way, a song ending doesn't change it, so the roll stays."""
+        if self.mode == "song" and self.expect:
+            return self.expect
+        if self.mode == "story" and self.pair_song:
+            return self.pair_song
+        return self.last_song
+
+    def _roll_order(self, recent):
+        """(song, order_idx after it): from order_idx on, each song in turn plays with its chance. Off songs and
+        the recent one (unless it is the only one on) are passed over. If no roll comes up for many rounds, the
+        first song that may play does."""
+        enabled = self._enabled_songs()
+        n = len(self.order)
+        fallback = None
+        for k in range(ORDER_ROLL_PASSES * n):
+            song = self.order[(self.order_idx + k) % n]
+            if song not in enabled or (song == recent and len(enabled) > 1):
+                continue
+            fallback = fallback or (song, (self.order_idx + k + 1) % n)
+            if self.rng.random() * 100 < self.chances[song]:
+                return song, (self.order_idx + k + 1) % n
+        return fallback or (enabled[0], (self.order.index(enabled[0]) + 1) % n)
 
     def _peek_order_song(self):
-        """(next song, order_idx after it), without advancing."""
+        """(next song, order_idx after it), without advancing. Rolled once and kept until something it depends
+        on changes (the place in the order, the order, the recent song, the chances). A picked song plays for sure."""
         if self.next_pick is not None:
-            return self.next_pick, SONG_ORDER.index(self.next_pick) + 1
-        idx = self.order_idx
-        enabled = self._enabled_songs()
-        for _ in range(len(SONG_ORDER)):
-            song = SONG_ORDER[idx % len(SONG_ORDER)]
-            idx += 1
-            if song in enabled and (song != self.last_song or len(enabled) == 1):
-                return song, idx
-        return enabled[0], self.order_idx
+            return self.next_pick, (self.order.index(self.next_pick) + 1) % len(self.order)
+        recent = self._recent_song()
+        key = (self.order_idx, tuple(self.order), recent, tuple(self.chances[s] for s in SONG_ORDER))
+        if self._roll is None or self._roll[0] != key:
+            self._roll = (key, self._roll_order(recent))
+        return self._roll[1]
 
     def _next_order_song(self):
         song, self.order_idx = self._peek_order_song()
         self.next_pick = None
+        self._roll = None
         return song
 
     def _forget_chip(self):
@@ -237,7 +300,7 @@ class Show:
             return
         # second chip: agent_story, then the pair's song
         self.pair_chips = (self.chip_a, uid)
-        self.pair_song = pick_song(*self.pair_chips, self._enabled_songs())
+        self.pair_song = self._pair_song()
         log(f"second chip {uid}: pair ({self.chip_a}, {uid}) -> '{self.pair_song}'")
         self._forget_chip()
         if self.mode == "trigger":
@@ -316,27 +379,37 @@ class Show:
         return True, f"stopped {song}"
 
     def set_next(self, song):
-        if song not in SONG_ORDER:
+        """Pick the next song: it plays for sure, whatever its chance (0 included)."""
+        if song not in self.order:
             return False, f"unknown song '{song}'"
-        if song in self.disabled:
-            return False, f"{song} is switched off"
         self.next_pick = song
         log(f"next song set to '{song}' (control page)")
         return True, f"next song: {song}"
 
-    def set_enabled(self, song, enabled):
-        """Switch a song on or off. A song waiting to play next (picked, or for a pair) gives way to another."""
-        if song not in SONG_ORDER:
+    def set_chance(self, song, chance):
+        """Set a song's chance (0-100 %). The next order song is rolled again (a picked song stays picked, and a
+        pair song plays whatever the chances)."""
+        if song not in self.order:
             return False, f"unknown song '{song}'"
-        if not enabled and self._enabled_songs() == [song]:
+        if isinstance(chance, bool) or not isinstance(chance, (int, float)) or not 0 <= chance <= 100:
+            return False, "the chance has to be 0-100"
+        chance = int(chance)
+        if chance == 0 and self._enabled_songs() == [song]:
             return False, "at least one song has to stay on"
-        (self.disabled.discard if enabled else self.disabled.add)(song)
-        if not enabled and self.next_pick == song:
-            self.next_pick = None
-        if not enabled and self.pair_song == song:
-            self.pair_song = pick_song(*self.pair_chips, self._enabled_songs())
-        log(f"song '{song}' switched {'on' if enabled else 'off'} (control page)")
-        return True, f"{song} is {'on' if enabled else 'off'}"
+        self.chances[song] = chance
+        log(f"song '{song}' chance set to {chance} % (control page)")
+        return True, f"{song}: {chance} %"
+
+    def set_order(self, order):
+        """Reorder the songs (all of them, each once). The order goes on from the song that was next in it, at its
+        new place; the next song is rolled again."""
+        if not isinstance(order, list) or sorted(order, key=str) != sorted(self.order):
+            return False, "the order has to list every song once"
+        coming = self.order[self.order_idx % len(self.order)]
+        self.order = list(order)
+        self.order_idx = self.order.index(coming)
+        log("song order set to " + ", ".join(self.order) + " (control page)")
+        return True, "order saved"
 
     def state(self, now):
         phase_left = None
@@ -353,8 +426,9 @@ class Show:
             "next_song": self._peek_order_song()[0],
             "next_picked": self.next_pick is not None,
             "last_song": self.last_song,
-            "songs": SONG_ORDER,
-            "disabled": sorted(self.disabled),
+            "songs": list(self.order),
+            "chances": dict(self.chances),
+            "chance_steps": list(CHANCE_STEPS),
         }
 
     def tick(self, now):
@@ -475,14 +549,24 @@ CONTROL_PAGE = """<!doctype html>
   #stop { background: #a33; padding-left: 26px; padding-right: 26px; }
   #play:disabled, #stop:disabled { background: #333; color: #777; cursor: default; }
   h2 { font-size: 14px; color: #888; font-weight: 500; margin: 0 0 8px; }
-  .songs { display: grid; gap: 8px; }
-  .row { display: flex; gap: 8px; }
-  .song { flex: 1; min-width: 0; text-align: left; padding: 14px; background: #1c1c1c; display: flex; justify-content: space-between; }
-  .toggle { flex: none; width: 60px; background: #264; color: #bfc; font-size: 14px; font-weight: 600; }
-  .row.off .toggle { background: #333; color: #999; }
-  .row.off .song { color: #777; text-decoration: line-through; cursor: default; }
-  .song.next { background: #234; outline: 2px solid #48f; }
-  .song.playing { background: #2a2a1a; }
+  .songs { display: grid; gap: 10px; }
+  .row { background: #1c1c1c; border-radius: 10px; overflow: hidden; }
+  .top { display: flex; }
+  .grip { flex: none; display: flex; align-items: center; padding: 0 4px 0 12px; color: #666; font-size: 20px;
+    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .song { flex: 1; min-width: 0; text-align: left; padding: 12px 14px 8px 6px; background: transparent; display: flex; justify-content: space-between; border-radius: 0; }
+  .songs .row.dragging { opacity: .9; outline: 2px dashed #bbb; box-shadow: 0 6px 18px #000a; position: relative; z-index: 1; }
+  .songs .row.dragging .grip { cursor: grabbing; color: #eee; }
+  .chance { display: flex; gap: 4px; padding: 0 8px 8px; }
+  .chance button { flex: 1; padding: 7px 0; background: #262626; color: #999; font-size: 13px; border-radius: 6px; }
+  .chance button.sel { background: #264; color: #cfd; font-weight: 600; }
+  .chance button.zero.sel { background: #533; color: #fbb; }
+  .row.off .song > span:first-child > span:first-child { color: #777; text-decoration: line-through; }
+  .pct { color: #8c8; font-size: 12px; margin-left: 8px; }
+  .row.off .pct { color: #c77; }
+  .row.next { outline: 2px solid #48f; }
+  .row.next { background: #234; }
+  .row.playing { background: #2a2a1a; }
   .tag { font-size: 12px; color: #8af; }
   .song.playing .tag { color: #db6; }
   #msg { min-height: 20px; color: #f88; font-size: 14px; margin-top: 12px; }
@@ -500,7 +584,8 @@ CONTROL_PAGE = """<!doctype html>
 <h1>Rings Show</h1>
 <div class="status"><div class="mode" id="mode">connecting...</div><div class="now" id="now"></div><div class="sub" id="sub"></div></div>
 <div class="controls"><button id="play" disabled>Play now</button><button id="stop" disabled>Stop</button></div>
-<h2>Next song (tap to choose). Off songs stay out of the show.</h2>
+<h2>Tap a name to play it next (for sure). The numbers: how likely a song plays when its turn comes (off = never).
+Drag &#x2807; to change the order.</h2>
 <div class="songs" id="songs"></div>
 <div id="msg"></div>
 <div class="devices"><h2 id="devsum">Devices</h2><div id="devices"></div></div>
@@ -529,28 +614,75 @@ function render() {
   $('play').disabled = !between;
   $('play').textContent = between ? 'Play ' + st.next_song + ' now' : 'Play now (between songs only)';
   $('stop').disabled = st.mode === 'trigger';
-  $('songs').replaceChildren(...st.songs.map(name => {
+  if (!drag) $('songs').replaceChildren(...st.songs.map(name => {
     const b = document.createElement('button');
     const playing = st.mode === 'song' && st.playing === name;
-    const off = st.disabled.includes(name);
+    const chance = st.chances[name];
+    const off = chance === 0;
     b.className = 'song' + (name === st.next_song ? ' next' : '') + (playing ? ' playing' : '');
-    b.disabled = off;
     const tag = name === st.next_song ? (st.next_picked ? 'next (picked)' : 'next') : playing ? 'playing' : '';
-    b.innerHTML = '<span></span><span class="tag"></span>';
-    b.firstChild.textContent = name;
+    b.innerHTML = '<span><span></span><span class="pct"></span></span><span class="tag"></span>';
+    b.firstChild.firstChild.textContent = name;
+    b.firstChild.lastChild.textContent = off ? 'off' : chance + ' %';
     b.lastChild.textContent = tag;
     b.onclick = () => send('/api/next', { song: name });
-    const t = document.createElement('button');
-    t.className = 'toggle';
-    t.textContent = off ? 'Off' : 'On';
-    t.setAttribute('aria-label', name + ' in the show: ' + t.textContent);
-    t.onclick = () => send('/api/song-enabled', { song: name, enabled: off });
+    const steps = st.chance_steps.includes(chance) ? st.chance_steps : [...st.chance_steps, chance].sort((x, y) => x - y);
+    const bar = document.createElement('div');
+    bar.className = 'chance';
+    bar.append(...steps.map(c => {
+      const s = document.createElement('button');
+      s.className = (c === chance ? 'sel' : '') + (c === 0 ? ' zero' : '');
+      s.textContent = c === 0 ? 'off' : c + '%';
+      s.setAttribute('aria-label', name + ' chance ' + (c === 0 ? 'off' : c + ' percent'));
+      s.onclick = () => { if (c !== chance) send('/api/song-chance', { song: name, chance: c }); };
+      return s;
+    }));
     const row = document.createElement('div');
-    row.className = 'row' + (off ? ' off' : '');
-    row.append(b, t);
+    row.className = 'row' + (off ? ' off' : '') + (name === st.next_song ? ' next' : '') + (playing ? ' playing' : '');
+    row.dataset.song = name;
+    const grip = document.createElement('span');
+    grip.className = 'grip';
+    grip.textContent = '\\u2807';
+    grip.title = 'Drag to change the order';
+    grip.onpointerdown = e => startDrag(e, row, grip);
+    const top = document.createElement('div');
+    top.className = 'top';
+    top.append(grip, b);
+    row.append(top, bar);
     return row;
   }));
   renderDevices();
+}
+
+// Reordering: drag a card by its grip (pointer events, so it works with touch too); the list isn't re-rendered
+// while a card is dragged, and the new order is sent when it is dropped.
+let drag = null;
+function startDrag(e, row, grip) {
+  e.preventDefault();
+  drag = { row, before: st.songs.join('|') };
+  row.classList.add('dragging');
+  grip.setPointerCapture(e.pointerId);
+  // the neighbours move round the dragged card (moving the card itself would lose the pointer capture)
+  const mid = r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+  const move = ev => {
+    const list = $('songs');
+    let n;
+    while ((n = row.nextElementSibling) && ev.clientY > mid(n)) list.insertBefore(n, row);
+    while ((n = row.previousElementSibling) && ev.clientY < mid(n)) list.insertBefore(n, row.nextSibling);
+  };
+  const drop = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', drop);
+    window.removeEventListener('pointercancel', drop);
+    row.classList.remove('dragging');
+    const order = [...$('songs').children].map(r => r.dataset.song);
+    drag = null;
+    if (order.join('|') !== st.songs.join('|')) send('/api/order', { order });
+    else render();
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', drop);
+  window.addEventListener('pointercancel', drop);
 }
 
 // What the rings should be playing: the song / agent, or the background between songs (nothing in the pause).
@@ -641,8 +773,10 @@ def start_control_server(events, snapshot):
                 cmd = ("stop", None)
             elif self.path == "/api/next" and isinstance(body, dict):
                 cmd = ("set_next", body.get("song"))
-            elif self.path == "/api/song-enabled" and isinstance(body, dict):
-                cmd = ("set_enabled", (body.get("song"), bool(body.get("enabled"))))
+            elif self.path == "/api/song-chance" and isinstance(body, dict):
+                cmd = ("set_chance", (body.get("song"), body.get("chance")))
+            elif self.path == "/api/order" and isinstance(body, dict):
+                cmd = ("set_order", body.get("order"))
             else:
                 return self._send(404, json.dumps({"ok": False, "message": "not found"}))
             reply = queue.Queue()
@@ -701,8 +835,10 @@ def run_live():
     client.loop_start()
     time.sleep(1)  # let the retained trigger status arrive
 
-    show = Show(LiveActions(client), time.monotonic(), start_with_song=True, disabled=load_disabled(DISABLED_FILE))
-    log(f"show running: triggers {TRIGGER_LIST}, songs {SONG_ORDER}, phase {PHASE_SECONDS}s")
+    order, chances = load_settings(SETTINGS_FILE, DISABLED_FILE)
+    show = Show(LiveActions(client), time.monotonic(), start_with_song=True, chances=chances, order=order)
+    log(f"show running: triggers {TRIGGER_LIST}, phase {PHASE_SECONDS}s")
+    log("songs (order, chance): " + ", ".join(f"{s} {chances[s]}%" for s in order))
     snapshot = {"state": dict(show.state(time.monotonic()), devices=devices.view(time.monotonic()))}
     try:
         server = start_control_server(events, snapshot)
@@ -722,9 +858,9 @@ def run_live():
                     (name, arg), reply = value
                     if name == "set_next":
                         reply.put(show.set_next(arg))
-                    elif name == "set_enabled":
-                        reply.put(show.set_enabled(*arg))
-                        save_disabled(DISABLED_FILE, show.disabled)
+                    elif name in ("set_chance", "set_order"):
+                        reply.put(show.set_chance(*arg) if name == "set_chance" else show.set_order(arg))
+                        save_settings(SETTINGS_FILE, show.order, show.chances)
                     else:
                         reply.put(getattr(show, name)(now))
             except queue.Empty:
@@ -976,12 +1112,51 @@ def selftest():
     st = s.state(PHASE_SECONDS + 51)
     check("state in the pause", st["mode"] == "gap" and st["playing"] is None and st["trigger_next"] == TRIGGER_LIST[1])
 
-    # 13. song order: no two songs by the same author back to back, the wrap-around included
-    pairs_in_order = list(zip(SONG_ORDER, SONG_ORDER[1:] + SONG_ORDER[:1]))
-    check("no same-author songs back to back", not any({a, b} <= g for a, b in pairs_in_order for g in SAME_AUTHOR))
-    check("every author's song is in the show", all(g <= set(SONG_ORDER) for g in SAME_AUTHOR))
+    # 13. song chances: how often a song plays in the order, the roll shown ahead is what plays
+    def order_counts(chances, n, seed):
+        s = Show(FakeActions(), 0, chances=chances, rng=random.Random(seed))
+        counts = {x: 0 for x in SONG_ORDER}
+        for _ in range(n):
+            song = s._next_order_song()
+            s.last_song = song
+            counts[song] += 1
+        return counts
+    c = order_counts({}, 900, 1)
+    check("all at 100 %: every song plays in turn", set(c.values()) == {100})
+    c = order_counts({FIRST: 25, SECOND: 50}, 6000, 2)
+    full = sum(c[x] for x in SONG_ORDER[2:]) / (len(SONG_ORDER) - 2)
+    check(f"a 25 % song plays about a quarter as often ({c[FIRST] / full:.2f})", 0.2 < c[FIRST] / full < 0.3)
+    check(f"a 50 % song plays about half as often ({c[SECOND] / full:.2f})", 0.43 < c[SECOND] / full < 0.57)
+    c = order_counts({x: 10 for x in SONG_ORDER}, 900, 3)
+    check("all songs low: the order still plays songs, none twice in a row", sum(c.values()) == 900)
+    s = Show(FakeActions(), 0, chances={x: 10 for x in SONG_ORDER}, rng=random.Random(4))
+    prev = None
+    repeats = 0
+    for _ in range(300):
+        song = s._next_order_song(); repeats += song == prev; prev = song; s.last_song = song
+    check("no song twice in a row with low chances", repeats == 0)
+    shown_ok = True
+    for seed in range(30):
+        fa = FakeActions(); s = Show(fa, 0, chances={x: 50 for x in SONG_ORDER}, rng=random.Random(seed))
+        t = 0
+        for _ in range(4):
+            shown = s.state(t)["next_song"]
+            check_again = s.state(t + 1)["next_song"]
+            s.tick(t + PHASE_SECONDS); t += PHASE_SECONDS
+            shown_ok &= shown == check_again == fa.last("song")
+            during = s.state(t + 1)["next_song"]
+            t = run_song(s, t, fa.last("song"))
+            shown_ok &= s.state(t)["next_song"] == during  # the song ending doesn't roll again
+    check("the next song shown is the one that plays, and stays put", shown_ok)
+    fa = FakeActions(); s = Show(fa, 0, chances={FIRST: 10}, rng=random.Random(5))
+    ok, _ = s.set_next(FIRST); s.play_now(1)
+    check("a picked song plays whatever its chance", ok and fa.last("song") == FIRST)
+    fa = FakeActions(); s = Show(fa, 0)
+    check("bad chances refused", not s.set_chance(FIRST, 101)[0] and not s.set_chance(FIRST, -1)[0]
+          and not s.set_chance(FIRST, "50")[0] and not s.set_chance(FIRST, True)[0] and s.chances[FIRST] == 100)
+    check("a chance can be set", s.set_chance(FIRST, 25)[0] and s.state(0)["chances"][FIRST] == 25)
 
-    # 14. pair hashing: order-independent, roughly even, adding a song moves few pairs
+    # 14. pair hashing: order-independent, roughly even, adding a song moves few pairs; over PAIR_SONGS, no chances
     check("pair song independent of tap order", pick_song("x1", "y2", SONG_ORDER) == pick_song("y2", "x1", SONG_ORDER))
     pairs = [(f"chip{i}", f"chip{i + 1000}") for i in range(5000)]
     counts = {s_: 0 for s_ in SONG_ORDER}
@@ -992,6 +1167,14 @@ def selftest():
     more = SONG_ORDER + ["newsong"]
     moved = sum(pick_song(*p, SONG_ORDER) != pick_song(*p, more) for p in pairs) / len(pairs)
     check(f"adding a song moves only its share of pairs ({moved:.1%})", moved < 1.3 / len(more))
+    same = True
+    for i, p in enumerate(pairs[:200]):
+        low = {x: (0 if x == pick_song(*p, PAIR_SONGS) else 10) for x in SONG_ORDER}  # its song off, the rest low
+        fa = FakeActions(); s = Show(fa, 0, chances=low, order=list(reversed(SONG_ORDER)))
+        s.on_chip(10, p[0]); s.on_chip(20, p[1])
+        same &= s.pair_song == pick_song(*p, PAIR_SONGS)
+    check("pair songs come from PAIR_SONGS, whatever the chances and the order", same)
+    check("PAIR_SONGS are all show songs", set(PAIR_SONGS) <= set(SONG_ORDER) and PAIR_SONGS)
 
     # 15. devices for the control page
     dv = Devices()
@@ -1008,44 +1191,80 @@ def selftest():
     v = {d["name"]: d for d in dv.view(DEVICE_QUIET_SECONDS + 1)}
     check("devices: a ring whose reports stopped is quiet", v["ring2"]["state"] == "quiet" and v["ring10"]["state"] == "on")
 
-    # 16. songs switched off: out of the order and the pair songs, kept across restarts
-    fa = FakeActions(); s = Show(fa, 0, disabled={FIRST})
-    check("an off song is skipped in the order", s.state(0)["next_song"] == SECOND and s.state(0)["disabled"] == [FIRST])
-    fa = FakeActions(); s = Show(fa, 0, start_with_song=True, disabled={FIRST})
+    # 16. songs at 0 % (off): out of the order (a pick and the pair songs still play them)
+    OFF = lambda *songs: {x: 0 for x in songs}
+    ALL = lambda **kw: dict({x: 100 for x in SONG_ORDER}, **kw)
+    fa = FakeActions(); s = Show(fa, 0, chances=OFF(FIRST))
+    check("an off song is skipped in the order", s.state(0)["next_song"] == SECOND and s.state(0)["chances"][FIRST] == 0)
+    fa = FakeActions(); s = Show(fa, 0, start_with_song=True, chances=OFF(FIRST))
     check("the opening song skips an off song", fa.last("song") == SECOND)
-    fa = FakeActions(); s = Show(fa, 0); s.set_enabled(SECOND, False)
+    fa = FakeActions(); s = Show(fa, 0); s.set_chance(SECOND, 0)
     s.tick(PHASE_SECONDS); t = run_song(s, PHASE_SECONDS, FIRST)
-    check("the order goes past a song switched off", s.state(t)["next_song"] == SONG_ORDER[2])
-    s.set_enabled(SECOND, True); s.order_idx = 1
-    check("a song switched on again is back in the order", s.state(t)["next_song"] == SECOND)
-    fa = FakeActions(); s = Show(fa, 0); s.set_next(SECOND); s.set_enabled(SECOND, False)
-    check("switching off the picked song drops the pick", not s.state(0)["next_picked"] and s.state(0)["next_song"] == FIRST)
-    check("an off song can't be picked", not s.set_next(SECOND)[0])
-    check("unknown song can't be switched", not s.set_enabled("nope", False)[0])
-    pair = pick_song("A", "B", SONG_ORDER)
-    fa = FakeActions(); s = Show(fa, 0, disabled={pair}); s.on_chip(10, "A"); s.on_chip(20, "B")
-    check("pair songs leave out off songs", s.pair_song != pair and s.pair_song == pick_song("A", "B", s._enabled_songs()))
-    fa = FakeActions(); s = Show(fa, 0); s.on_chip(10, "A"); s.on_chip(20, "B"); s.set_enabled(pair, False)
-    check("a waiting pair song switched off gives way", s.pair_song not in (pair, None))
+    check("the order goes past a song set to 0", s.state(t)["next_song"] == SONG_ORDER[2])
+    s.set_chance(SECOND, 100); s.order_idx = 1
+    check("a song set back above 0 is back in the order", s.state(t)["next_song"] == SECOND)
+    fa = FakeActions(); s = Show(fa, 0); s.set_next(SECOND); s.set_chance(SECOND, 0)
+    check("setting the picked song to 0 keeps the pick", s.state(0)["next_picked"] and s.state(0)["next_song"] == SECOND)
+    fa = FakeActions(); s = Show(fa, 0, chances=OFF(SECOND))
+    ok, _ = s.set_next(SECOND); s.play_now(1)
+    check("an off song can be picked, and plays", ok and fa.last("song") == SECOND)
+    check("unknown song can't be set", not s.set_chance("nope", 0)[0] and not s.set_next("nope")[0])
+    pair = pick_song("A", "B", PAIR_SONGS)
+    fa = FakeActions(); s = Show(fa, 0, chances=OFF(pair)); s.on_chip(10, "A"); s.on_chip(20, "B")
+    check("an off song still plays as a pair song", s.pair_song == pair)
+    fa = FakeActions(); s = Show(fa, 0); s.on_chip(10, "A"); s.on_chip(20, "B"); s.set_chance(pair, 0)
+    s.on_trigger_status(21, s.expect); s.on_trigger_status(80, None)
+    check("a waiting pair song set to 0 still plays", fa.last("song") == pair)
     fa = FakeActions(); s = Show(fa, 0); s.tick(PHASE_SECONDS); s.on_trigger_status(PHASE_SECONDS + 1, FIRST)
-    s.set_enabled(FIRST, False)
-    check("a song switched off while playing plays on", s.mode == "song" and s.state(PHASE_SECONDS + 2)["playing"] == FIRST)
-    fa = FakeActions(); s = Show(fa, 0, disabled=[x for x in SONG_ORDER if x != FIRST])
-    check("the last song on can't be switched off", not s.set_enabled(FIRST, False)[0] and s.state(0)["next_song"] == FIRST)
+    s.set_chance(FIRST, 0)
+    check("a song set to 0 while playing plays on", s.mode == "song" and s.state(PHASE_SECONDS + 2)["playing"] == FIRST)
+    fa = FakeActions(); s = Show(fa, 0, chances=OFF(*[x for x in SONG_ORDER if x != FIRST]))
+    check("the last song on can't be set to 0", not s.set_chance(FIRST, 0)[0] and s.state(0)["next_song"] == FIRST)
     s.last_song = FIRST
     check("the only song on plays even if it just played", s.state(0)["next_song"] == FIRST)
+    s.set_chance(FIRST, 10)
+    check("the only song on plays whatever its chance", s.state(0)["next_song"] == FIRST)
+
+    # 17. the order: reordered on the control page, goes on from the song that was next
+    REV = list(reversed(SONG_ORDER))
+    fa = FakeActions(); s = Show(fa, 0, start_with_song=True, order=REV)
+    check("a saved order is used, the show opens with its first song", fa.last("song") == REV[0] and s.state(0)["songs"] == REV)
+    fa = FakeActions(); s = Show(fa, 0, order=["nope"] + SONG_ORDER[1:])
+    check("a broken order falls back to SONG_ORDER", s.order == SONG_ORDER)
+    fa = FakeActions(); s = Show(fa, 0)
+    s.tick(PHASE_SECONDS); t = run_song(s, PHASE_SECONDS, FIRST)   # FIRST played, SECOND is coming
+    new = [SECOND] + [x for x in SONG_ORDER if x != SECOND]
+    new = new[3:] + new[:3]                                       # SECOND somewhere in the middle
+    ok, _ = s.set_order(new)
+    check("reordering keeps the song that was coming next", ok and s.state(t)["next_song"] == SECOND and s.state(t)["songs"] == new)
+    s.tick(t + PHASE_SECONDS); t = run_song(s, t + PHASE_SECONDS, SECOND)
+    check("then the order goes on in the new order", s.state(t)["next_song"] == new[(new.index(SECOND) + 1) % len(new)])
+    check("bad orders refused", not s.set_order(new[1:])[0] and not s.set_order(new + [new[0]])[0]
+          and not s.set_order(new[:-1] + ["nope"])[0] and not s.set_order("x")[0] and s.order == new)
+    fa = FakeActions(); s = Show(fa, 0, order=REV); s.set_next(SONG_ORDER[0]); s.play_now(1)
+    check("after a picked song the order goes on after it, in the order", s.state(2)["next_song"] == REV[(REV.index(SONG_ORDER[0]) + 1) % len(REV)])
+
+    # 18. order and chances kept across restarts
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, "off.json")
-        check("no file: all songs on", load_disabled(path) == set())
-        save_disabled(path, {FIRST})
-        check("switched-off songs survive a restart", load_disabled(path) == {FIRST})
-        with open(path, "w") as f:
+        path, old_path = os.path.join(tmp, "settings.json"), os.path.join(tmp, "off.json")
+        check("no files: SONG_ORDER, all at 100", load_settings(path, old_path) == (SONG_ORDER, ALL()))
+        with open(old_path, "w") as f:
             json.dump([SECOND, "gone"], f)
-        check("names no longer in the show are dropped", load_disabled(path) == {SECOND})
+        check("the old on/off file: its songs start at 0", load_settings(path, old_path) == (SONG_ORDER, ALL(**OFF(SECOND))))
+        save_settings(path, REV, ALL(**{FIRST: 25}))
+        check("order and chances survive a restart (and the old file is then ignored)",
+              load_settings(path, old_path) == (REV, ALL(**{FIRST: 25})))
+        with open(path, "w") as f:
+            json.dump({"order": [SECOND, "gone", SECOND, FIRST], "chances": {FIRST: 50, "gone": 10, SECOND: "x", SONG_ORDER[2]: 250}}, f)
+        check("stale names, repeats and bad values are dropped; missing songs go at the end",
+              load_settings(path) == ([SECOND, FIRST] + SONG_ORDER[2:], ALL(**{FIRST: 50})))
+        with open(path, "w") as f:
+            json.dump({"chances": {x: 0 for x in SONG_ORDER}}, f)
+        check("all at 0 in the file: all at 100", load_settings(path) == (SONG_ORDER, ALL()))
         with open(path, "w") as f:
             f.write("{broken")
-        check("a broken file means all songs on", load_disabled(path) == set())
+        check("a broken file: SONG_ORDER, all at 100", load_settings(path) == (SONG_ORDER, ALL()))
 
     print(f"\n{len(fails)} failed" if fails else "\nall passed")
     return 1 if fails else 0
