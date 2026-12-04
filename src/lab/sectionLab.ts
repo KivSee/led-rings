@@ -18,7 +18,15 @@ export type Sequence = Record<string, ThingSequence>
 // evaluates like any other function. Time-varying parts are written against absolute beats, so a texture can be
 // cut into any whole-beat spans (for a transition) and continue seamlessly.
 
-export interface Palette { id: string; name: string; source: string; colors: HSV[] }
+/** A palette. `wheel`: the colors go round the big circle in order (12 colors: one per ring, a rainbow round the
+ *  installation) instead of the irregular 4-color layout, a ring's next and third colors are a third and two thirds
+ *  of the way round the palette, and a color shuffle turns the wheel a quarter round. */
+export interface Palette { id: string; name: string; source: string; colors: HSV[]; wheel?: boolean }
+/** How far a ring's next color is from its own in the palette (and the third from the next). */
+const paletteStep = (p: { colors: HSV[]; wheel?: boolean }) => (p.wheel ? Math.max(1, Math.round(p.colors.length / 3)) : 1)
+/** n hues evenly round the color wheel from `from`, at one saturation and value. */
+const hueWheel = (n: number, sat: number, val: number, from = 0): HSV[] =>
+  Array.from({ length: n }, (_, k) => ({ hue: Math.round(((((from + k / n) % 1) + 1) % 1) * 1e4) / 1e4, sat, val }))
 export interface LabContext {
   fromBeat: number; toBeat: number; beatMs: number; offsetMs: number; palette: Palette
   /** a beat where a rise peaks: the slow-to-fast pace runs from peak to peak (default: the section start) */
@@ -32,9 +40,11 @@ export interface LabContext {
   /** the colors a palette-color tint ('0', '1', …) picks from (default the palette) */
   tintColors?: HSV[]
 }
-/** The color a tintable overlay washes toward: white, each ring's next or third palette color, or palette color n
- *  ('0', '1', …) on every ring. */
-export type Tint = 'white' | 'next' | 'third' | string
+/** The color a tintable overlay washes toward: white, pastel (only part of the way to white), the rainbow (round the
+ *  whole color wheel), each ring's next or third palette color, or palette color n ('0', '1', …) on every ring. */
+export type Tint = 'white' | 'pastel' | 'rainbow' | 'next' | 'third' | string
+/** What a tint resolves to: white, pastel, rainbow, or a color (TexCtx.tint). */
+export type TintMode = 'white' | 'pastel' | 'rainbow' | 'color'
 
 // --- speed, hit timing and variations (after the Option Gallery on main, shemesh-gallery-options.ts) -------------
 
@@ -87,8 +97,8 @@ export function timingLabel(t?: Timing): string {
 export interface TexCtx {
   /** the ring's palette color, the next one and the one after it; i is its place clockwise from the top (0-11) as
    *  the variation sees it, ring the big ring at that place, x/y where it sits (-1..1, y down); tint the color a
-   *  tintable texture goes toward (null = white) */
-  ctx: LabContext; i: number; ring: number; x: number; y: number; c: HSV; next: HSV; third: HSV; tint: HSV | null; mapping: string
+   *  tintable texture goes toward (null unless tintMode is 'color') */
+  ctx: LabContext; i: number; ring: number; x: number; y: number; c: HSV; next: HSV; third: HSV; tint: HSV | null; tintMode: TintMode; mapping: string
   from: number; to: number; amount: number
   /** the timing's factors: beats per cycle-level step (speed: 0.5 fast … 2 slow) and per beat-level hit; hits false
    *  when the option plays without beat hits (cycle() then leaves out events of a beat or less) */
@@ -163,6 +173,17 @@ export const PALETTES: Palette[] = [
     colors: [hsv(0.86, 1, 1), hsv(0.75, 1, 1), hsv(0.06, 1, 1), hsv(0.5, 1, 1)] },
   { id: 'dusk', name: 'Dusk', source: 'the breakdown: violet and rose over deep blue',
     colors: [hsv(0.75, 0.9, 0.9), hsv(0.95, 0.75, 0.9), hsv(0.64, 1, 0.85)] },
+  // rainbows, for giving it all in the finale (wheel palettes: the colors go round the big circle in order)
+  { id: 'rainbow', name: 'Full rainbow', source: 'the whole color wheel round the installation, a twelfth per ring', wheel: true,
+    colors: hueWheel(12, 1, 1) },
+  { id: 'rainbow-6', name: 'Rainbow pairs', source: 'six rainbow colors, each on two neighbouring rings: wider bands', wheel: true,
+    colors: [hsv(0, 1, 1), hsv(0.08, 1, 1), hsv(0.15, 1, 1), hsv(0.33, 1, 1), hsv(0.58, 1, 1), hsv(0.78, 1, 1)] },
+  { id: 'rainbow-hot', name: 'Hot rainbow', source: 'the Finale bloom colors run on round the wheel: magenta, violet, blue, cyan, green, gold, orange, pink', wheel: true,
+    colors: [hsv(0.86, 1, 1), hsv(0.75, 1, 1), hsv(0.62, 1, 1), hsv(0.5, 1, 1), hsv(0.36, 1, 1), hsv(0.13, 1, 1), hsv(0.06, 1, 1), hsv(0.95, 1, 1)] },
+  { id: 'rainbow-pastel', name: 'Pastel rainbow', source: 'the full rainbow, softened (saturation 0.55)', wheel: true,
+    colors: hueWheel(12, 0.55, 1) },
+  { id: 'prism', name: 'Prism', source: 'four far-apart rainbow colors scattered (no two neighbours alike): red, green, blue, gold',
+    colors: [hsv(0, 1, 1), hsv(0.36, 1, 1), hsv(0.64, 1, 1), hsv(0.13, 1, 1)] },
 ]
 
 // rings clockwise from the top, and an irregular color layout over them (no two neighbours alike)
@@ -213,15 +234,17 @@ function texCtx(ctx: LabContext, i: number, c: HSV, next: HSV, mapping: string, 
   const A = (ctx.paceAnchor ?? ctx.fromBeat) + tm.off
   const pace = ctx.pace ?? PACE
   const cols = ctx.palette.colors
-  const third = cols[(cols.indexOf(next) + 1) % cols.length] ?? next
+  const third = cols[(cols.indexOf(next) + paletteStep(ctx.palette)) % cols.length] ?? next
   // the ring's place as the variation sees it: phased across the rings by `spread`, rotated, mirrored
   let vi = (((i * tm.spread + tm.rot) % 12) + 12) % 12
   if (tm.mirror) vi = (12 - vi) % 12
   const ring = ORDER[vi], angle = ((ring + 0.5) * Math.PI) / 6
   const tintCols = ctx.tintColors ?? cols
-  const tint = !ctx.tint || ctx.tint === 'white' ? null : ctx.tint === 'next' ? next : ctx.tint === 'third' ? third : tintCols[Number(ctx.tint) % tintCols.length] ?? null
+  const special = !ctx.tint || ctx.tint === 'white' || ctx.tint === 'pastel' || ctx.tint === 'rainbow'
+  const tint = special ? null : ctx.tint === 'next' ? next : ctx.tint === 'third' ? third : tintCols[Number(ctx.tint) % tintCols.length] ?? null
+  const tintMode: TintMode = tint ? 'color' : ctx.tint === 'pastel' || ctx.tint === 'rainbow' ? ctx.tint : 'white'
   return {
-    ctx, i: vi, ring, x: r4(Math.sin(angle)), y: r4(-Math.cos(angle)), c, next, third, tint, mapping, from, to, amount, speed: tm.speed, hit: tm.hit, hits: tm.hits,
+    ctx, i: vi, ring, x: r4(Math.sin(angle)), y: r4(-Math.cos(angle)), c, next, third, tint, tintMode, mapping, from, to, amount, speed: tm.speed, hit: tm.hit, hits: tm.hits,
     fx: (seg, body, o = {}) => effect(ctx, seg, o.from ?? from, o.to ?? to, body, o.every, o.window),
     inc: f => (amount >= 1 ? f : comb(f, amount, cnst(0), 1)),
     dec: f => (amount >= 1 ? f : comb(f, amount, cnst(1), r4(1 - amount))),
@@ -745,6 +768,112 @@ export const TEXTURES: Texture[] = [
   // ===== Chase (280–392): full color, driven by the beat. Most patterns dim the ring and light parts of it back up,
   // so they read on a full base; overlays are meant to be laid over any option (Shape.overlays).
 
+  // more motion: candidates for 360–376 (between Triangle spin and Scanner, the music still at full energy)
+  { id: 'mv-fireworks', set: 'chase', name: 'Fireworks', family: 'Chase · more motion', inspiration: 'shemesh Fireworks',
+    description: 'On every beat a triangle of rings (every fourth) bursts out from the center, white at the head; the triangles take turns round the big circle, each burst leaving sparkles in the next color on the beat after.',
+    mappings: ['rad', 'updown'],
+    build: t => {
+      const g = t.i % 4, burst = lin(-0.1, 1.4), spark = lin(0, 1)
+      return [
+        dimAll(t, 0.25),
+        ...t.cycle(t.mapping, BAR, g, 1, { snake_brightness: { head: burst, tail_length: cnst(0.6), cyclic: false, mult_factor_increase: t.inc(lin(0, 1)) } }),
+        ...t.cycle(t.mapping, BAR, g, 1, { snake_saturation: { head: burst, tail_length: cnst(0.15), cyclic: false, mult_factor_decrease: t.dec(lin(1, 0.1)) } }),
+        ...t.cycle('rand', BAR, (g + 1) % 4, 1, { snake_hue: { head: spark, tail_length: cnst(0.3), cyclic: true, offset_factor: t.inc(cnst(toward(t, t.next))) } }),
+        ...t.cycle('rand', BAR, (g + 1) % 4, 1, { snake_brightness: { head: spark, tail_length: cnst(0.3), cyclic: true, mult_factor_increase: t.inc(lin(0, 0.7)) } }),
+      ]
+    } },
+  { id: 'mv-gears', set: 'chase', name: 'Gears', family: 'Chase · more motion', inspiration: 'shemesh Gears',
+    description: 'Two arms in the next color spin in every small ring, a lap every 2 beats, the odd rings clockwise and the even rings back, like meshing gears.',
+    mappings: ['centric', 'ind'],
+    build: t => {
+      const out: EffectJson[] = [dimAll(t, 0.3)], d = toward(t, t.next)
+      for (const a of [0, 0.5]) {
+        const head = t.head(2, a + t.i / 24, t.i % 2 === 1)
+        out.push(
+          t.fx(t.mapping, { snake_brightness: { head, tail_length: cnst(0.3), cyclic: true, mult_factor_increase: t.inc(lin(0, 1)) } }),
+          t.fx(t.mapping, { snake_hue: { head, tail_length: cnst(0.3), cyclic: true, offset_factor: t.inc(cnst(d)) } }),
+        )
+      }
+      return out
+    } },
+  { id: 'mv-spiral-comets', set: 'chase', name: 'Spiral comets', family: 'Chase · more motion', inspiration: 'shemesh Spiral comets',
+    description: 'Two white-tipped comets per ring, half a lap apart, one trailing the next color and one the third, a lap every bar; each ring a twelfth behind the one before, so a spiral turns round the big circle.',
+    mappings: ['all', 'ind', 'centric'],
+    build: t => {
+      const out: EffectJson[] = [dimAll(t, 0.3)]
+      for (const [a, target] of [[0, t.next], [0.5, t.third]] as [number, HSV][]) {
+        const head = t.head(BAR, a + t.i / 12)
+        out.push(
+          t.fx(t.mapping, { snake_hue: { head, tail_length: cnst(0.35), cyclic: true, offset_factor: t.inc(lin(toward(t, target), 0)) } }),
+          ...whiteSnake(t, t.mapping, head, 0.35, 1),
+        )
+      }
+      return out
+    } },
+  { id: 'mv-waterfall', set: 'chase', name: 'Rolling waterfall', family: 'Chase · more motion', inspiration: 'shemesh Waterfall + Cascade',
+    description: 'White-tipped drops trailing the next color fall through every ring every 2 beats, each ring a twelfth later, so the fall rolls round the big circle. Leads into the Scanner (the same vertical motion).',
+    mappings: ['updown', 'rad'],
+    build: t => {
+      const head = t.head(2, t.i / 12)
+      return [
+        dimAll(t, 0.2),
+        t.fx(t.mapping, { snake_hue: { head, tail_length: cnst(0.45), cyclic: true, offset_factor: t.inc(lin(toward(t, t.next), 0)) } }),
+        ...whiteSnake(t, t.mapping, head, 0.45, 1),
+      ]
+    } },
+  { id: 'mv-zigzag', set: 'chase', name: 'Zigzag', family: 'Chase · more motion', inspiration: 'shemesh Zigzag',
+    description: 'Each ring lights its inner side, then its outer side, switching on every beat with a punch, neighbouring rings opposite, so a band zigzags round the big circle; the lit side takes the next color every other bar.',
+    mappings: ['ind'],
+    build: t => {
+      const lo = 0.1, one = cnst(1), dark = cnst(lo)
+      const inner = half(half(one, dark), half(dark, one)), outer = half(half(dark, one), half(one, dark))
+      const [a, b] = t.i % 2 ? [inner, outer] : [outer, inner]
+      return [
+        ...t.cycle('ind', 2, 0, 1, { position_brightness: { mult_factor_decrease: t.dec(a) } }),
+        ...t.cycle('ind', 2, 1, 1, { position_brightness: { mult_factor_decrease: t.dec(b) } }),
+        ...t.cycle('all', 1, 0, 0.5, { timed_brightness: { mult_factor_decrease: t.dec(lin(1, 0.6)) } }),
+        ...t.cycle('all', 2 * BAR, BAR, BAR, { timed_hue: { offset_factor: t.inc(cnst(toward(t, t.next))) } }),
+      ]
+    } },
+  { id: 'mv-in-out', set: 'chase', name: 'In and out', family: 'Chase · more motion', inspiration: 'shemesh In and out',
+    description: 'The odd rings bloom out from the center on beats 1 and 3, the even rings fall in from the edge on 2 and 4, in the next color: the circle breathes in and out on every beat.',
+    mappings: ['rad', 'updown'],
+    build: t => {
+      const outward = t.i % 2 === 0, head = outward ? lin(-0.1, 1.4) : lin(1.4, -0.1)
+      const glow = outward ? lin(0, 1) : lin(1, 0), on = outward ? 0 : 1
+      return [
+        dimAll(t, 0.25),
+        ...t.cycle(t.mapping, 2, on, 1, { snake_brightness: { head, tail_length: cnst(0.45), cyclic: false, mult_factor_increase: t.inc(glow) } }),
+        ...t.cycle(t.mapping, 2, on, 1, { snake_hue: { head, tail_length: cnst(0.45), cyclic: false, offset_factor: t.inc(cnst(toward(t, t.next))) } }),
+      ]
+    } },
+  { id: 'mv-ripple-scan', set: 'chase', name: 'Rolling scanner', family: 'Chase · more motion', inspiration: 'shemesh Ripple rays + Scanner',
+    description: 'The Scanner\'s white-cored band in the next color, each ring a twelfth later, so the sweep ripples round the big circle; fast plays it twice a bar. A build into the Scanner.',
+    mappings: ['updown', 'rad', 'arc'],
+    build: t => {
+      const head = t.wave(-0.05, 1.15, BAR, 0.75 + t.i / 12)
+      return [
+        dimAll(t, 0.25),
+        t.fx(t.mapping, { snake_hue: { head, tail_length: cnst(0.3), cyclic: false, offset_factor: t.inc(cnst(toward(t, t.next))) } }),
+        t.fx(t.mapping, { snake_brightness: { head, tail_length: cnst(0.3), cyclic: false, mult_factor_increase: t.inc(lin(0, 1)) } }),
+        t.fx(t.mapping, { snake_saturation: { head, tail_length: cnst(0.06), cyclic: false, mult_factor_decrease: t.dec(lin(1, 0.2)) } }),
+      ]
+    } },
+  { id: 'mv-counter-comets', set: 'chase', name: 'Counter-comets', family: 'Chase · more motion', inspiration: 'shemesh Twin comets odd-even + Double helix',
+    description: 'Two white-tipped comets race round the small rings of every ring, a lap every 2 beats, the odd rings clockwise and the even rings back, trailing the next and the third color.',
+    mappings: ['ind', 'all'],
+    build: t => {
+      const out: EffectJson[] = [dimAll(t, 0.25)]
+      for (const [a, target] of [[0, t.next], [0.5, t.third]] as [number, HSV][]) {
+        const head = t.head(2, a, t.i % 2 === 1)
+        out.push(
+          t.fx(t.mapping, { snake_hue: { head, tail_length: cnst(0.3), cyclic: true, offset_factor: t.inc(lin(toward(t, target), 0)) } }),
+          ...whiteSnake(t, t.mapping, head, 0.3, 1),
+        )
+      }
+      return out
+    } },
+
   // split colors
   { id: 'chase-now', set: 'chase', name: 'Chase as it is', family: 'Chase · split colors', inspiration: 'the current 280–392 timeline',
     description: 'Today\'s Chase: each ring split top/bottom into its color and the next, mostly dark except a lit quarter stepping round the small rings, a third-color snake on B1, a glint every 3 beats, odd and even rings flashing on alternate half bars.',
@@ -972,12 +1101,15 @@ export const TEXTURES: Texture[] = [
       ]
     } },
   { id: 'ov-bar-wash', set: 'chase', name: 'Bar wash', family: 'Chase · overlays', inspiration: 'Chase Saturation Steps',
-    description: 'Every downbeat washes the rings toward white (or a palette color), the ring\'s own color coming back over the bar.',
+    description: 'Every downbeat washes the rings toward white, pastel or a palette color, the ring\'s own color coming back over the bar; rainbow: on every downbeat the colors whirl once round the whole color wheel over the first beat.',
     mappings: ['all'], tintable: true,
     build: t => t.tint
       // toward a color: the hue jumps to it on the downbeat and slides back over the bar
       ? [...t.cycle('all', BAR, 0, BAR, { timed_hue: { offset_factor: t.inc(lin(toward(t, t.tint), 0)) } })]
-      : [...t.cycle('all', BAR, 0, BAR, { timed_saturation: { mult_factor_decrease: t.dec(lin(0.35, 1)) } })] },
+      : t.tintMode === 'rainbow'
+        // a full turn of the wheel lands back on the ring's own color
+        ? [...t.cycle('all', BAR, 0, 1, { timed_hue: { offset_factor: t.inc(lin(1, 0)) } })]
+        : [...t.cycle('all', BAR, 0, BAR, { timed_saturation: { mult_factor_decrease: t.dec(lin(t.tintMode === 'pastel' ? 0.65 : 0.35, 1)) } })] },
   { id: 'ov-hue-drift', set: 'chase', name: 'Hue drift', family: 'Chase · overlays', inspiration: 'Finale Hue Sweep',
     description: 'All colors drift slowly round the color wheel over the section (a tenth of the wheel in all).',
     mappings: ['all'],
@@ -1308,11 +1440,14 @@ export const TEXTURES: Texture[] = [
     mappings: ['ind', 'updown', 'rad'],
     build: t => [t.fx(t.mapping, { snake_brightness: { head: t.head(2 * BAR, t.i / 12, true), tail_length: cnst(0.5), cyclic: true, mult_factor_decrease: t.dec(cnst(0.35)) } })] },
   { id: 'ov-fin-tint-wash', set: 'finale', name: 'Rising tint', family: 'Finale · overlays', inspiration: 'Finale Hue Sweep',
-    description: 'Each bar the rings slide toward the tint color and snap back on the downbeat.',
+    description: 'Each bar the rings slide toward the tint color (white; pastel: only part of the way to white) and snap back on the downbeat; rainbow: every bar the colors travel once round the whole color wheel, back to their own on the downbeat.',
     mappings: ['all'], tintable: true,
     build: t => t.tint
       ? [...t.cycle('all', BAR, 0, BAR, { timed_hue: { offset_factor: t.inc(lin(0, toward(t, t.tint))) } })]
-      : [...t.cycle('all', BAR, 0, BAR, { timed_saturation: { mult_factor_decrease: t.dec(lin(1, 0.4)) } })] },
+      : t.tintMode === 'rainbow'
+        // a full turn of the wheel ends on the ring's own color, so there is nothing to snap back on the downbeat
+        ? [...t.cycle('all', BAR, 0, BAR, { timed_hue: { offset_factor: t.inc(lin(0, 1)) } })]
+        : [...t.cycle('all', BAR, 0, BAR, { timed_saturation: { mult_factor_decrease: t.dec(lin(1, t.tintMode === 'pastel' ? 0.7 : 0.4)) } })] },
 ]
 
 function rep(n: number, f: FloatFn): FloatFn { return { repeat: { numberOfTimes: n, funcToRepeat: f } } }
@@ -1423,9 +1558,12 @@ export function compose(ctx: LabContext, placements: Placement[], shape: Shape, 
   }
   ORDER.forEach((r, i) => {
     const colorAt = (beat: number, pal: Palette = paletteAt(beat)) => {
-      const pc = pal.colors
-      const idx = layouts[Math.min(layouts.length - 1, periodOf(beat))][i]
-      return { c: pc[idx % pc.length], next: pc[(idx + 1) % pc.length] }
+      const pc = pal.colors, n = pc.length
+      // a wheel palette goes round the circle in order, turning a quarter round at every shuffle
+      const idx = pal.wheel
+        ? Math.floor((i * n) / 12) + periodOf(beat) * (shuffleEvery > 0 ? Math.round(n / 4) : 0)
+        : layouts[Math.min(layouts.length - 1, periodOf(beat))][i]
+      return { c: pc[idx % n], next: pc[(idx + paletteStep(pal)) % n] }
     }
     const fx: EffectJson[] = []
     // the base color, per color period, also cut where the palette playing or the base level changes

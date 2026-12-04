@@ -4065,18 +4065,16 @@
           {
             "from": 360,
             "to": 376,
-            "texture": "confetti",
-            "mapping": "rand",
-            "timing": {
-              "speed": "fast"
-            },
-            "transition": "dip"
+            "texture": "mv-waterfall",
+            "mapping": "rad",
+            "transition": "rainbow"
           },
           {
             "from": 376,
             "to": 392,
             "texture": "scanner",
-            "mapping": "updown"
+            "mapping": "updown",
+            "transition": "spin"
           }
         ]
       },
@@ -4104,7 +4102,12 @@
       "color": "#ff00d6",
       "labSection": {
         "palette": "into-finale",
-        "mix": [],
+        "mix": [
+          {
+            "texture": "fin-weave-pulse",
+            "mapping": "centric"
+          }
+        ],
         "barsEach": 4,
         "transition": "blend-2",
         "shape": {
@@ -4116,14 +4119,13 @@
           "pace": 0,
           "overlays": [
             {
-              "id": "ov-fin-tint-wash",
-              "from": 440,
-              "to": 472,
-              "tint": "1"
-            },
-            {
               "id": "ov-glint",
               "from": 472,
+              "to": 504
+            },
+            {
+              "id": "ov-fin-vocal",
+              "from": 408,
               "to": 504
             },
             {
@@ -4131,8 +4133,24 @@
               "to": 408
             },
             {
-              "id": "ov-fin-vocal",
+              "id": "ov-glitter",
+              "from": 504
+            },
+            {
+              "id": "ov-fin-tint-wash",
               "from": 408,
+              "to": 440,
+              "tint": "pastel"
+            },
+            {
+              "id": "ov-bar-wash",
+              "from": 440,
+              "to": 472,
+              "tint": "rainbow"
+            },
+            {
+              "id": "ov-fin-burst",
+              "from": 472,
               "to": 504
             }
           ],
@@ -4190,41 +4208,39 @@
           {
             "from": 392,
             "to": 408,
-            "texture": "fin-orbit-tide",
-            "mapping": "rad × ind",
+            "texture": "fin-core-rim",
+            "mapping": "rad",
             "transition": "flash"
           },
           {
             "from": 408,
             "to": 440,
-            "texture": "fin-kaleido",
-            "mapping": "centric × ind",
-            "palette": "finale-bloom",
-            "transition": "flash",
-            "timing": {
-              "hit": "none"
-            }
+            "texture": "fin-iris",
+            "mapping": "rad",
+            "palette": "rainbow-6",
+            "transition": "flash"
           },
           {
             "from": 440,
             "to": 472,
             "texture": "fin-supernova",
             "mapping": "rad",
-            "transition": "rainbow",
             "timing": {
-              "hit": "none"
-            }
+              "speed": "slow"
+            },
+            "palette": "rainbow-hot",
+            "transition": "rainbow"
           },
           {
             "from": 472,
             "to": 504,
-            "texture": "fin-weave-pulse",
-            "mapping": "centric",
+            "texture": "fin-crossfire",
+            "mapping": "updown × rad",
             "timing": {
-              "speed": "fast",
-              "hit": "none"
+              "speed": "slow"
             },
-            "palette": "finale-bloom"
+            "palette": "rainbow",
+            "transition": "cut"
           },
           {
             "from": 504,
