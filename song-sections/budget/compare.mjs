@@ -24,8 +24,11 @@
    samples does not fit in one call.
 
    Where it stands, by that measure:
-     the bed alone  0.0179 mean |dval| per pixel   (toolbed.mjs, score.mjs)
-     the whole thing 0.2976                        (so the layers are the gap)
+     the bed alone   0.0179 mean |dval| per pixel  (toolbed.mjs, score.mjs)
+     the whole thing 0.1640, coming down as each layer is rewritten:
+       0.2976  before any layer was looked at
+       0.2119  after the figure travelled through canvas radius, not the ring's
+       0.1640  after the pipe ring became a held band on rad, not a snake on centric
 
    toolbed.mjs states the tool's bed outright, in node, and score.mjs scores it
    per section. There is no equivalent for the layers yet; that is the next job.

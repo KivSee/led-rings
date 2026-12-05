@@ -55,6 +55,13 @@ const bedHue=[], bedSat=[];                      // per section, or null if unre
 const shortWay=d=>((d%1)+1.5)%1-0.5;             // the short way round the circle
 const toHue=(target,i)=>bedHue[i]==null?null:shortWay(target-bedHue[i]);
 const colourless=o=>o==null||Math.abs(o)<0.02;   // below this an offset is nothing
+/* The twelve small rings only occupy canvas radii 0.672 to 0.985 - the middle
+   of the picture is hollow. Every layer that works in canvas space has to be
+   carried into a ring's own rad segment through here. Needed from the elements
+   onward, so it lives with the other helpers rather than beside the streams. */
+const CANVAS_LO = 0.672, CANVAS_HI = 0.985;
+const toRad = c => Math.min(1, Math.max(0, (c - CANVAS_LO) / (CANVAS_HI - CANVAS_LO)));
+const RAD_MEAN = (CANVAS_LO + CANVAS_HI) / 2;   // what a ring feels on average
 /* Saturation is a multiplier, not an offset, so a layer reaches its own by
    scaling the bed's: every bed here sits at 1.0, so every layer is a decrease.
    The floor is higher than hue's because a saturation effect buys less per
@@ -366,10 +373,73 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
     // every event is its own effect, so each can carry the gain at its own
     // moment: the level, the swell, the step back and the grow curve
     const g=playAt(spec,key,i,ms); if(g<=0) continue;
+    const who=spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS;
+
+    if(spec.effect==='figure'){
+      /* A figure is a band of half-width `width` travelling outward through the
+         CANVAS radius, which runs 0 to 1 - but the small rings only occupy
+         0.672 to 0.985 of it, so for most of a note's life the band is in the
+         hollow middle and lights nothing. This used to sweep the ring's own rad
+         segment from end to end over the whole note, which is a different thing
+         happening at a different time.
+
+         So: the window starts when the band first reaches the rings, the head
+         carries the band's leading edge, the tail is its full width, and the
+         amount fades the way the tool fades it. A held note (rank 2) travels on
+         a curve and so reaches the rings earlier. */
+      const life=Math.max(60,(e[1]??400)*(spec.hold??1.15));
+      const W=spec.width??0.26, slow=spec.slow??0.55;
+      const rLow=spec.rLow??0, rHigh=spec.rHigh??1, rank=e[2];
+      const rOf=a=>rLow+(rHigh-rLow)*(rank===2?Math.pow(a,slow):a);
+      // when the band's leading edge first touches the innermost ring
+      let a0=0; for(let q=0;q<=200;q++){ const a=q/200; if(rOf(a)+W>=CANVAS_LO){ a0=a; break; } }
+      const t0=ms+a0*life, t1=ms+life; if(t1-t0<30) continue;
+      const amtAt=a=>(spec.amount??0.7)*g*(1-0.75*a)*(rank===2?1:0.9);
+      const headAt=a=>toRad(rOf(a)+W);
+      const band=Math.min(1,2*W/(CANVAS_HI-CANVAS_LO));
+      add(who,`${id} (figure)`,{effect_config:cfg('rad',t0,t1),
+        snake_brightness:{head:lin(headAt(a0),headAt(1)),tail_length:K(band),
+          cyclic:false,mult_factor_increase:lin(amtAt(a0),amtAt(1))}});
+      const o=own==null?null:toHue(own,i);
+      if(!colourless(o)) add(who,`${id} hue`,{effect_config:cfg('rad',t0,t1),
+        snake_hue:{head:lin(headAt(a0),headAt(1)),tail_length:K(band),cyclic:false,offset_factor:K(o)}});
+      const sv=toSat(spec.sat,i);
+      if(!flatSat(sv)) add(who,`${id} sat`,{effect_config:cfg('rad',t0,t1),
+        snake_saturation:{head:lin(headAt(a0),headAt(1)),tail_length:K(band),cyclic:false,mult_factor_decrease:K(sv)}});
+      continue; }
+
+    if(spec.effect==='pipering'){
+      /* A pipe ring is not a sweep. It is a band held from the outer edge of
+         the rad segment inward, as deep as the note is high, for as long as the
+         note lasts. It was being drawn as a snake crossing `centric`, which is
+         the wrong segment and the wrong motion.
+
+         Dropped: the 0.28 s glide between notes and the 0.4 s release, both of
+         which would need a second effect each on all 71 of them. */
+      const lo=spec.lo??35, hi=spec.hi??40;
+      const q01=Math.min(1,Math.max(0,(e[2]-lo)/Math.max(1,hi-lo)));
+      const thin=spec.thin??0.2, thick=spec.thick??0.66;
+      const depth=thin+(thick-thin)*q01;
+      const level=e[3]??1;
+      const amt=(spec.amount??0.85)*g*(0.6+0.4*level);
+      const ec2=cfg('rad',e[0],e[1]);
+      add(who,`${id} (pipering)`,{effect_config:ec2,
+        snake_brightness:{head:K(1),tail_length:K(depth),cyclic:false,mult_factor_increase:K(amt)}});
+      // its colour rides the same pitch: low notes at hueLow, high at hueHigh
+      const hl=spec.hueLow??0.99; let dh=((spec.hueHigh??0.07)-hl)%1;
+      if(dh>0.5) dh-=1; if(dh<-0.5) dh+=1;
+      const o=toHue(((hl+dh*q01)%1+1)%1,i);
+      if(!colourless(o)) add(who,`${id} hue`,{effect_config:ec2,
+        snake_hue:{head:K(1),tail_length:K(depth),cyclic:false,offset_factor:K(o)}});
+      const sv2=toSat(spec.sat,i);
+      if(!flatSat(sv2)) add(who,`${id} sat`,{effect_config:ec2,
+        snake_saturation:{head:K(1),tail_length:K(depth),cyclic:false,mult_factor_decrease:K(sv2)}});
+      continue; }
+
     const len=kind==='segs'  ? Math.max(60,e[1]-e[0])
             : kind==='notes' ? Math.max(60,Math.min(4000,e[1]??400))
             : 400;
-    const who=spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS, ec=cfg(seg,ms,ms+len);
+    const ec=cfg(seg,ms,ms+len);
     add(who,`${id} (${spec.effect})`,
       {effect_config:ec,snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K((spec.amount??0.7)*g)}});
     // the same snake on the hue channel: only the pixels the figure lights turn
@@ -397,9 +467,6 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
    Unlike every other layer these do read the staging level instead of treating
    it as on or off, because a stream's whole contribution is one amount and
    scaling it costs nothing. */
-const CANVAS_LO = 0.672, CANVAS_HI = 0.985;   // where the small rings sit on the arch
-const toRad = c => Math.min(1, Math.max(0, (c - CANVAS_LO) / (CANVAS_HI - CANVAS_LO)));
-const RAD_MEAN = (CANVAS_LO + CANVAS_HI) / 2; // what a ring feels on average
 const onsets = {};
 for (const ext of ['.stems.json', '.channels.json']) {
   const f = path.join(SPLIT, 'cache', (P.channelsCache || '') + ext);
