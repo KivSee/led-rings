@@ -561,6 +561,10 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
    Unlike every other layer these do read the staging level instead of treating
    it as on or off, because a stream's whole contribution is one amount and
    scaling it costs nothing. */
+// the song's own beat grid, which the drums are written on
+const BEATS = P.beatsMs || [];
+const BEAT0 = BEATS.length ? BEATS[0] : 0;
+const BEAT = BEATS.length > 1 ? (BEATS[BEATS.length-1] - BEATS[0]) / (BEATS.length - 1) : 0;
 const onsets = {};
 for (const ext of ['.stems.json', '.channels.json']) {
   const f = path.join(SPLIT, 'cache', (P.channelsCache || '') + ext);
@@ -574,15 +578,45 @@ for (const [id, spec] of (want('streams')?Object.entries(plan.streams||{}):[])) 
   for (let i = 0; i < 16; i++) {
     const level = row[i] || 0; if (level <= 0) continue;
     const a = B[i], b = B[i + 1];
-    const n = hits.filter(ms => ms >= a && ms < b).length;
-    if (!n) continue;                       // the channel says nothing here
+    const inSec = hits.filter(ms => ms >= a && ms < b);
+    if (!inSec.length) continue;            // the channel says nothing here
     const amt = (spec.amount ?? 0.5) * gainAt('stream:' + id, i, midOf(i), spec.noDuck);
     if (amt <= 0) continue;
+    /* These drums sit on the beat grid. Measured over the song: every kick is
+       within 60 ms of a beat, mean distance 1.9 ms; the percussion is on the
+       halves; the hats are a mean 218 ms off a 500 ms beat, which is the
+       offbeat. A pulse train with merely the right RATE lands between the hits
+       as often as on them. Phased to the grid it lands on them.
+
+       The period is the beat divided by whichever of 1, 2, 3 or 4 is closest
+       to the channel's own median gap, and the phase is the median offset its
+       onsets actually have from that grid. */
+    const beat = BEAT || (b - a) / Math.max(1, inSec.length);
+    const gaps = []; for (let k = 1; k < inSec.length; k++) gaps.push(inSec[k] - inSec[k-1]);
+    gaps.sort((x, y) => x - y);
+    const med = gaps.length ? gaps[gaps.length >> 1] : beat;
+    let period = beat, bestD = Infinity;
+    for (const div of [1, 2, 3, 4]) { const d = Math.abs(beat / div - med);
+      if (d < bestD) { bestD = d; period = beat / div; } }
+    const offs = inSec.map(ms => ((ms - BEAT0) % period + period) % period).sort((x, y) => x - y);
+    const phase = offs[offs.length >> 1];
+    let t0 = BEAT0 + phase + Math.ceil((a - BEAT0 - phase) / period) * period;
+    const reps = Math.floor((b - t0) / period);
+    if (reps < 1) continue;
+    const n = reps;
     const ec = cfg(spec.effect === 'glow' ? 'all' : spec.effect === 'rim' ? 'rad' : 'rand',
-      a, b, { repeat_num: n, repeat_start: 0, repeat_end: 1 });
+      t0, t0 + reps * period, { repeat_num: reps, repeat_start: 0, repeat_end: 1 });
     if (spec.effect === 'glow') {
       // the whole picture lifts and falls back - there is no position in it
-      const fall = Math.min(0.9, (spec.fallMs ?? 160) / ((b - a) / n));
+      /* The tool's flare is (1 - dt/fall) raised to `curve`, and there is no
+         power in the controller's vocabulary - only a straight line. A line
+         from the same peak over the same length delivers half the light where
+         a squared decay delivers a third, so it would glow half again as
+         brightly as it should. The line is shortened to carry the same light
+         instead: once the pulses were phased onto the real hits, that error
+         stopped averaging out and started showing. */
+      const curve = spec.curve ?? 1.6;
+      const fall = Math.min(0.9, (spec.fallMs ?? 160) * (2 / (curve + 1)) / period);
       add(RINGS, `${id} (glow)`, { effect_config: ec, timed_brightness: { mult_factor_increase:
         { fixed_window: { start: 0, end: fall, cyclic: false, outside_value: 0, func: lin(amt, 0) } } } });
     } else {

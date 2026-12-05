@@ -23,15 +23,25 @@
    Seeking is a click on #view in PLAY MODE; do it in batches, a whole song of
    samples does not fit in one call.
 
+   SAMPLE DENSELY. A stream's flare lasts 73 ms and fires every 500, so at one
+   sample every 12 s it is missed nine times in ten and the score cannot see
+   the streams at all: two changes to the kick scored identically to four
+   decimal places while the emitted effects plainly differed. One sample every
+   4 s, 165 over the song, is the least that measures them - and the short
+   sections still only get four samples each, so Start and Perc 1 stay noisy.
+
    Where it stands, by that measure:
      the bed alone   0.0179 mean |dval| per pixel  (toolbed.mjs, score.mjs)
-     the whole thing 0.1290, coming down as each layer is rewritten:
+     the whole thing 0.1259 at 165 samples, coming down as each layer is rewritten:
        0.2976  before any layer was looked at
        0.2119  after the figure travelled through canvas radius, not the ring's
        0.1640  after the pipe ring became a held band on rad, not a snake on centric
        0.1385  after the halo followed the music instead of sweeping
        0.1300  after the halo stopped playing where there is no music to play
        0.1290  after the spoke found the right ring and the quarter stood still
+       0.1259  after the drum pulses were phased onto the beat grid
+                (measured at 165 samples; the figures above are at 55, so the
+                 last step is not comparable with the ones before it)
 
    The streams were checked rather than assumed: built without them, the error
    at the moments where they are loudest goes UP (0.2007 to 0.2938 at 5.6 s),
