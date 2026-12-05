@@ -47,6 +47,22 @@ heaviest - a send is refused per thing, so that is the ring that decides.
 shows how many control points a halo's radius journey needs, what simplifying it
 would cost, and whether the journey repeats on the song's 16 s loop.
 
+    node preview.mjs out.png [8,40,100,200,360,400,500,644]
+
+renders the sequence through the same renderer the controllers run and writes
+it out as a picture, one frame per second you name. **Look at this before
+believing any of the numbers above.** Counting effects says whether a song fits;
+it says nothing about whether it looks like anything. Three separate faults -
+every bed silently dropped, every preset's internal timing overwritten, and
+pipe4's end times read as durations - all sat behind a completely green set of
+counts, and the first frame showed all three at once. It needs the tool's
+server up, for the segment map.
+
+    node diag.mjs 360
+
+lists what is actually live at one moment and builds the frame up an effect at a
+time, which is how you find out which layer is doing it.
+
 `compact.ts` and `depth.ts` are his files, copied so these run without
 installing the repo. `compact.ts` is byte-identical apart from a removed
 type-only import; `depth.ts` holds `functionDepth` and `MAX_FUNCTION_DEPTH`

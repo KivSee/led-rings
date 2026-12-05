@@ -152,8 +152,34 @@ for(const s of plan.sections){
   const p=path.join(REPO,'presets',s.preset+'.json');
   let base=null;                                 // the preset's own hue
   if(fs.existsSync(p)){const pre=JSON.parse(fs.readFileSync(p,'utf8'));
-    for(const r of RINGS) for(const e of ((pre['ring'+r]||{}).effects||[]))
-      seq[r].push({...e,effect_config:cfg(e.effect_config.segments,a,b,{repeat_num:Math.max(1,Math.round((b-a)/((s.stepSec||16)*1000)))})});
+    // how many times the preset's loop turns over inside this section
+    const N=Math.max(1,(b-a)/((s.stepSec||16)*1000));
+    for(const r of RINGS) for(const e of ((pre['ring'+r]||{}).effects||[])) {
+      /* A preset effect already carries its own repeat_num, repeat_start and
+         repeat_end: a snake that sweeps 3.75 times a loop, a brightness flash
+         that takes the first 1.6% of one. That timing IS the preset. Writing
+         our own over it ran every effect flat out across the whole section at
+         once - which came out as confetti at full brightness, and nothing in
+         the counts could ever have said so.
+
+         The window moves onto the section; the cycling is kept and scaled. An
+         effect that repeats k times per loop repeats k*N times across N loops,
+         and the slot it occupies inside a cycle is unchanged. An effect with
+         no cycling of its own is given the loop, which leaves a const_color
+         exactly where it was.
+
+         repeat_start and repeat_end also default to 0 rather than 0 and 1, so
+         a repeat_num without them asks for the empty window [0,0] and rel
+         comes out 0/0. That is what dropped every bed before this. */
+      const ec0=e.effect_config||{}, k=ec0.repeat_num??0;
+      seq[r].push({...e,effect_config:{
+        segments:ec0.segments||'all',
+        start_time:Math.round(a), end_time:Math.round(b),
+        repeat_num: k>0 ? k*N : N,
+        repeat_start: k>0 ? (ec0.repeat_start??0) : 0,
+        repeat_end:   k>0 ? (ec0.repeat_end??1)   : 1,
+      }});
+    }
     tally['beds']=(tally['beds']||0)+((pre.ring1||{}).effects||[]).length;
     /* An offset can only carry a layer onto its colour if the bed under it has
        ONE colour to carry. mystery/j4hj (Back to Base) paints two, party/u9fx
@@ -244,7 +270,21 @@ for(const [id,spec] of Object.entries(plan.elements)){
       if(!flatSat(sv)) add(RINGS,'bloom sat',{effect_config:bc,
         timed_saturation:{mult_factor_decrease:{sin:{min:1,max:sv,phase:-0.25,repeats:1}}}});
     } continue; }
-  const list=spec.notes||spec.times||spec.hits||spec.segs||[]; let walk=0;
+  /* What the second number in an event means depends on which list it came
+     from, and it cannot be guessed from its size:
+
+       notes  [ms, durMs, idx]        a duration
+       times  ms                      nothing, they are bare
+       hits   [ms, idx, count]        an index
+       segs   [startMs, endMs, ...]   an end time
+
+     The old rule was "bigger than 5, so it is a duration", which read pipe4's
+     end times as lengths and gave every one of its events a window about four
+     minutes long. Thirty then overlapped at once, each lifting brightness and
+     nudging hue, which compounded into white confetti - and no count could
+     show it, because the effects were all present and correct. */
+  const kind=spec.notes?'notes':spec.times?'times':spec.hits?'hits':spec.segs?'segs':null;
+  const list=kind?spec[kind]:[]; let walk=0;
   const seg={figure:'rad',quarter:'arc',pipering:'centric',spoke:'ind'}[spec.effect]||'all';
   // a pipering glides its hue with pitch, so one event takes the middle of it
   const own=spec.hue??((spec.hueLow!=null&&spec.hueHigh!=null)?(spec.hueLow+spec.hueHigh)/2:null);
@@ -253,7 +293,9 @@ for(const [id,spec] of Object.entries(plan.elements)){
     // every event is its own effect, so each can carry the gain at its own
     // moment: the level, the swell, the step back and the grow curve
     const g=playAt(spec,key,i,ms); if(g<=0) continue;
-    const len=Array.isArray(e)&&e.length>1&&e[1]>5?e[1]:400;
+    const len=kind==='segs'  ? Math.max(60,e[1]-e[0])
+            : kind==='notes' ? Math.max(60,Math.min(4000,e[1]??400))
+            : 400;
     const who=spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS, ec=cfg(seg,ms,ms+len);
     add(who,`${id} (${spec.effect})`,
       {effect_config:ec,snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K((spec.amount??0.7)*g)}});

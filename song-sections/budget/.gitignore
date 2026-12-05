@@ -1,3 +1,6 @@
 lalitha.sequence.json
 tally.json
 *.sequence.json
+
+# pictures preview.mjs renders
+*.png
