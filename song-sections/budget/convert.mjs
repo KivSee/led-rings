@@ -1,0 +1,99 @@
+/* Corrected model. A halo is ONE band whose radius glides - one effect per
+   section, with a control point per radius change - not a burst per note.
+   A figure/quarter/pipering/spoke IS per event. */
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const HERE = path.dirname(fileURLToPath(import.meta.url));   // song-sections/budget
+const SPLIT = path.join(HERE, '..') + '/';                   // the tool
+// the led-rings repo, whether this tool sits inside it or beside it
+const REPO  = [path.join(HERE, '..', '..'), path.join(HERE, '..', '..', '..', 'led-rings')]
+  .find(p => fs.existsSync(path.join(p, 'presets'))) + '/';
+const SONG  = process.argv[2] || 'Lalitha';
+
+const P=JSON.parse(fs.readFileSync(path.join(SPLIT,'projects',SONG+'.json'),'utf8'));
+const plan=P.plan, lv=plan.staging.levels, B=P.boundariesMs, L=P.labels;
+const RINGS=[...Array(12)].map((_,i)=>i+1);
+const seq={}; for(const r of RINGS) seq[r]=[];
+const tally={};
+const T=[0.00,1.00,0.72,0.56,0.48,0.40,0.88,0.33,0.62,0.52,0.76,0.94];
+const cfg=(s,a,b,x)=>Object.assign({segments:s,start_time:Math.round(a),end_time:Math.round(b)},x||{});
+const K=v=>({const_value:{value:v}}), lin=(s,e)=>({linear:{start:s,end:e}});
+const secAt=ms=>{for(let i=0;i<B.length-1;i++) if(ms>=B[i]&&ms<B[i+1]) return i; return -1;};
+const onIn=(k,i)=>(lv[k]?(lv[k][i]||0):0)>0;
+const add=(rings,tag,e)=>{for(const r of rings) seq[r].push(e); tally[tag]=(tally[tag]||0)+1;};
+
+// --- the halo's radius journey, from app.js's own maths ---------------------
+function changes(spec,a,b){
+  const notes=spec.notes||[],bass=spec.bass||[],pLo=spec.pitchLo??52,pHi=spec.pitchHi??78.2;
+  const glide=spec.glideSec??0.6,hold=spec.holdSec??1.6;
+  const want=tt=>{let bv=null;for(const sg of bass){if(sg[0]/1000<=tt&&tt<=sg[1]/1000){bv=sg[2];break;}}
+    if(bv==null)return null;let mv=null;
+    for(let i=notes.length-1;i>=0;i--){const nt=notes[i][0]/1000;if(nt>tt)continue;if(tt-nt>0.4)break;mv=pLo+notes[i][1]*(pHi-pLo);break;}
+    if(mv==null)return null;let iv=Math.round(mv-bv)%12;if(iv<0)iv+=12;return T[iv];};
+  const lb=tt=>{for(let k=0;k<=16;k++){const v=want(tt-hold*k/16);if(v!=null)return v;}return null;};
+  const HZ=20,N=Math.round((b-a)*HZ);let prev=null,n=0;
+  for(let k=0;k<N;k++){let s=0,c=0;
+    for(let j=0;j<6;j++){const v=lb(a+k/HZ-glide*j/6);if(v!=null){s+=v;c++;}}
+    const v=c?s/c:null; if(v!=null&&prev!=null&&Math.abs(v-prev)>0.02)n++; if(v!=null)prev=v;}
+  return n;
+}
+// a position function with `pts` control points: nested fixed_windows
+// A journey with `pts` control points: one fixed_window per point, summed with
+// comb2. A balanced tree keeps the depth at log2(pts) instead of pts - a linear
+// chain would blow MAX depth long before it blew the node count.
+const envelope=pts=>{
+  let lvl=[]; for(let i=0;i<Math.max(1,pts);i++)
+    lvl.push({fixed_window:{start:i/pts,end:(i+1)/pts,cyclic:false,outside_value:0,func:lin(0,1)}});
+  while(lvl.length>1){ const up=[];
+    for(let i=0;i<lvl.length;i+=2) up.push(i+1<lvl.length
+      ? {comb2:{amount1:1,amount2:1,f1:lvl[i],f2:lvl[i+1]}} : lvl[i]);
+    lvl=up; }
+  return lvl[0];};
+
+// --- beds -------------------------------------------------------------------
+for(const s of plan.sections){
+  const i=s.i,a=B[i],b=B[i+1];
+  const p=path.join(REPO,'presets',s.preset+'.json');
+  if(fs.existsSync(p)){const pre=JSON.parse(fs.readFileSync(p,'utf8'));
+    for(const r of RINGS) for(const e of ((pre['ring'+r]||{}).effects||[]))
+      seq[r].push({...e,effect_config:cfg(e.effect_config.segments,a,b,{repeat_num:Math.max(1,Math.round((b-a)/((s.stepSec||16)*1000)))})});
+    tally['beds']=(tally['beds']||0)+((pre.ring1||{}).effects||[]).length;}
+  if(s.brightStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),timed_brightness:{mult_factor_decrease:lin(s.brightStops[0][1],s.brightStops.at(-1)[1])}});
+  if(s.hue!==undefined||s.hueStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),hue:{offset:s.hueStops?lin(s.hueStops[0][1],s.hueStops.at(-1)[1]):K(s.hue)}});
+}
+// --- elements ---------------------------------------------------------------
+for(const [id,spec] of Object.entries(plan.elements)){
+  const key='element:'+id; if(!lv[key]||Math.max(...lv[key])<=0) continue;
+  if(spec.effect==='halo'){
+    for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
+      // The journey repeats on the song's 16 s loop (measured: one loop apart it
+      // differs by 0.043 on a journey that spans 0.940). So express ONE loop and
+      // let the controller repeat it, instead of spelling out the whole section.
+      const loops=Math.max(1,Math.round((B[i+1]-B[i])/16000));
+      const n=Math.max(2,Math.round(changes(spec,B[i]/1000,B[i+1]/1000)/loops));
+      add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:cfg('rad',B[i],B[i+1],{repeat_num:loops,repeat_start:0,repeat_end:1}),
+        snake_brightness:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_increase:K(spec.amount??0.8)}});
+    } continue; }
+  if(spec.effect==='bloom'){ for(let i=0;i<16;i++) if(onIn(key,i))
+      add(RINGS,'blooms',{effect_config:cfg('all',B[i],B[i+1],{repeat_num:Math.max(1,Math.round((B[i+1]-B[i])/((spec.barSec||2)*(spec.bars||1)*1000))),repeat_start:0,repeat_end:1}),
+        timed_brightness:{mult_factor_increase:{sin:{min:0,max:spec.amount??0.5,phase:-0.25,repeats:1}}}}); continue; }
+  const list=spec.notes||spec.times||spec.hits||spec.segs||[]; let walk=0;
+  const seg={figure:'rad',quarter:'arc',pipering:'centric',spoke:'ind'}[spec.effect]||'all';
+  for(const e of list){ const ms=Array.isArray(e)?e[0]:e; const i=secAt(ms);
+    if(i<0||!onIn(key,i)) continue;
+    const len=Array.isArray(e)&&e.length>1&&e[1]>5?e[1]:400;
+    add(spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS,`${id} (${spec.effect})`,
+      {effect_config:cfg(seg,ms,ms+len),snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K(spec.amount??0.7)}});}
+}
+// --- cues -------------------------------------------------------------------
+for(const c of plan.cues){ if(secAt(c.ms)<0) continue; const a=c.ms,b=c.ms+(c.durMs??700);
+  if(c.effect==='rain'){
+    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55))}});
+    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K(c.amount??0.9)}});
+  } else add(RINGS,'cues',{effect_config:cfg(c.effect==='cross'?'updown':'all',a,b),
+    snake_brightness:{head:lin(0,1),tail_length:K(0.3),cyclic:false,mult_factor_increase:K(c.amount??0.6)}});
+}
+fs.writeFileSync(path.join(HERE,'lalitha.sequence.json'),JSON.stringify({sequence:Object.fromEntries(RINGS.map(r=>['ring'+r,{effects:seq[r],duration_ms:P.durationMs,num_repeats:1}]))}));
+fs.writeFileSync(path.join(HERE,'tally.json'),JSON.stringify(tally,null,1));
+console.log('ring1 effects: '+seq[1].length);

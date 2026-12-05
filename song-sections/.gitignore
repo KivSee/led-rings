@@ -1,0 +1,21 @@
+# Everything here is derived or heavy. The two things worth keeping are the
+# tool and the song files in projects/ - see README.md.
+# (a pattern line takes no trailing comment: git would read it as part of it)
+
+# analysis caches and export frames, rebuilt on demand - 1.8 GB
+cache/
+
+# rendered films
+videos/
+
+# the music itself never goes in here
+*.mp3
+*.wav
+*.flac
+
+__pycache__/
+*.pyc
+
+# what budget/convert.mjs writes
+budget/*.sequence.json
+budget/tally.json

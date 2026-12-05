@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mappings that already exist</title>
+<style>
+  :root{--bg:#0d0f14;--panel:#161a22;--line:#2a303c;--text:#e6e8ee;--muted:#8a92a3;
+        --gA:#4f8cff;--gB:#ffb020;--gC:#3fcf8e;--gD:#e05cff;--off:#1d2230}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 48px}
+  h1{margin:0 0 4px;font-size:21px}
+  h2{margin:34px 0 4px;font-size:17px;scroll-margin-top:92px}
+  h2 .n{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px}
+  p.lead{color:var(--muted);margin:0 0 14px;max-width:830px}
+  p.lead code,li code,td code{color:var(--text)}
+  code{font:12px ui-monospace,Menlo,monospace}
+
+  .bar{position:sticky;top:0;z-index:3;background:rgba(13,15,20,.96);backdrop-filter:blur(6px);
+       border-bottom:1px solid var(--line);padding:9px 16px}
+  .bar .in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .bar a{color:var(--muted);text-decoration:none;font-size:13px}
+  .bar a:hover{color:var(--text)}
+  .bar .sp{flex:1}
+  .ctl{display:flex;align-items:center;gap:7px}
+  .ctl label{color:var(--muted);font-size:13px}
+  input[type=range]{width:150px;accent-color:var(--gA)}
+  #bpmNum{width:7ch;background:var(--panel);color:var(--text);border:1px solid var(--line);
+          border-radius:6px;padding:2px 4px;font:inherit;font-variant-numeric:tabular-nums;text-align:right}
+  button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:7px;
+         padding:3px 10px;font:inherit;cursor:pointer}
+  button:hover{border-color:var(--muted)}
+  button.on{background:var(--gA);border-color:var(--gA);color:#0d0f14;font-weight:600}
+  .beat{width:11px;height:11px;border-radius:50%;background:var(--off);
+        border:1px solid var(--line);transition:background .05s}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px;
+        display:flex;flex-direction:column}
+  .card h3{margin:1px 3px 6px;font-size:13.5px;display:flex;justify-content:space-between;
+           gap:6px;align-items:center}
+  .card h3 .use{color:var(--muted);font-weight:400;font-size:11.5px;white-space:nowrap}
+  .card .pv{position:relative;line-height:0}
+  .card canvas{width:100%;height:auto;display:block;border-radius:8px}
+  .card .play{position:absolute;left:6px;bottom:6px;padding:1px 8px;font-size:12px;
+              background:rgba(13,15,20,.72);border-color:transparent;color:var(--muted);opacity:0;
+              transition:opacity .12s}
+  .card:hover .play,.card .play.on,.card .play:focus-visible{opacity:1}
+  .card .play.on{color:var(--text);border-color:var(--line)}
+  .card p{margin:5px 3px 0;color:var(--muted);font-size:12px}
+  .card code.fn{display:block;margin:6px 3px 0;padding:4px 6px;border-radius:6px;
+                background:var(--bg);color:var(--text);word-break:break-word}
+  .card .mv{margin:5px 3px 0;color:var(--muted);font-size:11.5px;font-style:italic}
+
+  .scale{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin:0 0 12px}
+  .scale .ramp{height:9px;flex:1;max-width:260px;border-radius:5px}
+  table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gB);
+        border-radius:8px;padding:10px 12px;margin:12px 0;max-width:880px}
+  .note b{color:var(--gB)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:0 0 10px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  footer{margin-top:40px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <a href="#segments">segments</a>
+  <a href="#d1">inside a ring</a>
+  <a href="#d2">across the rings</a>
+  <a href="#ring0">one small ring</a>
+  <a href="#limits">what the rings can do</a>
+  <a href="#lalitha">Lalitha</a>
+  <a href="#keep">lead &amp; pipe</a>
+  <a href="#usage">usage</a>
+  <a href="#caveats">caveats</a>
+  <span class="sp"></span>
+  <span class="ctl">
+    <label for="bpm">BPM</label>
+    <input id="bpm" type="range" min="60" max="180" step="1" value="120">
+    <input id="bpmNum" type="number" min="20" max="300" step="1" value="120">
+    <span class="beat" id="beatDot" title="the beat everything is running on"></span>
+  </span>
+  <button id="allPlay">play all</button>
+  <button id="allStop">pause all</button>
+</div></div>
+<div class="wrap">
+
+<h1>Mappings that already exist</h1>
+<p class="lead">
+  Read out of <code>led-rings</code>: the pixel positions come from
+  <code>src/ring-segments/segments.json</code>, the catalog of splits from <code>shared/layouts.ts</code>,
+  and the usage counts from the compiled sequences in <code>src/songs/*.sequence.json</code>.
+  Every picture is drawn by evaluating the real float functions the way <code>kivsee-render</code>
+  evaluates them, on the real pixel positions.
+  <b style="color:var(--text)">Press play on any card</b> - or <b style="color:var(--text)">play all</b> above -
+  to watch it move. One BPM at the top drives every example, because a mapping only shows what it is at tempo.
+</p>
+
+<h2 id="segments">The segments <span class="n" id="segCount"></span></h2>
+<p class="lead">
+  A <b>segment</b> is a named set of pixels, and for each pixel a position <code>relPos</code> from 0 to 1.
+  An effect names one segment; everything it does - a gradient, a snake, a split - is a function of that
+  <code>relPos</code>. So the segment is the mapping: it decides what "along" and "across" mean.
+  Each drawing is one d1 ring seen from the front, 12 small rings of 12 pixels in their real places.
+  At rest they are coloured by <code>relPos</code> - dark violet at 0, through blue and teal, to pale yellow at 1;
+  a pixel outside the segment stays grey. Playing, a snake runs <code>relPos</code> 0 &rarr; 1 once per bar,
+  which is the plainest thing you can ask a segment to do and the quickest way to see its order.
+</p>
+<div class="scale"><span>relPos 0</span><span class="ramp" id="ramp"></span><span>1</span></div>
+<div class="cards" id="segCards"></div>
+
+<h2 id="d1">Splits inside a ring <span class="n" id="d1Count"></span></h2>
+<p class="lead">
+  These are the mappings the layout catalog actually offers. Each is a segment plus a float function
+  that returns 0 or 1 per pixel: <span style="color:var(--gA)">group A</span> gets one treatment,
+  <span style="color:var(--gB)">group B</span> the other. The same function on a different segment is a
+  different shape, which is the whole point of having more than one segment. All 12 d1 rings do the same thing.
+  Playing, the two groups take the beat in turn - the way a two-group layout is normally used, one on the
+  downbeat and one on the offbeat.
+</p>
+<div class="legend">
+  <span><i style="background:var(--gA)"></i>group A (function = 0)</span>
+  <span><i style="background:var(--gB)"></i>group B (function = 1)</span>
+</div>
+<div class="cards" id="d1Cards"></div>
+
+<h2 id="d2">Splits across the rings <span class="n" id="d2Count"></span></h2>
+<p class="lead">
+  The other half of the catalog treats each d1 ring as one unit and groups the twelve of them.
+  Ring 1 is at the top and they run clockwise, as they hang. Playing, the groups light one per beat in turn,
+  so you can see how the figure travels round the installation. These combine with the splits above:
+  a d2 layout picks which group a ring belongs to, and a d1 layout then splits that ring further.
+</p>
+<div class="cards" id="d2Cards"></div>
+
+<h2 id="ring0">One small ring, with the effects <span class="n" id="d0Count"></span></h2>
+<p class="lead">
+  Twelve pixels, big enough to see one at a time: a single d0 ring running the recipes from
+  <code>docs/background-layer.md</code> and <code>docs/transition-layer.md</code>, with the parameters those
+  documents give. The coloring underneath is dim, the way a background layer expects to find it, and the recipe
+  only moves it from there. The bed here is <code>val 0.35</code> rather than the 0.2 the documents
+  suggest, because squared that is 0.04 and the card just looks black. Brightness is drawn as <b>val&sup2;</b>, the way the
+  firmware lights the LEDs, so a value of 0.07 looks off here too.
+  Pixel 0 is at the top and they run clockwise; 12 o'clock of a small ring faces the d1 center.
+</p>
+<div class="ctl" style="margin:0 0 12px">
+  <label for="d0ring">small ring</label>
+  <select id="d0ring"></select>
+  <span class="muted" id="d0idx" style="color:var(--muted);font-size:12.5px"></span>
+</div>
+<div class="cards" id="d0Cards"></div>
+
+<h2 id="limits">What the rings can actually do <span class="n">the hard limits</span></h2>
+<p class="lead">
+  Everything above is drawn on a canvas, where any shape is free. The rings are not: a sequence is a list of
+  effects, each one an effect type from a fixed set with float functions from a fixed set, and the ESP32 decodes
+  it recursively on a 32&nbsp;KB stack. These are the numbers the code enforces, not a guess:
+</p>
+<table style="max-width:860px"><thead><tr><th>limit</th><th class="num">value</th><th>where it is enforced</th></tr></thead><tbody>
+<tr><td>Float functions nested inside one effect</td><td class="num">20</td>
+    <td><code>MAX_FUNCTION_DEPTH</code>, <code>src/services/sequence.ts:13</code> - <code>sendSequence</code> refuses deeper, "the rings would overflow their decode stack and reboot"</td></tr>
+<tr><td>Nesting a song actually budgets for</td><td class="num">10</td>
+    <td><code>src/songs/children.ts:781</code></td></tr>
+<tr><td>Effects per ring</td><td class="num">&lt; 1000</td>
+    <td><code>src/songs/children.ts:781</code>; inequal runs at ~293, and about 1,300 fit in internal RAM</td></tr>
+<tr><td>Float functions per ring</td><td class="num">&le; 3500</td>
+    <td><code>functionCount</code>, <code>src/songs/children.ts:781</code></td></tr>
+<tr><td>Effect types</td><td class="num">19</td>
+    <td><code>src/effects/types.ts</code>: const_color, rainbow, brightness, hue, saturation, snake, segment, glitter, alternate, position_brightness / _hue / _saturation, snake_brightness / _hue / _saturation, timed_brightness / _hue / _saturation</td></tr>
+<tr><td>Float functions</td><td class="num">9</td>
+    <td><code>src/services/sequence.ts:14</code>: const_value, linear, sin, steps, repeat, half, comb2, fixed_window, moving_window</td></tr>
+<tr><td>Pixels</td><td class="num">12 &times; 144</td>
+    <td>and the firmware lights them at <b>val&sup2;</b>, so 0.07 is off</td></tr>
+</tbody></table>
+
+<div class="note" style="border-left-color:var(--gA)">
+<p style="margin:0 0 8px"><b style="color:var(--gA)">The one rule that decides everything else.</b>
+Look at how the renderer feeds its functions (<code>ui/src/player/render.ts</code>):
+<code>position_brightness</code> evaluates at <code>relPos</code> (line 137) and <code>timed_brightness</code>
+evaluates at <code>t</code> (line 133). So a position effect cannot change over time, and a timed effect is the
+same on every pixel. <b>Only the snake mixes the two</b>: its <code>head</code> and <code>tail_length</code> are
+functions of time, and its brightness is a function of where the pixel falls inside the window.</p>
+<p style="margin:0">So the question to ask of any gesture is: can its shape be written as one window whose two
+edges move with time? If yes, it is one effect. If its shape differs per pixel in a way that also changes with
+time - a ragged edge, a line at an arbitrary angle - it cannot be, and it has to be approximated or spent as
+many short effects out of the budget of 1000.</p>
+</div>
+
+<p class="lead" style="margin-top:16px">Measured against that, the four elements built for Lalitha:</p>
+<table style="max-width:900px"><thead><tr><th>gesture</th><th>what it draws</th><th>on the rings</th></tr></thead><tbody>
+<tr><td><b>bass3</b> <span style="color:var(--muted)">figure</span></td>
+    <td>a band at a radius, travelling outward over the note</td>
+    <td><b style="color:var(--gC)">yes, one effect</b> - this is a snake on <code>rad</code>, which is exactly the segment for depth: <code>head</code> = linear(0, 1) over the note, <code>tail_length</code> = the band width</td></tr>
+<tr><td><b>perc3</b> <span style="color:var(--muted)">spoke</span></td>
+    <td>a narrow wedge at an angle, stepping a twelfth each hit</td>
+    <td><b style="color:var(--gB)">yes, coarsened</b> - angle round the installation is which d1 ring, so the wedge becomes one whole small ring lighting at a time. 770 hits spread over 12 rings is about 64 effects each, well inside the budget</td></tr>
+<tr><td><b>fill4</b> <span style="color:var(--muted)">arcrun</span></td>
+    <td>slices of a circle filling up, then the whole ring at once</td>
+    <td><b style="color:var(--gB)">yes, coarsened</b> - the same way: a slice is a group of d1 rings. ~143 hits, a few effects each</td></tr>
+<tr><td><b>pipe3</b> <span style="color:var(--muted)">tube</span></td>
+    <td>a horizontal line across the whole picture, sliding up and down</td>
+    <td><b style="color:var(--gD)">not as drawn</b> - no segment orders pixels by height across the installation. Each d1 ring would need its own window, recomputed per note; the honest substitute is a band on <code>rad</code> or on <code>updown</code>, which is a different picture</td></tr>
+</tbody></table>
+
+<h3 style="margin:26px 0 4px;font-size:15px">The wipe - and it needs nothing new</h3>
+<p class="lead">
+  The wipe is the part of the rain cue that leaves what the front has passed dimmer than it found it
+  (<code>q.val *= 1 - wipe</code>). It looks like it needs memory, since the trail has to stay dim while the
+  front keeps going - and the rings have no memory at all. It does not: a <b>non-cyclic snake whose tail grows
+  at the same rate as its head</b> always covers exactly <code>[0, front]</code>.
+  I ran this through the repo's own renderer. At a quarter of the way, 36 of 144 pixels sit at 0.45 and the rest
+  at 1.0; at half, 72; at three quarters, 108. Two effects, nesting depth 1, against a limit of 20.
+</p>
+<div class="cards" id="wipeCards"></div>
+<p class="lead" style="margin-top:10px">
+  What is <i>not</i> achievable is the rest of that cue: the ragged edge and the per-column speeds need a front
+  at a different height in every column, and a snake has one head per ring. The wipe itself is free.
+</p>
+
+<h2 id="lalitha">Lalitha against the limits <span class="n">71 cues, 4 elements, 6 streams</span></h2>
+<p class="lead">
+  The same question asked of the direction that exists. Every number below is counted from
+  <code>projects/Lalitha.json</code> and the preset files, not estimated.
+</p>
+
+<h3 style="margin:18px 0 4px;font-size:15px">The 71 cues</h3>
+<table style="max-width:920px"><thead><tr><th class="num">n</th><th>cue</th><th>what it uses</th><th>on the rings</th></tr></thead><tbody>
+<tr><td class="num">42</td><td><b>reset</b> / breathe</td><td><code>val *= 1 - pull &middot; e &middot; rad</code></td>
+    <td><b style="color:var(--gC)">yes, one effect</b> - a snake on <code>rad</code>, <code>head</code> pinned at 1 and <code>tail_length</code> a sin from 0 to 0.9, with <code>mult_factor_decrease</code> = linear(1, 0.45). Run through the renderer: the outer third goes 0.98 &rarr; 0.55 at mid-cue and back to 0.96 while the inner third holds at 1. The rim gives way and the centre keeps - which is the gesture</td></tr>
+<tr><td class="num">20</td><td><b>cross</b></td><td><code>c.x</code>, a wave crossing left to right</td>
+    <td><b style="color:var(--gB)">coarsened</b> - nothing orders pixels by x across the installation, so it becomes the twelve d1 rings lighting in order: one timed window per ring</td></tr>
+<tr><td class="num">3</td><td><b>rain</b></td><td>a ragged per-column front, drips, and the wipe</td>
+    <td><b style="color:var(--gB)">half of it</b> - the wipe is one effect (above). The ragged edge is not: a snake has one <code>head</code> per ring, so a front at a different height in every column cannot be written</td></tr>
+<tr><td class="num">2</td><td><b>streak</b></td><td>a line at an arbitrary angle</td>
+    <td><b style="color:var(--gB)">coarsened</b> - same as cross; an angle that is not the ring order has to become ring order</td></tr>
+<tr><td class="num">1</td><td><b>top</b></td><td><code>c.y &lt; 0.45</code></td>
+    <td><b style="color:var(--gC)">yes</b> - the top of the picture is a fixed set of d1 rings, so it is a timed_brightness on those rings</td></tr>
+<tr><td class="num">1</td><td><b>shiver</b></td><td>per-pixel random flicker, re-rolled every frame</td>
+    <td><b style="color:var(--gC)">yes</b> - this is what the <code>glitter</code> effect type is for, or the catalogue's own <b>flicker</b> recipe: two snakes on <code>rand</code> at periods that do not line up</td></tr>
+<tr><td class="num">1</td><td><b>stamp</b></td><td>two discs at fixed places</td>
+    <td><b style="color:var(--gC)">yes</b> - fixed places are particular rings</td></tr>
+<tr><td class="num">1</td><td><b>dip</b></td><td><code>val *= 1 - 0.5 &middot; e</code></td>
+    <td><b style="color:var(--gC)">yes</b> - uniform in space, a function of time: <code>timed_brightness</code>, exactly what it is for</td></tr>
+</tbody></table>
+<p class="lead" style="margin-top:8px">
+  <b style="color:var(--gC)">46</b> of the 71 go across as they are, <b style="color:var(--gB)">22</b> survive
+  coarsened to whole rings, and <b style="color:var(--gD)">3</b> lose a part of themselves. Nothing in the
+  direction needs an effect type that does not exist.
+</p>
+
+<h3 style="margin:26px 0 4px;font-size:15px">The six streams, and the rest of the machinery</h3>
+<p class="lead">
+  The cues are only part of what the preview draws. The test that decides each layer is simple: <b>which
+  coordinate does it use?</b> The splitter draws on a flat picture where every pixel has an
+  <code>x</code>, a <code>y</code>, a <code>rad</code> and an <code>ang</code>. Of those the rings have
+  <code>rad</code> as a segment and <code>ang</code> only as "which d1 ring". <b>Nothing gives a pixel its
+  height or its horizontal place in the picture</b> - so any layer written in <code>c.x</code> or
+  <code>c.y</code> cannot be carried over, however simple it looks.
+</p>
+<table style="max-width:920px"><thead><tr><th>stream</th><th class="num">onsets</th><th>uses</th><th>on the rings</th></tr></thead><tbody>
+<tr><td><b>kick</b> &middot; glow</td><td class="num">1,156</td><td>nothing but time</td>
+    <td><b style="color:var(--gC)">exact</b> - and not merely close: the splitter's <code>lift</code> is
+    <code>val + k(1 - val)</code>, which is <code>mult_factor_increase</code> character for character</td></tr>
+<tr><td><b>vocals</b> &middot; warm</td><td class="num">124</td><td>nothing but time</td>
+    <td><b style="color:var(--gC)">exact</b> - <code>timed_brightness</code> + <code>timed_hue</code></td></tr>
+<tr><td><b>perc</b> &middot; scatter</td><td class="num">2,160</td><td>a hash of x, y and the hit number</td>
+    <td><b style="color:var(--gC)">yes</b> - a snake on <code>rand</code>; the head moves between hits, so the points land somewhere new each time, which is the point of it</td></tr>
+<tr><td><b>hats</b> &middot; rim</td><td class="num">1,169</td><td><code>c.rad</code></td>
+    <td><b style="color:var(--gB)">yes, with a different decay</b> - the region is right (a snake on <code>rad</code> holding the outside), but a snake's brightness is a function of position, not time, so the fade has to be the lit band shrinking rather than dimming. Adding an "outer" segment would make it exact</td></tr>
+<tr><td><b>bass</b> &middot; fill</td><td class="num">13</td><td><code>c.y</code></td>
+    <td><b style="color:var(--gD)">no</b> - it pours into the bottom of the picture, and there is no bottom</td></tr>
+<tr><td><b>music</b> &middot; lead</td><td class="num">211</td><td><code>c.x</code> and <code>c.y</code></td>
+    <td><b style="color:var(--gD)">no, and not coarsenable</b> - it draws the melody as a line graph, x = time through the loop, y = pitch. That is a plot, not a light pattern; nothing on the rings can hold it</td></tr>
+</tbody></table>
+
+<table style="max-width:920px;margin-top:14px"><thead><tr><th>the section machinery</th><th>on the rings</th></tr></thead><tbody>
+<tr><td>the preset itself</td><td><b style="color:var(--gC)">exact by construction</b> - <code>www/ring/render.js</code> is a port of <code>ui/src/player/render.ts</code>, which is a port of the C++ renderer. Whatever a preset does in the preview is what a ring does</td></tr>
+<tr><td>hue / bright / sat, and their stops</td><td><b style="color:var(--gC)">yes</b> - <code>timed_hue</code>, <code>timed_brightness</code>, <code>timed_saturation</code>; <code>stepSec</code> makes them piecewise, one effect per step</td></tr>
+<tr><td><code>chainMs</code> (section 9)</td><td><b style="color:var(--gC)">yes</b> - each ring reading the preset at its own offset is just a different <code>start_time</code> per ring, baked in when compiling</td></tr>
+<tr><td>constant <code>speed</code> (sections 7, 13)</td><td><b style="color:var(--gC)">yes</b> - rescale every window once</td></tr>
+<tr><td><code>speedStops</code> (sections 3, 4, 5, 6, 11)</td><td><b style="color:var(--gB)">only in chunks</b> - a sequence has no playback rate; a cyclic effect's cycle length is fixed. A rate that changes <i>within</i> a section has to become several effects, one per stop</td></tr>
+</tbody></table>
+<p class="lead" style="margin-top:10px">
+  So of the six streams, four go across and <b>two do not exist on the rings at all</b> - and the lead is the
+  one that would be missed, because it is the melody itself.
+</p>
+
+<h3 style="margin:26px 0 4px;font-size:15px">The budget, per ring</h3>
+<p class="lead">
+  The limit is <b>under 1000 effects on any one ring</b> (<code>src/songs/children.ts:781</code>).
+  Counting the direction as it stands, one effect per event:
+</p>
+<table style="max-width:820px"><thead><tr><th>layer</th><th class="num">events</th><th class="num">effects / ring</th><th>how</th></tr></thead><tbody>
+<tr><td>presets, all 14 sections</td><td class="num">14</td><td class="num">82</td><td>measured in the preset files, worst ring</td></tr>
+<tr><td>section shots (stops &times; steps)</td><td class="num">8 stepped</td><td class="num">70</td><td>one window per step per channel</td></tr>
+<tr><td>cues</td><td class="num">71</td><td class="num">71</td><td>one window each</td></tr>
+<tr><td>bass3 &middot; figure</td><td class="num">229</td><td class="num">229</td><td>a snake on <code>rad</code> per note, on every ring</td></tr>
+<tr><td>perc3 &middot; spoke</td><td class="num">770</td><td class="num">~64</td><td>each hit lights one ring, so they divide by 12</td></tr>
+<tr><td>fill4 &middot; arcrun</td><td class="num">143</td><td class="num">~36</td><td>each hit lights a slice of rings</td></tr>
+<tr><td>pipe3 &middot; tube</td><td class="num">83</td><td class="num">&mdash;</td><td>not achievable as drawn</td></tr>
+<tr><td><b>the four streams that can go</b></td><td class="num"><b>4,609</b></td><td class="num"><b style="color:var(--gD)">4,609</b></td><td>one effect per onset, on every ring (bass and music are not in this count: they cannot be carried over at all)</td></tr>
+<tr style="border-top:2px solid var(--line)"><td><b>total</b></td><td class="num"></td>
+    <td class="num"><b style="color:var(--gD)">5,161</b></td><td><b>5.2&times; over the limit</b> - and it is the streams, nothing else</td></tr>
+</tbody></table>
+
+<div class="note" style="border-left-color:var(--gC)">
+<p style="margin:0 0 8px"><b style="color:var(--gC)">And the streams do not have to be spent that way.</b>
+<code>repeat_num</code> on an effect config makes one effect fire N times across its window, and
+<code>repeat_start</code> / <code>repeat_end</code> cut each cycle to a slice
+(<code>ui/src/player/render.ts:186</code>). A pattern on a regular grid is therefore <b>one effect for a whole
+section</b>, however many hits it has. I built a perc pattern that way and counted the flashes in the
+renderer: <b>one effect with <code>repeat_num: 256</code> produced 256 separate flashes</b> across a
+32-second section.</p>
+<p style="margin:0 0 8px">Which only helps if Lalitha's onsets really are on a grid. Measured against the
+125&nbsp;ms sixteenth:</p>
+<table style="margin:0 0 10px;max-width:660px"><thead><tr><th>stream</th><th class="num">onsets</th>
+<th class="num">median off-grid</th><th>verdict</th></tr></thead><tbody>
+<tr><td>kick</td><td class="num">1,156</td><td class="num">0.0 ms</td><td>99% within 20 ms - collapses</td></tr>
+<tr><td>perc</td><td class="num">2,160</td><td class="num">0.0 ms</td><td>99% within 20 ms - collapses</td></tr>
+<tr><td>hats</td><td class="num">1,169</td><td class="num">30.0 ms</td><td>the same offset on nearly all of them: a shifted grid, so it collapses too, with its own phase</td></tr>
+<tr><td>music</td><td class="num">211</td><td class="num">55.0 ms</td><td>likewise, one constant offset</td></tr>
+<tr><td>vocals</td><td class="num">124</td><td class="num">20.0 ms</td><td>looser; worth leaving as single effects</td></tr>
+<tr><td>bass</td><td class="num">13</td><td class="num">40.0 ms</td><td>too few to matter</td></tr>
+</tbody></table>
+<p style="margin:0">Collapsed to one effect per stream per section, the four cost
+<b>56</b> effects instead of 4,609, and the whole direction lands at <b style="color:var(--gC)">608 effects
+per ring</b> - inside the limit, with room left. The thing that does not fit is not the ambition of the
+direction; it is spending an effect on every onset.</p>
+</div>
+
+<h2 id="keep">Keeping the lead and the pipe <span class="n">today, and a way across</span></h2>
+<p class="lead">
+  Both of these are written in <code>c.x</code> and <code>c.y</code>, and the rings have neither. But what
+  makes each of them <i>mean</i> something is not the x and the y - it is what those axes were carrying.
+  Name that, and there is a way across. All four cards below play the same 32 seconds of Lalitha,
+  192-224&nbsp;s, two loops of Lead 2, with the real note data.
+</p>
+
+<h3 style="margin:18px 0 4px;font-size:15px">The lead</h3>
+<p class="lead">
+  <b>Today</b> it is a line graph: across is time through the 16-second loop, up is pitch, and the line stays
+  for 6 seconds so you watch the phrase being written and see where it has been.
+  Two things carry the meaning - <b>pitch is height</b>, and <b>the phrase accumulates</b>.
+  <b>The way across:</b> give pitch to <code>rad</code>, the one segment that measures depth, so a low note
+  sits deep near the middle of the installation and a high note out at the rim. Give time-through-the-loop to
+  <i>which d1 ring</i>: twelve rings, sixteen seconds, so each ring owns 1.33&nbsp;s of the phrase and the
+  melody writes itself around the installation, ring by ring, the ones behind holding their last note and
+  fading. Both axes survive. Nothing is invented - and it stops being a picture of the tune and becomes the
+  tune moving through the room.
+</p>
+<div class="cards" id="leadCards"></div>
+
+<h3 style="margin:26px 0 4px;font-size:15px">The pipe</h3>
+<p class="lead">
+  <b>Today</b> it is a tube lying across the picture seen from the side: two lit walls, a dark bore between
+  them, and the height is which of the three notes is sounding - B1 low and hugging from below, D2 in the
+  middle, E2 higher - sliding rather than jumping.
+  What carries the meaning is that it is <b>hollow</b>, that there are <b>exactly three heights</b>, and that
+  it <b>slides</b>.
+  <b>The way across:</b> keep the hollow and turn the tube end-on. Two narrow bands on <code>rad</code> with
+  the bore dark between them is a cross-section of the same pipe - and a ring installation shows a
+  cross-section more naturally than a side view. The three notes become three radii, gliding in and out.
+  Looking down the pipe instead of at it, which for a thing that sits under the whole song is arguably the
+  truer view.
+</p>
+<div class="cards" id="pipeCards"></div>
+
+<p class="lead" style="margin-top:14px">
+  <b>What they cost.</b> The lead: one effect per note on the one ring that owns its slice - the 2,432
+  points of the pitch track divide by twelve, about 203 per ring, and far fewer once the repeated values
+  inside a held note are merged. The pipe: 83 notes, two snakes each, but only on <code>rad</code> - 166
+  per ring. Added to the 608 the rest of the direction costs, that is <b>977 of the 1000</b> - inside,
+  but with nothing to spare, so merging the repeated values inside each held note is not an optimisation
+  here, it is the thing that makes it fit. Neither needs an effect type that does not exist.
+</p>
+
+<h2 id="usage">What the songs actually use <span class="n" id="useCount"></span></h2>
+<p class="lead">
+  Counted in the compiled sequences in the repo - one row per segment, one column per song.
+  These are effects, not seconds, so the numbers say how often a mapping was reached for, not how long it was seen.
+</p>
+<div id="useTable"></div>
+
+<h2 id="caveats">What to watch out for</h2>
+<div class="note" id="caveats-box"></div>
+
+<footer id="foot"></footer>
+</div>
+<script id="data" type="application/json">{"demo":{"t0":192.0,"lead":{"loopSec":16,"phaseSec":0.142,"holdSec":6,"width":0.042,"hue":0.52,"notes":[[192242,0.35],[192402,0.35],[192562,0.346],[192882,0.346],[193042,0.349],[193362,0.349],[193522,0.348],[193682,0.346],[193842,0.346],[194322,0.35],[194482,0.35],[194642,0.348],[194962,0.348],[195442,0.349],[195602,0.349],[196082,0.344],[196242,0.272],[196402,0.272],[196562,0.271],[197042,0.272],[197362,0.272],[197522,0.272],[198322,0.272],[198482,0.271],[198642,0.271],[199442,0.271],[199602,0.271],[200242,0.269],[200402,0.269],[200562,0.27],[200722,0.271],[200882,0.271],[201042,0.271],[201362,0.273],[201522,0.271],[201842,0.271],[202002,0.271],[202482,0.27],[202642,0.268],[202802,0.268],[202962,0.269],[203442,0.271],[203602,0.271],[203922,0.271],[204402,0.268],[204562,0.268],[204882,0.273],[205042,0.273],[205202,0.271],[205362,0.27],[205522,0.27],[205842,0.271],[206002,0.271],[206322,0.269],[206482,0.268],[206642,0.265],[206802,0.265],[206962,0.273],[207122,0.273],[207282,0.271],[207442,0.269],[207602,0.269],[207922,0.27],[208082,0.277],[208242,0.349],[208402,0.349],[208562,0.347],[208722,0.346],[208882,0.346],[209042,0.351],[209362,0.351],[209522,0.345],[210002,0.345],[210322,0.349],[210482,0.349],[210642,0.349],[210802,0.35],[211442,0.35],[211602,0.35],[211922,0.349],[212242,0.272],[212402,0.272],[212562,0.27],[212722,0.268],[212882,0.268],[213042,0.268],[213202,0.271],[213362,0.272],[213522,0.272],[213682,0.27],[213842,0.27],[214002,0.272],[214322,0.272],[214482,0.272],[214642,0.271],[214802,0.269],[214962,0.269],[215122,0.27],[215442,0.272],[215602,0.272],[215922,0.272],[216082,0.272],[216242,0.27],[216402,0.27],[216562,0.27],[216722,0.27],[216882,0.271],[217042,0.271],[217202,0.27],[217362,0.27],[217522,0.271],[217682,0.272],[217842,0.349],[218002,0.349],[218162,0.27],[218322,0.27],[218482,0.27],[218642,0.27],[218802,0.347],[218962,0.347],[219122,0.27],[219282,0.27],[219442,0.27],[219602,0.27],[219762,0.27],[219922,0.274],[220082,0.274],[220242,0.269],[220402,0.268],[220562,0.268],[220722,0.269],[220882,0.272],[221042,0.274],[221202,0.272],[221362,0.27],[221522,0.27],[221682,0.27],[221842,0.344],[222002,0.344],[222162,0.652],[222322,0.273],[222482,0.269],[222642,0.269],[222802,0.35],[222962,0.35],[223122,0.274],[223282,0.27],[223442,0.268],[223602,0.268],[223762,0.269],[223922,0.273]]},"pipe":{"lo":35,"hi":40,"half":0.085,"wall":0.024,"yLow":0.82,"yHigh":0.46,"glide":0.35,"hue":0.58,"sat":0.5,"segs":[[192267,196267,38,0.228],[196267,200142,40,0.183],[200142,208267,35,0.73],[208267,212267,38,0.226],[212267,216142,40,0.181],[216142,224267,35,0.719]]}},"segments":{"all":[0,0.006993,0.013986,0.020979,0.027972,0.034965,0.041958,0.048951,0.055944,0.062937,0.06993,0.076923,0.083916,0.090909,0.097902,0.104895,0.111888,0.118881,0.125874,0.132867,0.13986,0.146853,0.153846,0.160839,0.167832,0.174825,0.181818,0.188811,0.195804,0.202797,0.20979,0.216783,0.223776,0.230769,0.237762,0.244755,0.251748,0.258741,0.265734,0.272727,0.27972,0.286713,0.293706,0.300699,0.307692,0.314685,0.321678,0.328671,0.335664,0.342657,0.34965,0.356643,0.363636,0.370629,0.377622,0.384615,0.391608,0.398601,0.405594,0.412587,0.41958,0.426573,0.433566,0.440559,0.447552,0.454545,0.461538,0.468531,0.475524,0.482517,0.48951,0.496503,0.503497,0.51049,0.517483,0.524476,0.531469,0.538462,0.545455,0.552448,0.559441,0.566434,0.573427,0.58042,0.587413,0.594406,0.601399,0.608392,0.615385,0.622378,0.629371,0.636364,0.643357,0.65035,0.657343,0.664336,0.671329,0.678322,0.685315,0.692308,0.699301,0.706294,0.713287,0.72028,0.727273,0.734266,0.741259,0.748252,0.755245,0.762238,0.769231,0.776224,0.783217,0.79021,0.797203,0.804196,0.811189,0.818182,0.825175,0.832168,0.839161,0.846154,0.853147,0.86014,0.867133,0.874126,0.881119,0.888112,0.895105,0.902098,0.909091,0.916084,0.923077,0.93007,0.937063,0.944056,0.951049,0.958042,0.965035,0.972028,0.979021,0.986014,0.993007,1],"0":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"1":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"2":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"3":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"4":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"5":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"6":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"7":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null],"8":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667],"9":[0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"10":[null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"11":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"centric":[0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667],"updown":[0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.5,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.583333,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.666667,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.75,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.833333,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.916667,0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333],"arc":[0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857,0,0.142857,0.285714,0.428571,0.571429,0.714286,0.857143,0.714286,0.571429,0.428571,0.285714,0.142857],"ind":[0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.818182,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,0.909091,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.090909,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.181818,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.272727,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.363636,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.454545,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.545455,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.636364,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273,0.727273],"b1":[0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null,0,null,null],"b2":[null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0],"rand":[0.23,0.74,0.14,0.86,0.59,0.04,0.91,0.33,0.63,0.51,0.77,0.17,0.98,0.22,0.42,0.88,0.67,0.31,0.53,0.11,0.94,0.35,0.69,0.28,0.76,0.49,0.08,0.87,0.21,0.39,0.95,0.12,0.61,0.47,0.02,0.84,0.18,0.56,0.73,0.25,0.99,0.66,0.37,0.05,0.89,0.3,0.55,0.71,0.26,0.97,0.62,0.1,0.83,0.44,0.07,0.75,0.34,0.93,0.19,0.5,0.79,0.13,0.68,0.24,0.96,0.36,0.09,0.82,0.41,0.06,0.92,0.29,0.7,0.15,0.58,0.46,0.01,0.8,0.2,0.6,0.38,0.93,0.16,0.48,0.85,0.32,0.06,0.9,0.4,0.03,0.78,0.57,0.27,0.65,0.45,0,0.81,0.22,0.69,0.52,0.35,0.98,0.17,0.64,0.43,0.09,0.72,0.31,0.55,0.08,0.74,0.18,0.66,0.39,0.04,0.88,0.23,0.49,0.12,0.93,0.6,0.25,0.76,0.53,0.07,0.83,0.19,0.67,0.45,0.1,0.86,0.36,0.01,0.79,0.28,0.62,0.16,0.5,0.92,0.33,0.13,0.97,0.61,0.05],"rad":[0.431891,0.463285,0.474776,0.463285,0.431891,0.389007,0.346123,0.314729,0.303238,0.314729,0.346123,0.389007,0.27104,0.28253,0.27104,0.239646,0.196762,0.153877,0.122484,0.110993,0.122484,0.153877,0.196762,0.239646,0.171537,0.160047,0.128653,0.085769,0.042884,0.011491,0,0.011491,0.042884,0.085769,0.128653,0.160047,0.160047,0.128653,0.085769,0.042884,0.011491,0,0.011491,0.042884,0.085769,0.128653,0.160047,0.171537,0.239646,0.196762,0.153877,0.122484,0.110993,0.122484,0.153877,0.196762,0.239646,0.27104,0.28253,0.27104,0.389007,0.346123,0.314729,0.303238,0.314729,0.346123,0.389007,0.431891,0.463285,0.474776,0.463285,0.431891,0.568109,0.536715,0.525224,0.536715,0.568109,0.610993,0.653877,0.685271,0.696762,0.685271,0.653877,0.610993,0.72896,0.71747,0.72896,0.760354,0.803238,0.846123,0.877516,0.889007,0.877516,0.846123,0.803238,0.760354,0.828463,0.839953,0.871347,0.914231,0.957116,0.988509,1,0.988509,0.957116,0.914231,0.871347,0.839953,0.839953,0.871347,0.914231,0.957116,0.988509,1,0.988509,0.957116,0.914231,0.871347,0.839953,0.828463,0.760354,0.803238,0.846123,0.877516,0.889007,0.877516,0.846123,0.803238,0.760354,0.72896,0.71747,0.72896,0.610993,0.653877,0.685271,0.696762,0.685271,0.653877,0.610993,0.568109,0.536715,0.525224,0.536715,0.568109],"b1_sparse":[0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},"order":["all","ind","centric","updown","arc","rad","rand","b1","b2","b1_sparse","0","1","2","3","4","5","6","7","8","9","10","11"],"notes":{"all":["index / 143, straight along the data line","The whole d1 ring as one strip. The only segment whose order is the wiring order rather than a shape in space."],"centric":["pixel p of every small ring -> p / 12","The same cut inside all 12 small rings at once. 12 o'clock of a small ring faces the d1 center."],"ind":["small ring i -> ((i + 9) mod 12) / 11","One value per whole small ring, in spatial order round the d1 ring. The +9 is the wiring offset: physical pixels 0-11 sit at clock position 9."],"arc":["min(p, 12 - p) / 7","Mirrored inside each small ring around pixels 0 and 6, so it never passes 6/7. Gives shapes that are symmetric about the line to the d1 center."],"updown":["((i + p) mod 12) / 12","Pixels that point the same way in space share a value, so every small ring is cut along the same line - as if the installation were lit from one side."],"rad":["computed from the geometry: 0 nearest the d2 center, 1 farthest out","The only segment that knows about depth. Generated by geometry-segments.ts, not written by hand."],"rand":["a fixed random value per pixel, 0.00-0.99","One frozen shuffle shared by all 12 rings, which is why sparkles land on the same pixels everywhere unless the head is offset per ring."],"b1":["every third pixel, relPos 0","48 pixels, a sparse comb through the ring. A zone: a pattern put here plays alone, with b2 carrying everything else."],"b2":["the other two of every three, relPos 0","96 pixels, the complement of b1."],"b1_sparse":["4 pixels: 0, 36, 72, 108, relPos 0","One pixel every three small rings. The thinnest thing the installation can light."],"0":["the 12 pixels of small ring 0 (indices 0-11)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"1":["the 12 pixels of small ring 1 (indices 12-23)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"2":["the 12 pixels of small ring 2 (indices 24-35)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"3":["the 12 pixels of small ring 3 (indices 36-47)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"4":["the 12 pixels of small ring 4 (indices 48-59)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"5":["the 12 pixels of small ring 5 (indices 60-71)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"6":["the 12 pixels of small ring 6 (indices 72-83)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"7":["the 12 pixels of small ring 7 (indices 84-95)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"8":["the 12 pixels of small ring 8 (indices 96-107)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"9":["the 12 pixels of small ring 9 (indices 108-119)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"10":["the 12 pixels of small ring 10 (indices 120-131)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."],"11":["the 12 pixels of small ring 11 (indices 132-143)","A single small ring, addressed on its own. Segment \"9\" is the one holding physical pixels 0-11."]},"usage":{"ind":2049,"all":2179,"rand":526,"centric":719,"rad":552,"updown":661,"b2":532,"b1":238,"arc":124},"perSong":{"alor":{"ind":1345,"all":968,"rand":60,"centric":96,"rad":348,"updown":48},"el_jaguar":{"all":587,"centric":409,"ind":548,"b2":508,"b1":238,"arc":12,"updown":12,"rand":280,"rad":204},"jamaican_bam_bam":{"ind":156,"all":624,"updown":601,"b2":24,"rand":186,"centric":214,"arc":112}},"d1":[{"id":"alt1","title":"alternate 1","seg":"ind","fn":{"repeat":{"numberOfTimes":6,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Every other small ring."},{"id":"alt2","title":"alternate 2","seg":"ind","fn":{"repeat":{"numberOfTimes":3,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Pairs of small rings."},{"id":"alt3","title":"alternate 3","seg":"ind","fn":{"repeat":{"numberOfTimes":2,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Alternating quarters of the d1 ring."},{"id":"d1Sides","title":"d1 half: sides","seg":"ind","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"level":"most","note":"Halves of the d1 ring; the split line points at the d2 center."},{"id":"d1InnerOuter","title":"d1 half: inner / outer","seg":"ind","fn":{"half":{"f1":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"f2":{"half":{"f1":{"const_value":{"value":1}},"f2":{"const_value":{"value":0}}}}}},"level":"most","note":"Halves cut across: the small rings facing the d2 center against those facing out."},{"id":"d1Square","title":"square + rest","seg":"ind","fn":{"repeat":{"numberOfTimes":4,"funcToRepeat":{"half":{"f1":{"half":{"f1":{"const_value":{"value":1}},"f2":{"const_value":{"value":0}}}},"f2":{"const_value":{"value":0}}}}}},"level":"mid","note":"B = small rings 90 degrees apart, a square inside the d1 ring."},{"id":"d1Triangle","title":"triangle + rest","seg":"ind","fn":{"repeat":{"numberOfTimes":3,"funcToRepeat":{"half":{"f1":{"half":{"f1":{"const_value":{"value":1}},"f2":{"const_value":{"value":0}}}},"f2":{"const_value":{"value":0}}}}}},"level":"least","note":"B = three small rings 120 degrees apart."},{"id":"d0InnerOuter","title":"half d0: inner / outer","seg":"centric","fn":{"half":{"f1":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"f2":{"half":{"f1":{"const_value":{"value":1}},"f2":{"const_value":{"value":0}}}}}},"level":"most","note":"Inside every small ring: the half facing the d1 center against the half facing out."},{"id":"batch1","title":"d0 batch 1","seg":"centric","fn":{"repeat":{"numberOfTimes":6,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Every other pixel - the finest stripe there is."},{"id":"batch2","title":"d0 batch 2","seg":"centric","fn":{"repeat":{"numberOfTimes":3,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Pairs of pixels."},{"id":"batch3","title":"d0 batch 3","seg":"centric","fn":{"repeat":{"numberOfTimes":2,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Alternating quarters of each small ring."},{"id":"batch4","title":"d0 batch 4","seg":"centric","fn":{"repeat":{"numberOfTimes":1.5,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"mid","note":"Thirds, which do not close evenly: 8 pixels of A against 4 of B."},{"id":"batch6","title":"d0 batch 6","seg":"centric","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"level":"most","note":"Halves of each small ring; the split line points at the d1 center."},{"id":"oneOf3","title":"d0 1 of 3","seg":"centric","fn":{"repeat":{"numberOfTimes":4,"funcToRepeat":{"half":{"f1":{"half":{"f1":{"const_value":{"value":1}},"f2":{"const_value":{"value":0}}}},"f2":{"const_value":{"value":0}}}}}},"level":"mid","note":"A square of 4 pixels inside each small ring."},{"id":"oneOf4","title":"d0 1 of 4","seg":"centric","fn":{"repeat":{"numberOfTimes":3,"funcToRepeat":{"half":{"f1":{"half":{"f1":{"const_value":{"value":1}},"f2":{"const_value":{"value":0}}}},"f2":{"const_value":{"value":0}}}}}},"level":"least","note":"A triangle of 3 pixels inside each small ring."},{"id":"rand","title":"random, balanced","seg":"rand","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"level":"most","note":"Half the pixels, scattered with no shape."},{"id":"randMid","title":"random, mid","seg":"rand","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"half":{"f1":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"f2":{"const_value":{"value":1}}}}}},"level":"mid","note":"Threshold 0.625: the closest a half-cut gets to two thirds."},{"id":"randLeast","title":"random, least","seg":"rand","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"least","note":"Threshold 0.75 - B becomes a thin accent."},{"id":"arcHalf","title":"arc half","seg":"arc","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"level":"most","note":"Mirrored around pixels 0 and 6, so A gets 7 pixels and B gets 5."},{"id":"arcStripes","title":"arc stripes","seg":"arc","fn":{"repeat":{"numberOfTimes":2,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Stripes, mirrored the same way."},{"id":"dirHalf","title":"same direction half","seg":"updown","fn":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}},"level":"most","note":"Cut by direction in space: every small ring is sliced along the same line."},{"id":"dirQuarters","title":"same direction quarters","seg":"updown","fn":{"repeat":{"numberOfTimes":2,"funcToRepeat":{"half":{"f1":{"const_value":{"value":0}},"f2":{"const_value":{"value":1}}}}}},"level":"most","note":"Quarters by direction, identical on every small ring."}],"d2":[{"id":"alt1x2","title":"alternate 1 ring, 2 groups","groups":2,"fn":"r => (r - 1) % 2"},{"id":"alt2x2","title":"alternate 2 rings, 2 groups","groups":2,"fn":"r => Math.floor((r - 1) / 2) % 2"},{"id":"alt3x2","title":"alternate 3 rings, 2 groups","groups":2,"fn":"r => Math.floor((r - 1) / 3) % 2"},{"id":"alt1x3","title":"alternate 1 ring, 3 groups","groups":3,"fn":"r => (r - 1) % 3"},{"id":"alt2x3","title":"alternate 2 rings, 3 groups","groups":3,"fn":"r => Math.floor((r - 1) / 2) % 3"},{"id":"alt1x4","title":"alternate 1 ring, 4 groups","groups":4,"fn":"r => (r - 1) % 4"},{"id":"alt3x4","title":"alternate 3 rings, 4 groups","groups":4,"fn":"r => Math.floor((r - 1) / 3) % 4"},{"id":"alt1p3","title":"alternate 1 ring, A A B","groups":2,"fn":"r => ((r - 1) % 3 === 2 ? 1 : 0)"},{"id":"alt2p3","title":"alternate 2 rings, A A B","groups":2,"fn":"r => (Math.floor((r - 1) / 2) % 3 === 2 ? 1 : 0)"},{"id":"alt1p4","title":"alternate 1 ring, A A A B","groups":2,"fn":"r => ((r - 1) % 4 === 3 ? 1 : 0)"},{"id":"alt3p4","title":"alternate 3 rings, A A A B","groups":2,"fn":"r => (Math.floor((r - 1) / 3) % 4 === 3 ? 1 : 0)"},{"id":"square","title":"square + rest","groups":2,"fn":"r => (r % 3 === 1 ? 1 : 0)"},{"id":"squarePairs","title":"square + split pairs","groups":3,"fn":"r => (r - 1) % 3"},{"id":"squareAxis","title":"square + axis pairs","groups":3,"fn":"r => (r % 3 === 1 ? 0 : [2,3,8,9].includes(r) ? 1 : 2)"},{"id":"triangle","title":"triangle + rest","groups":2,"fn":"r => ((r - 1) % 4 === 0 ? 1 : 0)"}],"gradient":["all","arc","centric","updown","ind","rad"]}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+
+// ---- float functions, evaluated exactly as kivsee-render does -------------
+function evalFn(fn, x) {
+  if ('const_value' in fn) return fn.const_value.value;
+  if ('linear' in fn) return fn.linear.start + x * (fn.linear.end - fn.linear.start);
+  if ('repeat' in fn) return evalFn(fn.repeat.funcToRepeat, (x * fn.repeat.numberOfTimes) % 1);
+  return x < 0.5 ? evalFn(fn.half.f1, x * 2) : evalFn(fn.half.f2, (x - 0.5) * 2);
+}
+function fnText(fn) {
+  if ('const_value' in fn) return String(+fn.const_value.value.toFixed(4));
+  if ('linear' in fn) return `linear(${fn.linear.start}, ${fn.linear.end})`;
+  if ('repeat' in fn) return `repeat(${fn.repeat.numberOfTimes}, ${fnText(fn.repeat.funcToRepeat)})`;
+  return `half(${fnText(fn.half.f1)}, ${fnText(fn.half.f2)})`;
+}
+
+// ---- where every pixel sits, from geometry-segments.ts -------------------
+// small ring i at clock (i + 9 + 0.5) * 30 on the d1 ring, radius 1;
+// pixel p at (that + 180 + (p + 0.5) * 30) on the small ring, radius 0.2.
+const D0_RATIO = 0.2, D0_OFFSET = 9;
+const at = (deg, r) => { const a = deg * Math.PI / 180; return [r * Math.sin(a), -r * Math.cos(a)]; };
+const POS = [];
+for (let i = 0; i < 12; i++) {
+  const di = ((i + D0_OFFSET) % 12 + 0.5) * 30;
+  const [cx, cy] = at(di, 1);
+  for (let p = 0; p < 12; p++) {
+    const [px, py] = at(di + 180 + (p + 0.5) * 30, D0_RATIO);
+    POS.push({ index: i * 12 + p, i, p, x: cx + px, y: cy + py });
+  }
+}
+const RING_POS = [];                                   // the 12 d1 rings on the d2 circle
+for (let r = 1; r <= 12; r++) RING_POS.push(at((r - 1) * 30, 0.78));
+
+// a viridis-ish ramp, so relPos reads as one continuous quantity
+const RAMP = [[44,26,77],[27,74,143],[31,143,138],[115,196,118],[245,232,150]];
+function rampRGB(t) {
+  t = Math.max(0, Math.min(1, t)) * (RAMP.length - 1);
+  const k = Math.min(RAMP.length - 2, Math.floor(t)), f = t - k;
+  const a = RAMP[k], b = RAMP[k + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+const css = (rgb, v) => `rgb(${Math.round(rgb[0]*v)},${Math.round(rgb[1]*v)},${Math.round(rgb[2]*v)})`;
+/** Brightness alone leaves a snake invisible over the dark end of the ramp, so the
+    lit part goes toward white as well - the way the rings flash, through saturation. */
+const hot = (rgb, v, w) => `rgb(${Math.round((rgb[0]+(255-rgb[0])*w)*v)},` +
+                           `${Math.round((rgb[1]+(255-rgb[1])*w)*v)},` +
+                           `${Math.round((rgb[2]+(255-rgb[2])*w)*v)})`;
+document.getElementById('ramp').style.background =
+  `linear-gradient(90deg,${[0,.25,.5,.75,1].map(t => css(rampRGB(t), 1)).join(',')})`;
+const GRP = [[79,140,255],[255,176,32],[63,207,142],[224,92,255]];
+const OFFCOL = [29,34,48];
+
+// ---- transport: one clock, one BPM, shared by every card ----------------
+// The beat is read off the wall clock from an anchor rather than accumulated per
+// frame: adding up frame deltas (and clamping them, so one slow frame cannot jump
+// the song) makes the tempo depend on the frame rate, and anything under 4 fps
+// then plays slow. Re-anchoring on every change keeps the phase continuous.
+const T = { bpm: 120, beats: 0, anchorBeats: 0, anchorMs: 0 };
+function reanchor() { T.anchorBeats = T.beats; T.anchorMs = performance.now(); }
+const cards = [];                                      // { el, canvas, ctx, draw, playing, visible }
+
+function resize(c) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = c.canvas.clientWidth || 228;
+  c.canvas.width = Math.round(w * dpr);
+  c.canvas.height = Math.round(w * dpr);
+  c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.size = w;
+  c.draw(T.beats);
+}
+
+/** Paint 144 dots of one d1 ring. `col(index)` returns a css colour. */
+function paintRing(c, col) {
+  const ctx = c.ctx, s = c.size, R = s * 0.40, cx = s / 2, cy = s / 2, dot = s * 0.0195;
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = '#222736'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  for (const q of POS) {
+    ctx.fillStyle = col(q.index, q);
+    ctx.beginPath(); ctx.arc(cx + q.x * R, cy + q.y * R, dot, 0, 7); ctx.fill();
+  }
+}
+
+/** Paint the 12 d1 rings as discs. `col(r)` returns a css colour for ring r (1-12). */
+function paintD2(c, col) {
+  const ctx = c.ctx, s = c.size, R = s * 0.39, cx = s / 2, cy = s / 2, rr = s * 0.085;
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = '#222736'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  ctx.font = `600 ${Math.round(s * 0.068)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let r = 1; r <= 12; r++) {
+    const [x, y] = RING_POS[r - 1], px = cx + x * R, py = cy + y * R;
+    ctx.fillStyle = col(r);
+    ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0d0f14';
+    ctx.fillText(String(r), px, py);
+  }
+}
+
+function makeCard(parent, title, use, draw, below) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `<h3><span>${title}</span><span class="use">${use}</span></h3>` +
+    `<div class="pv"><canvas></canvas><button class="play" type="button">&#9654; play</button></div>` +
+    below;
+  parent.appendChild(el);
+  const canvas = el.querySelector('canvas');
+  const c = { el, canvas, ctx: canvas.getContext('2d'), draw: null, playing: false, visible: true, size: 228 };
+  c.draw = t => draw(c, t);
+  const btn = el.querySelector('.play');
+  btn.onclick = () => setPlaying(c, !c.playing);
+  c.btn = btn;
+  cards.push(c);
+  return c;
+}
+
+function setPlaying(c, on) {
+  c.playing = on;
+  c.btn.classList.toggle('on', on);
+  c.btn.innerHTML = on ? '&#10073;&#10073; pause' : '&#9654; play';
+  if (!on) c.draw(T.beats);                            // settle on the resting picture
+  if (cards.some(x => x.playing)) start();
+}
+
+let raf = 0;
+function start() { if (!raf) { reanchor(); raf = requestAnimationFrame(tick); } }
+function tick(now) {
+  raf = 0;
+  T.beats = T.anchorBeats + (now - T.anchorMs) / 1000 * T.bpm / 60;
+  const ph = T.beats % 1;
+  beatDot.style.background = `rgb(${Math.round(79 + 176 * (1 - ph))},${Math.round(140 + 36 * (1 - ph))},255)`;
+  let any = false;
+  for (const c of cards) {
+    if (!c.playing) continue;
+    any = true;
+    if (c.visible) c.draw(T.beats);
+  }
+  if (any) raf = requestAnimationFrame(tick);
+  else beatDot.style.background = '';
+}
+
+const io = new IntersectionObserver(es => { for (const e of es) {
+  const c = cards.find(x => x.el === e.target); if (c) c.visible = e.isIntersecting;
+} }, { rootMargin: '120px' });
+
+// ---- the segments --------------------------------------------------------
+const segWrap = document.getElementById('segCards');
+document.getElementById('segCount').textContent = `${D.order.length} of them`;
+const BAR = 4;                                         // beats per lap of the snake
+for (const name of D.order) {
+  const rel = D.segments[name];
+  if (!rel) continue;
+  const inSeg = [], n = rel.filter(v => v !== null).length;
+  const vals = rel.filter(v => v !== null);
+  const max = Math.max(...vals);
+  const flat = max === 0;                              // nothing to run along
+  const base = rel.map(v => v === null ? OFFCOL : rampRGB(flat ? 0.55 : v / max));
+  const [formula, note] = D.notes[name] || ['', ''];
+  const used = D.usage[name] || 0;
+  const move = flat
+    ? 'Flat <code>relPos</code>: a snake has nothing to travel along, so it pulses as one on the beat.'
+    : 'A snake running <code>relPos</code> 0 &rarr; 1 once per bar.';
+  const draw = (c, t) => {
+    if (!c.playing) { paintRing(c, i => css(base[i], 1)); return; }
+    if (flat) {
+      const k = Math.pow(1 - (t % 1), 2.2);
+      paintRing(c, i => rel[i] === null ? css(OFFCOL, 1)
+                                        : hot(base[i], 0.18 + 0.82 * k, 0.55 * k));
+    } else {
+      const head = (t / BAR) % 1, tail = 0.26;
+      paintRing(c, i => {
+        if (rel[i] === null) return css(OFFCOL, 1);
+        let d = (head - rel[i] / max + 1) % 1;
+        const lit = d < tail ? Math.pow(1 - d / tail, 1.6) : 0;
+        return hot(base[i], 0.13 + 0.87 * lit, 0.6 * lit);
+      });
+    }
+  };
+  const below =
+    `<code class="fn">${formula}</code><p>${note}</p>` +
+    (max < 0.999 && !flat ? `<p>Highest <code>relPos</code> is ${max} - a gradient along it never reaches the far end.</p>` : '') +
+    `<p class="mv">${move}</p>`;
+  const c = makeCard(segWrap, `<code>${name}</code>`,
+    `${n} px${used ? ' &middot; ' + used.toLocaleString() + ' uses' : ' &middot; unused'}`, draw, below);
+  io.observe(c.el);
+}
+
+// ---- splits inside a ring ------------------------------------------------
+const d1Wrap = document.getElementById('d1Cards');
+document.getElementById('d1Count').textContent = `${D.d1.length} in the catalog`;
+for (const o of D.d1) {
+  const rel = D.segments[o.seg];
+  const g = new Int8Array(144);
+  let a = 0, b = 0;
+  for (let i = 0; i < 144; i++) {
+    g[i] = rel[i] === null ? -1 : (evalFn(o.fn, rel[i]) >= 0.5 ? 1 : 0);
+    if (g[i] === 0) a++; else if (g[i] === 1) b++;
+  }
+  const draw = (c, t) => {
+    if (!c.playing) {
+      paintRing(c, i => g[i] < 0 ? css(OFFCOL, 1) : css(GRP[g[i]], 0.95));
+      return;
+    }
+    const turn = Math.floor(t) % 2;                    // whose beat this is
+    const k = Math.pow(1 - (t % 1), 2.0);
+    paintRing(c, i => {
+      if (g[i] < 0) return css(OFFCOL, 1);
+      const live = g[i] === turn;
+      return live ? hot(GRP[g[i]], 0.25 + 0.75 * k, 0.35 * k) : css(GRP[g[i]], 0.16);
+    });
+  };
+  const below = `<code class="fn">${o.seg}: ${fnText(o.fn)}</code>` +
+    `<p>${o.note} <span style="color:var(--muted)">(${a} / ${b} pixels, balance: ${o.level})</span></p>` +
+    `<p class="mv">A on the downbeat, B on the offbeat.</p>`;
+  const c = makeCard(d1Wrap, o.title, `A ${Math.round(a / (a + b) * 100)}%`, draw, below);
+  io.observe(c.el);
+}
+
+// ---- splits across the rings --------------------------------------------
+const d2Wrap = document.getElementById('d2Cards');
+document.getElementById('d2Count').textContent = `${D.d2.length} in the catalog`;
+for (const o of D.d2) {
+  const fn = eval(o.fn);
+  const grp = [];
+  const counts = {};
+  for (let r = 1; r <= 12; r++) { const k = fn(r) % 4; grp[r] = k; counts[k] = (counts[k] || 0) + 1; }
+  const draw = (c, t) => {
+    if (!c.playing) { paintD2(c, r => css(GRP[grp[r]], 0.92)); return; }
+    const turn = Math.floor(t) % o.groups;
+    const k = Math.pow(1 - (t % 1), 2.0);
+    paintD2(c, r => grp[r] === turn ? hot(GRP[grp[r]], 0.3 + 0.7 * k, 0.3 * k)
+                                    : css(GRP[grp[r]], 0.17));
+  };
+  const split = Object.keys(counts).sort().map(k => counts[k]).join(' / ');
+  const below = `<code class="fn">${o.fn}</code><p>${split} rings per group.</p>` +
+    `<p class="mv">One group per beat, in turn - ${o.groups} beats to come round.</p>`;
+  const c = makeCard(d2Wrap, o.title, `${o.groups} groups`, draw, below);
+  io.observe(c.el);
+}
+
+// ---- one small ring, running the real recipes ---------------------------
+// The effects come from docs/background-layer.md and docs/transition-layer.md,
+// with the parameters those documents give, evaluated on the 12 pixels of one
+// d0 ring and on that ring's own slice of each segment.
+
+/** hsv -> rgb, 0-1 in, 0-255 out. Hue wraps, the way the renderer wraps it. */
+function hsv(h, s, v) {
+  h = ((h % 1) + 1) % 1;
+  const i = Math.floor(h * 6), f = h * 6 - i;
+  const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  const r = [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i % 6];
+  return `rgb(${Math.round(r[0]*255)},${Math.round(r[1]*255)},${Math.round(r[2]*255)})`;
+}
+const hsv2 = (h, sa, v) => hsv(h, sa, v);
+/** The firmware lights LEDs at val squared, so the preview does too. */
+const gamma = v => Math.max(0, Math.min(1, v)) ** 2;
+
+/** A cyclic snake's contribution at relPos x: 0 outside, a sin hump inside. */
+function snake(x, head, tail, intensity) {
+  let d = (head - x + 1) % 1;
+  if (d >= tail) return 0;
+  return intensity * Math.sin(Math.PI * (1 - d / tail));   // 0 at both ends of the window
+}
+
+const BASE = { hue: 0.15, sat: 0.9, val: 0.35 };           // the coloring a background expects to find
+let d0ring = 0;                                            // which small ring is on the bench
+
+const D0 = [
+ { id: 'sparkles', title: 'sparkles', seg: 'rand', spec: '{ recipe: sparkles, intensity 0.9, period 8, density 0.08 }',
+   eff: 'snake_brightness, cyclic, on rand',
+   note: 'Single pixels flash up one after another, in random places. With 12 pixels and a density of 0.08 the window holds about one at a time.',
+   px: (t, rel) => rel.map(x => ({ dv: snake(x, (t / 8) % 1, 0.08, 0.9) })) },
+ { id: 'glitter', title: 'glitter', seg: 'rand', spec: '{ recipe: glitter, intensity 0.35, period 16, density 0.3 }',
+   eff: 'snake_brightness, cyclic, on rand',
+   note: 'The same snake opened up: a wider window, a lower intensity and a longer cycle turn the flashing into a shimmer.',
+   px: (t, rel) => rel.map(x => ({ dv: snake(x, (t / 16) % 1, 0.3, 0.35) })) },
+ { id: 'flicker', title: 'flicker', seg: 'rand', spec: '{ recipe: flicker, intensity 0.45, period 8, density 0.25, mode: dark }',
+   eff: 'two snake_brightness, cyclic, on rand',
+   note: 'Two snakes at periods 8 and 8 x 0.62, subtracting instead of adding, so the pattern never visibly repeats. It needs a bright coloring to bite into - here the base is lifted to 0.55 first.',
+   base: { hue: 0.15, sat: 0.9, val: 0.55 },
+   px: (t, rel) => rel.map(x => ({
+     dv: -Math.max(snake(x, (t / 8) % 1, 0.25, 0.45), snake(x, (t / (8 * 0.62)) % 1, 0.25, 0.45)) })) },
+ { id: 'breathing', title: 'breathing', seg: 'all', spec: '{ recipe: breathing, intensity 0.8, period 16 }',
+   eff: 'timed_brightness, sin, on all',
+   note: 'No snake at all: one sin over the whole ring, so every pixel breathes together. The slowest thing in the catalog.',
+   px: (t) => { const k = 0.8 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t / 16))); return Array(12).fill({ dv: k }); } },
+ { id: 'wave', title: 'wave (round this ring)', seg: 'centric', spec: '{ recipe: wave, segment centric, intensity 0.9, period 8, density 0.35 }',
+   eff: 'snake_brightness, cyclic, on centric',
+   note: 'A band of light going round the small ring, one lap every 8 beats. centric is the segment that means "round this ring": pixel p is at p / 12.',
+   px: (t, rel) => rel.map(x => ({ dv: snake(x, (t / 8) % 1, 0.35, 0.9) })) },
+ { id: 'waveAll', title: 'wave (on all)', seg: 'all', spec: '{ recipe: wave, segment all, intensity 0.9, period 8, density 0.35 }',
+   eff: 'snake_brightness, cyclic, on all',
+   note: 'The catalog recipe as written - and the reason a single ring is worth looking at. On all, these 12 pixels are relPos 0 to 0.077: one small ring is 7.7% of the strip, and the snake window is 35% of it. So nothing travels round this ring at all - the whole of it swells together for about a quarter of the cycle and is dark for the rest. Round the big ring it is a wave; here it is a pulse.',
+   px: (t, rel) => rel.map(x => ({ dv: snake(x, (t / 8) % 1, 0.35, 0.9) })) },
+ { id: 'waveDir', title: 'wave (across, updown)', seg: 'updown', spec: '{ recipe: wave, segment updown, period 8, density 0.35 }',
+   eff: 'snake_brightness, cyclic, on updown',
+   note: 'A sweep by direction in space, so on the real installation all 12 d1 rings are cut along one moving line. On small ring 0 updown happens to equal centric; switch the ring above and it rotates, which is the whole point of it.',
+   px: (t, rel) => rel.map(x => ({ dv: snake(x, (t / 8) % 1, 0.35, 0.9) })) },
+ { id: 'hue', title: 'hue drift', seg: 'all', spec: '{ recipe: hue drift, hueSwing 0.1, hueShape sin, period 16 }',
+   eff: 'timed_hue, sin, on all',
+   note: 'Brightness never moves; only the hue sways 0.1 each way and back. The coloring must start at a hue at least hueSwing above 0, or the swing goes negative and the esp32 renderer does not wrap it.',
+   px: (t) => { const dh = 0.1 * Math.sin(2 * Math.PI * (t / 16)); return Array(12).fill({ dv: 0, dh }); } },
+ { id: 'hueRotate', title: 'hue drift: rotate', seg: 'all', spec: '{ recipe: hue drift, hueShape rotate, period 16 }',
+   eff: 'timed_hue, linear(0, 1), on all',
+   note: 'The sawtooth that is seamless anyway, because hue 1 is hue 0: the colour turns a full round each cycle and never jumps.',
+   px: (t) => { const dh = (t / 16) % 1; return Array(12).fill({ dv: 0, dh }); } },
+ { id: 'fade', title: 'transition: fade', seg: 'all', spec: 'timed_brightness, mult_factor_decrease = linear(0, 1)',
+   eff: 'transition marker, 4 beats', base: { hue: 0.15, sat: 0.9, val: 0.85 },
+   note: 'The plainest way in: a straight line from dark to the coloring over one bar, the same on every pixel. A transition arrives at the section proper, so this one runs to val 0.85 rather than the 0.2 bed the background recipes sit on.',
+   px: (t) => { const k = (t / 4) % 1; return Array(12).fill({ mul: k }); } },
+ { id: 'steps', title: 'transition: steps', seg: 'all', spec: 'steps(num_steps 5, first_step_value 0, diff_per_step 0.25)',
+   eff: 'transition marker, 4 beats', base: { hue: 0.15, sat: 0.9, val: 0.85 },
+   note: 'The same bar cut into five stairs. The first step is dark, so the ring arrives in clear jumps rather than a slide.',
+   px: (t) => { const k = Math.floor(((t / 4) % 1) * 5) * 0.25; return Array(12).fill({ mul: k }); } },
+];
+
+/** Paint one small ring big: 12 dots round a circle, pixel 0 at the top, clockwise. */
+function paintD0(c, col) {
+  const ctx = c.ctx, s = c.size, R = s * 0.33, cx = s / 2, cy = s / 2, rr = s * 0.082;
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = '#222736'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  ctx.font = `${Math.round(s * 0.05)}px ui-monospace, Menlo, monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let p = 0; p < 12; p++) {
+    const [x, y] = at((p + 0.5) * 30, 1), px = cx + x * R, py = cy + y * R;
+    ctx.fillStyle = col(p);
+    ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.fill();
+    const [lx, ly] = at((p + 0.5) * 30, 1);
+    ctx.fillStyle = '#5a6274';
+    ctx.fillText(String(p), cx + lx * (R + rr * 1.9), cy + ly * (R + rr * 1.9));
+  }
+}
+
+const d0Wrap = document.getElementById('d0Cards');
+document.getElementById('d0Count').textContent = `${D0.length} effects`;
+const d0Cards = [];
+for (const o of D0) {
+  const draw = (c, t) => {
+    const idx = [...Array(12)].map((_, p) => d0ring * 12 + p);
+    const rel = idx.map(i => { const v = D.segments[o.seg][i]; return v === null ? 0 : v; });
+    const b = o.base || BASE;
+    const st = c.playing ? o.px(t, rel) : null;
+    paintD0(c, p => {
+      if (!st) return hsv(b.hue, b.sat, gamma(b.val));     // at rest: just the coloring
+      const e = st[p] || {};
+      let v = b.val;
+      if (e.mul !== undefined) v = b.val * e.mul;          // a transition scales the coloring
+      else if (e.dv >= 0) v = b.val + (1 - b.val) * (e.dv || 0);   // light mode
+      else v = b.val * (1 + e.dv);                         // dark mode
+      return hsv(b.hue + (e.dh || 0), b.sat, gamma(v));
+    });
+  };
+  const below = `<code class="fn">${o.spec}</code><p>${o.note}</p>` +
+    `<p class="mv">${o.eff}</p>`;
+  const c = makeCard(d0Wrap, o.title, `segment <code>${o.seg}</code>`, draw, below);
+  io.observe(c.el);
+  d0Cards.push(c);
+}
+
+const d0sel = document.getElementById('d0ring'), d0idx = document.getElementById('d0idx');
+d0sel.innerHTML = [...Array(12)].map((_, i) => `<option value="${i}">ring ${i}</option>`).join('');
+function setD0(i) {
+  d0ring = +i;
+  d0idx.textContent = `physical pixels ${d0ring * 12}-${d0ring * 12 + 11}` +
+    (d0ring === 9 ? ' - the one the data line starts at' : '') +
+    `, its rand values: ${[...Array(12)].map((_, p) => D.segments.rand[d0ring * 12 + p]).join(', ')}`;
+  for (const c of d0Cards) c.draw(T.beats);
+}
+d0sel.onchange = () => setD0(d0sel.value);
+setD0(0);
+
+
+// ---- the wipe, run the way the rings would run it -----------------------
+// snakeIndex and applyMult below are the renderer's own, from
+// ui/src/player/render.ts lines 86-111, so this card is not an impression of
+// the effect: it is the effect, evaluated on the same segment table.
+function snakeIndex(relPos, head, tailLength, cyclic) {
+  const tail = head - tailLength;
+  let idx;
+  if (cyclic && tail < 0) {
+    const wrappedTail = tail + 1;
+    if (relPos >= wrappedTail) idx = (relPos - wrappedTail) / tailLength;
+    else if (relPos <= head) idx = (1 - wrappedTail + relPos) / tailLength;
+    else return undefined;
+  } else {
+    if (relPos < tail || relPos > head) return undefined;
+    idx = tailLength > 0 ? (relPos - tail) / tailLength : 1;
+  }
+  return Math.min(1, Math.max(0, idx));
+}
+
+const WIPE = [
+ { id: 'wipe', title: 'wipe', bars: 4, amount: 0.45,
+   spec: 'snake_brightness { head: linear(0, 1), tail_length: linear(0, 1), cyclic: false, mult_factor_decrease: 0.45 }',
+   note: 'The tail grows exactly as fast as the head, so the window is always [0, front] and everything the front has passed keeps the dimmed value. One effect, depth 1.' },
+ { id: 'wipeBand', title: 'wipe with a lit front', bars: 4, amount: 0.45, band: true,
+   spec: 'the same, plus a second snake with a short tail and mult_factor_increase',
+   note: 'What the rain cue really is, minus the raggedness: the wipe underneath, and a short bright snake riding the front. Two effects over the coloring, depth 1.' },
+];
+
+const wipeWrap = document.getElementById('wipeCards');
+const REL_ALL = D.segments.all;
+for (const o of WIPE) {
+  const draw = (c, t) => {
+    const base = [0.15, 0.9, 1];                       // the coloring underneath
+    if (!c.playing) { paintRing(c, () => hsv2(base[0], base[1], gamma(base[2]))); return; }
+    const u = (t / (o.bars * 4)) % 1;                  // one pass per 4 bars
+    const head = u, tail = u;                          // linear(0,1) for both
+    paintRing(c, i => {
+      const x = REL_ALL[i];
+      let v = base[2];
+      const idx = snakeIndex(x, head, tail, false);
+      if (idx !== undefined) v *= o.amount;            // mult_factor_decrease
+      if (o.band) {                                    // the front itself, lit
+        const f = snakeIndex(x, head, 0.07, false);
+        if (f !== undefined) v = v + (1 - v) * f;      // mult_factor_increase
+      }
+      return hsv2(base[0], base[1], gamma(v));
+    });
+  };
+  const c = makeCard(wipeWrap, o.title, 'segment <code>all</code>',
+    draw, `<code class="fn">${o.spec}</code><p>${o.note}</p>` +
+          `<p class="mv">one pass every ${o.bars} bars</p>`);
+  io.observe(c.el);
+}
+
+
+// ---- lead and pipe: as they are, and as they could be ------------------
+// The same 32 seconds of Lalitha four ways. "today" reads the flat picture the
+// splitter draws on (every pixel's x and y); "on the rings" reads only what an
+// effect can actually address - rad, and which d1 ring.
+const DM = D.demo, LEAD = DM.lead, PIPE = DM.pipe;
+const RAD_SEG = D.segments.rad;
+const songT = beats => DM.t0 + beats * 60 / T.bpm;   // the cards run on the shared BPM
+
+/** The lead's points inside the loop that `t` falls in, newest last. */
+function leadPts(t) {
+  const k = Math.floor((t - LEAD.phaseSec) / LEAD.loopSec);
+  const start = LEAD.phaseSec + k * LEAD.loopSec;
+  const out = [];
+  for (const [ms, p] of LEAD.notes) {
+    const nt = ms / 1000;
+    if (nt < start || nt > t) continue;
+    out.push({ u: (nt - start) / LEAD.loopSec, p, fade: Math.max(0, 1 - (t - nt) / LEAD.holdSec) });
+  }
+  return out;
+}
+
+/** The pipe note sounding at `t`, with the glide into it. */
+function pipeAt(t) {
+  const ms = t * 1000;
+  let i = -1;
+  for (let j = PIPE.segs.length - 1; j >= 0; j--) if (PIPE.segs[j][0] <= ms) { i = j; break; }
+  if (i < 0) return null;
+  const cur = PIPE.segs[i];
+  if (ms > cur[1] + 400) return null;
+  const norm = m => (m - PIPE.lo) / Math.max(1, PIPE.hi - PIPE.lo);
+  let q = norm(cur[2]);
+  const into = (ms - cur[0]) / 1000;
+  if (i > 0 && into < PIPE.glide) {
+    const e = into / PIPE.glide, kk = e * e * (3 - 2 * e);
+    const was = norm(PIPE.segs[i - 1][2]);
+    q = was + (q - was) * kk;
+  }
+  return { q, level: cur[3] ?? 1 };
+}
+
+const mix = (c1, c2, k) => [0, 1, 2].map(j => c1[j] + (c2[j] - c1[j]) * k);
+const LEADC = [80, 190, 230], PIPEC = [90, 150, 235];
+
+const KEEP = [
+ { id: 'leadNow', wrap: 'leadCards', title: 'the lead today', tag: 'the flat picture',
+   note: 'x is time through the 16 s loop, y is pitch. A line graph, drawn across the whole installation as if it were a screen. This is what the preview shows - and it is the one layer that cannot be carried over at all.',
+   bad: true,
+   draw: (c, t) => {
+     const pts = leadPts(songT(t));
+     paintRing(c, (i, q) => {
+       let best = 0;
+       for (let j = 1; j < pts.length; j++) {
+         const a = pts[j - 1], b = pts[j];
+         const ax = 0.06 + 0.88 * a.u, ay = 0.92 - 0.84 * a.p;
+         const bx = 0.06 + 0.88 * b.u, by = 0.92 - 0.84 * b.p;
+         // distance from this pixel to the segment, in picture coordinates
+         const px = (q.x + 1.2) / 2.4, py = (q.y + 1.2) / 2.4;
+         const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+         let u2 = L > 0 ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
+         u2 = Math.max(0, Math.min(1, u2));
+         const d = Math.hypot(px - (ax + dx * u2), py - (ay + dy * u2));
+         if (d < LEAD.width) best = Math.max(best, (1 - d / LEAD.width) * b.fade);
+       }
+       return best > 0 ? css(mix([26, 32, 44], LEADC, Math.sqrt(Math.min(1, best))), 1) : css(OFFCOL, 1);
+     });
+   } },
+ { id: 'leadNew', wrap: 'leadCards', title: 'the lead on the rings', tag: 'rad + which ring',
+   note: 'Pitch becomes depth on rad: low notes deep in the middle, high notes out at the rim. Time through the loop becomes which d1 ring, so the phrase writes itself round the installation and the rings behind hold and fade. Both axes kept.',
+   good: true,
+   draw: (c, t) => {
+     const pts = leadPts(songT(t));
+     const perRing = new Array(12).fill(null);
+     for (const pt of pts) {                       // each ring keeps its latest note
+       const r = Math.min(11, Math.floor(pt.u * 12));
+       perRing[r] = pt;
+     }
+     paintRing(c, (i, q) => {
+       const pt = perRing[q.i];
+       if (!pt) return css(OFFCOL, 1);
+       const want = pt.p;                           // pitch 0..1 -> rad 0..1
+       const d = Math.abs(RAD_SEG[i] - want);
+       const w = 0.16;
+       if (d > w) return css(OFFCOL, 1);
+       const k = Math.max(0, (1 - d / w)) * pt.fade;
+       if (k <= 0) return css(OFFCOL, 1);        // past its hold: the ring lets go
+       return css(mix([26, 32, 44], LEADC, Math.sqrt(k)), 1);
+     });
+   } },
+ { id: 'pipeNow', wrap: 'pipeCards', title: 'the pipe today', tag: 'the flat picture',
+   note: 'A tube lying across the picture, seen from the side: two lit walls, a dark bore, and the height is which of the three notes is sounding. B1 low and hugging from below, D2 middle, E2 higher.',
+   bad: true,
+   draw: (c, t) => {
+     const st = pipeAt(songT(t));
+     paintRing(c, (i, q) => {
+       if (!st) return css(OFFCOL, 1);
+       const y = PIPE.yLow + (PIPE.yHigh - PIPE.yLow) * st.q;
+       const py = (q.y + 1.2) / 2.4;
+       const d = Math.abs(py - y);
+       if (d > PIPE.half) return css(OFFCOL, 1);
+       const k = d > PIPE.half - PIPE.wall
+         ? Math.sin(Math.PI * ((d - (PIPE.half - PIPE.wall)) / PIPE.wall)) : 0.1;
+       return css(mix([26, 32, 44], PIPEC, Math.sqrt(k * (0.55 + 0.45 * st.level))), 1);
+     });
+   } },
+ { id: 'pipeNew', wrap: 'pipeCards', title: 'the pipe on the rings', tag: 'two bands on rad',
+   note: 'The same pipe turned end-on: two narrow bands on rad with the bore dark between them is a cross-section of it. The three notes become three radii, gliding in and out. Two snakes, one effect each.',
+   good: true,
+   draw: (c, t) => {
+     const st = pipeAt(songT(t));
+     paintRing(c, i => {
+       if (!st) return css(OFFCOL, 1);
+       const r = 0.22 + 0.56 * st.q;                // the three notes, three radii
+       const half = 0.14, wall = 0.05;
+       const d = Math.abs(RAD_SEG[i] - r);
+       if (d > half) return css(OFFCOL, 1);
+       const k = d > half - wall
+         ? Math.sin(Math.PI * ((d - (half - wall)) / wall)) : 0.08;   // hollow bore
+       return css(mix([26, 32, 44], PIPEC, Math.sqrt(k * (0.55 + 0.45 * st.level))), 1);
+     });
+   } },
+];
+
+for (const o of KEEP) {
+  const c = makeCard(document.getElementById(o.wrap), o.title,
+    `<span style="color:${o.good ? 'var(--gC)' : 'var(--gD)'}">${o.tag}</span>`,
+    o.draw, `<p>${o.note}</p>`);
+  io.observe(c.el);
+}
+
+// ---- transport wiring ----------------------------------------------------
+const bpm = document.getElementById('bpm'), bpmNum = document.getElementById('bpmNum');
+const beatDot = document.getElementById('beatDot');
+function setBpm(v) {
+  v = Math.max(20, Math.min(300, Math.round(+v || 120)));
+  reanchor();                      // hold the phase, change only the rate from here on
+  T.bpm = v; bpm.value = Math.max(60, Math.min(180, v)); bpmNum.value = v;
+}
+window.T = T;                      // so the clock can be checked from the console
+bpm.oninput = () => setBpm(bpm.value);
+bpmNum.oninput = () => setBpm(bpmNum.value);
+document.getElementById('allPlay').onclick = () => { for (const c of cards) setPlaying(c, true); };
+document.getElementById('allStop').onclick = () => { for (const c of cards) setPlaying(c, false); };
+// space toggles everything, the way a transport should
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  e.preventDefault();
+  const anyOn = cards.some(c => c.playing);
+  for (const c of cards) setPlaying(c, !anyOn);
+});
+
+for (const c of cards) resize(c);
+addEventListener('resize', () => { for (const c of cards) resize(c); });
+
+// ---- usage table ---------------------------------------------------------
+const songs = Object.keys(D.perSong).sort();
+const rows = D.order.filter(n => D.usage[n]);
+let tb = '<table><thead><tr><th>segment</th>' +
+  songs.map(s => `<th class="num">${s.replace(/_/g, ' ')}</th>`).join('') +
+  '<th class="num">total</th></tr></thead><tbody>';
+for (const n of rows) {
+  tb += `<tr><td><code>${n}</code></td>` +
+    songs.map(s => `<td class="num">${D.perSong[s][n] ? D.perSong[s][n].toLocaleString() : '&middot;'}</td>`).join('') +
+    `<td class="num"><b>${D.usage[n].toLocaleString()}</b></td></tr>`;
+}
+tb += '</tbody></table>';
+const unused = D.order.filter(n => !D.usage[n]);
+document.getElementById('useTable').innerHTML = tb +
+  `<p class="lead" style="margin-top:10px">Never reached for in any compiled sequence: ` +
+  unused.map(n => `<code>${n}</code>`).join(', ') +
+  ` - the twelve single small rings and the sparse comb. They exist in the segment map, ` +
+  `so a sequence can use them, but nothing has.</p>`;
+document.getElementById('useCount').textContent =
+  `${Object.values(D.usage).reduce((a, b) => a + b, 0).toLocaleString()} effects across ${songs.length} songs`;
+
+// ---- caveats -------------------------------------------------------------
+document.getElementById('caveats-box').innerHTML = `
+<p style="margin:0 0 8px"><b>ind is not i / 12, and it breaks the alternating layouts.</b>
+<code>docs/layout.md</code> says every pixel of small ring <code>i</code> has <code>relPos = i / 12</code>.
+In the segment map it is <code>((i + 9) mod 12) / 11</code>: ordered by position in space rather than by index,
+and divided by <b>11</b>, so it reaches exactly 1 - the thing the doc warns about for <code>all</code>.
+Checked against all 144 pixels. Because the twelve rings land on eleven steps, the layouts built on
+<code>ind</code> do not come out as the doc's table says. Groups in spatial order round the d1 ring:</p>
+<table style="margin:0 0 10px;max-width:620px"><thead><tr><th>layout</th><th>what it actually does</th>
+<th class="num">B</th><th class="num">meant</th></tr></thead><tbody>
+<tr><td>alternate 1</td><td><code>A B A B A B A B A B A A</code></td><td class="num">5</td><td class="num">6</td></tr>
+<tr><td>alternate 2</td><td><code>A A B B A A B B A A B A</code></td><td class="num">5</td><td class="num">6</td></tr>
+<tr><td>alternate 3</td><td><code>A A A B B B A A A B B A</code></td><td class="num">5</td><td class="num">6</td></tr>
+<tr><td>square + rest</td><td><code>B A A B A A B A A A A B</code></td><td class="num">4</td><td class="num">4</td></tr>
+<tr><td>triangle + rest</td><td><code>B A A A B A A A B A A B</code></td><td class="num">4</td><td class="num">3</td></tr>
+</tbody></table>
+<p style="margin:0 0 8px">So the alternation misses a beat once per lap - the last two rings share a group -
+and <code>triangle + rest</code> lights a fourth ring, which makes it no less balanced than
+<code>square + rest</code> even though the catalog ranks it "least". Play <b>alternate 1</b> above and the
+stumble is visible. Dividing by 12 instead of 11 in <code>geometry-segments.ts</code> would fix all five.</p>
+<p style="margin:0 0 8px"><b>Gradients can only run along six of them.</b>
+<code>GRADIENT_SEGMENTS</code> in <code>shared/layouts.ts</code> is
+${D.gradient.map(s => '<code>' + s + '</code>').join(', ')}. The rest have a flat or random
+<code>relPos</code>, so a hue range over them is noise, not a sweep.</p>
+<p style="margin:0 0 8px"><b>arc stops at 6/7 and rand at 0.99.</b> A gradient that should end on its last pixel
+needs <code>maxRelPos</code>, not 1.</p>
+<p style="margin:0"><b>rand is one shuffle for all twelve rings.</b> The same pixels sparkle at the same moment
+everywhere unless each ring's head is offset - and <code>phase()</code> will not do it, because it moves the
+light shape rather than the head.</p>`;
+
+document.getElementById('foot').textContent =
+  'Generated from the led-rings working tree. Segment map: src/ring-segments/segments.json (144 pixels, ' +
+  Object.keys(D.segments).length + ' segments). Catalog: shared/layouts.ts. ' +
+  'The motion here is a preview of the mapping, not a copy of any song: one snake per bar, or one group per beat.';
+</script>
+</body>
+</html>

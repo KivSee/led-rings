@@ -1,0 +1,311 @@
+/* Light is the default; [data-theme="dark"] on <html> flips it. */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --panel2:#eef1f5; --line:#d7dce4;
+  --text:#1b2029; --muted:#6b7585;
+  --wave:#8fa6c8; --wave2:#5b7fb3; --grid:rgba(0,0,0,.07);
+  --barline:rgba(214,138,0,.45); --barlabel:rgba(150,97,0,.9);
+  --head:#e5214a; --accent:#2f6df6; --bound:#1b2029; --boundsel:#e5214a;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.1);
+}
+html[data-theme="dark"]{
+  --bg:#0d0f14; --panel:#161a22; --panel2:#1d222c; --line:#2a303c;
+  --text:#e6e8ee; --muted:#8a92a3;
+  --wave:#3a4a66; --wave2:#55709e; --grid:rgba(255,255,255,.07);
+  --barline:rgba(255,176,32,.35); --barlabel:rgba(255,176,32,.8);
+  --head:#ff4d6d; --accent:#4f8cff; --bound:#cfe0ff; --boundsel:#ffffff;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.5 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1600px;margin:0 auto;padding:12px 14px 24px}
+
+/* ---------- bars ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.topbar h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.projname{font-size:14px;font-weight:600;white-space:nowrap;max-width:34ch;overflow:hidden;
+  text-overflow:ellipsis;flex:0 1 auto;padding:3px 9px;border-radius:7px;
+  background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid var(--line)}
+/* one height for everything along the top bar, whatever is inside it */
+.topbar > button,.topbar .menu > button,.topbar .group{min-height:36px;box-sizing:border-box}
+.topbar > button,.topbar .menu > button{display:inline-flex;align-items:center;justify-content:center;
+  padding:5px 11px;white-space:nowrap;flex:0 0 auto}
+#wizBtn{white-space:normal;line-height:1.12;max-width:132px;text-align:center;flex-wrap:wrap;gap:0 5px}
+#wizBtn .nb{white-space:nowrap}
+.songinfo{color:var(--muted);font-size:13px;flex:1 1 0;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spacer{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.group{display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);
+  border-radius:9px;padding:3px;box-shadow:var(--shadow)}
+.group label{color:var(--muted);font-size:12px;padding:0 4px}
+
+label{color:var(--muted);display:flex;gap:6px;align-items:center;font-size:13px}
+select,input,button{
+  background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:7px;
+  padding:5px 9px;font:inherit;font-size:13px;
+}
+.group select,.group input,.group button{border:0;background:transparent;box-shadow:none;padding:4px 8px}
+.group button:hover{background:var(--panel2)}
+input[type=number]{width:70px}
+button{cursor:pointer;box-shadow:var(--shadow)}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+button.primary:hover{filter:brightness(1.07)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.play{min-width:96px;font-weight:600}
+.icon{font-variant-emoji:text}
+
+.readout{font-variant-numeric:tabular-nums}
+.readout b{font-size:19px;font-weight:600}
+.readout .muted{color:var(--muted);font-weight:400}
+.chip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
+.tiny{font-size:12px;color:var(--muted)}
+
+/* ---------- canvases ---------- */
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);
+  border-radius:9px;box-shadow:var(--shadow)}
+#view{height:180px;cursor:crosshair}
+#channels{height:0;margin-top:6px;cursor:crosshair;transition:height .15s}
+#lane{height:44px;margin-top:6px;cursor:ew-resize}
+#poiLane{height:30px;margin-top:6px;cursor:crosshair}
+
+.stage{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.main-col{flex:1 1 520px;min-width:0}
+.side{flex:none;width:400px;background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  padding:9px;max-height:86vh;overflow:auto;box-shadow:var(--shadow)}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{flex:1}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+th{color:var(--muted);font-weight:500;text-align:start;font-size:11px;text-transform:uppercase;
+  letter-spacing:.04em;padding:3px 4px;position:sticky;top:0;background:var(--panel);z-index:1}
+td{padding:1px 4px;border-top:1px solid var(--line)}
+tr.sel td{background:var(--panel2)}
+/* the section / POI the playhead is inside right now */
+/* the section playing right now, in every table that lists sections */
+tr.now td{background:color-mix(in srgb,var(--accent) 26%,var(--panel));font-weight:600}
+tr.now.sel td{background:color-mix(in srgb,var(--accent) 34%,var(--panel))}
+tr.now td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
+tr.now td.ix{color:var(--text);font-weight:700;position:relative}
+tr.now td.ix::after{content:"\25B6";font-size:9px;color:var(--accent);margin-inline-start:5px;vertical-align:1px}
+#nowSecWrap{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+#nowSec{font-weight:600;color:var(--text);padding:2px 8px;border-radius:6px;
+  background:color-mix(in srgb,var(--accent) 18%,var(--panel));border:1px solid var(--line)}
+td input{width:100%;padding:2px 5px;font-size:12px}
+td input.t{font-variant-numeric:tabular-nums}
+td.ix{color:var(--muted);width:30px;white-space:nowrap}
+td.act{width:22px;text-align:center}
+td.act button{padding:0 5px;box-shadow:none;border:0;background:transparent;color:var(--muted)}
+td.act button:hover{color:var(--head)}
+
+.help{color:var(--muted);margin-top:10px;font-size:12.5px;line-height:1.7}
+.help kbd{background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
+  padding:1px 5px;font:11px ui-monospace,Menlo,monospace;color:var(--text)}
+
+/* ---------- wizard ---------- */
+.menu{position:relative}
+.menu-pop{position:absolute;inset-inline-end:0;top:calc(100% + 6px);width:390px;z-index:30;
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px;
+  box-shadow:0 12px 32px rgba(16,24,40,.18)}
+html[data-theme="dark"] .menu-pop{box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.menu-pop[hidden]{display:none}
+
+/* the project menu: a sheep at the very top-left corner */
+.filemenu{margin-inline-start:-2px}
+.sheepbtn{display:flex;align-items:center;gap:7px;padding:4px 8px;height:34px}
+.sheepbtn svg{width:38px;height:29px;display:block;color:var(--head)}
+.sheepbtn .wool.out,.sheepbtn .head,.sheepbtn .ear{fill:currentColor}
+.sheepbtn .wool.in{fill:var(--panel)}
+.sheepbtn .eye{fill:var(--panel)}
+.sheepbtn .legs{stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none}
+.sheepbtn .bars{position:relative;width:13px;height:11px;flex:0 0 13px}
+.sheepbtn .bars::before,.sheepbtn .bars::after{content:"";position:absolute;left:0;right:0;height:2px;
+  border-radius:2px;background:currentColor;box-shadow:0 4.5px 0 currentColor}
+.sheepbtn .bars::before{top:0}
+.sheepbtn .bars::after{top:9px;box-shadow:none}
+.sheepbtn:hover svg{color:var(--accent)}
+.filepop{inset-inline-start:0;inset-inline-end:auto;width:auto;min-width:180px;
+  display:flex;flex-direction:column;gap:6px;padding:8px}
+.filepop button{justify-content:flex-start;text-align:start;width:100%}
+.step{display:flex;gap:10px;padding:9px;border-radius:9px;align-items:flex-start;cursor:pointer;border:1px solid transparent}
+.step:hover{background:var(--panel2)}
+.step.locked{opacity:.45;cursor:not-allowed}
+.step.locked:hover{background:transparent}
+.step.active{border-color:var(--accent)}
+.step .num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--panel2);color:var(--muted);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.step.done .num{background:#17a66b;color:#fff}
+.step.active .num{background:var(--accent);color:#fff}
+.step .t{font-weight:500}
+.step .d{font-size:12px;color:var(--muted);line-height:1.45}
+
+/* ---------- dialog ---------- */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);
+  padding:0;width:min(760px,94vw);box-shadow:0 24px 64px rgba(16,24,40,.28);font:inherit}
+dialog::backdrop{background:rgba(12,16,24,.45)}
+dialog.wide{width:min(1040px,96vw)}
+dialog.wide .dlg-body{max-height:76vh}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dlg-head h3{margin:0;font-size:15px;font-weight:600}
+.dlg-body{padding:12px 14px;max-height:62vh;overflow:auto}
+.dlg-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid var(--line)}
+.list{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.list .item{display:flex;gap:9px;align-items:center;padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.list .item:hover{background:var(--panel2)}
+.list .item.sel{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+.list .item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .item .sub{color:var(--muted);font-size:12px}
+.path{font:12px ui-monospace,Menlo,monospace;color:var(--muted);margin-bottom:8px;word-break:break-all}
+.log{font:11.5px ui-monospace,Menlo,monospace;background:var(--panel2);border:1px solid var(--line);
+  border-radius:8px;padding:8px;max-height:180px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
+.bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:40%;background:var(--accent);animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{margin-inline-start:-40%}100%{margin-inline-start:100%}}
+
+.toast{position:fixed;inset-block-end:16px;inset-inline-start:50%;transform:translateX(-50%);
+  background:var(--text);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px;z-index:60;
+  box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+
+
+/* ---------- ring preview ---------- */
+.ringcol{width:330px}
+#rings{width:100%;aspect-ratio:1;background:#07080c;border-radius:12px;border:1px solid var(--line)}
+html[data-theme="dark"] #rings{background:#05060a}
+#presetBody td{font-size:12px}
+#presetBody tr.now td{font-weight:600}
+#presetBody td.pname{color:var(--muted)}
+#presetBody tr.now td.pname{color:var(--text)}
+.sugg{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line)}
+.sugg:last-child{border-bottom:0}
+.sugg .nm{flex:1}
+.sugg .sc{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+
+/* step 6: a prompt column inside the rows */
+td.prompt{width:60%}
+td.prompt textarea{width:100%;min-height:28px;line-height:1.4;resize:vertical;font:inherit;font-size:12px;padding:4px 6px;
+  border:1px solid var(--line);border-radius:6px;background:var(--panel);color:inherit}
+td.prompt textarea:focus{outline:none;border-color:var(--head)}
+
+/* the wizard button while you are standing inside a step */
+#wizBtn.instep{box-shadow:0 0 0 2px color-mix(in srgb,var(--head) 55%,transparent)}
+
+/* step 6: the writing surface gets the room, the rings stay a small monitor */
+/* the timeline runs the full width on top; the rings and the sheet share the row below */
+body.directing .main-col{flex:0 0 100%}
+body.directing .side:not(.ringcol){flex:1 1 320px;width:auto;max-width:none}
+body.directing .ringcol{flex:0 0 calc(var(--ringshare,50%) - 20px);width:auto}
+body.directing #rings{width:auto;height:min(68vh,calc(100vw * 0.4));max-width:100%;margin:0 auto;display:block}
+.splitter{display:none}
+body.directing .splitter{display:block;flex:0 0 8px;align-self:stretch;min-height:260px;
+  border-radius:4px;background:var(--line);cursor:col-resize}
+body.directing .splitter:hover{background:var(--head)}
+body.directing .ringcol table,
+body.directing #presetNote,
+body.directing #presetShuffle,
+body.directing .ringcol label{display:none}
+body.directing .help{display:none}
+body.directing #view{height:128px}
+body.directing td.prompt{width:70%}
+
+/* a line of the direction sheet that is not being shown on the rings */
+tr.muted td{opacity:.42}
+tr.muted td.act,tr.muted td.prompt{opacity:1}
+tr.muted td.prompt textarea{opacity:.55}
+
+/* all on / all off, above the switches of each directing tab */
+th.allsw{white-space:nowrap;vertical-align:top}
+th.allsw .allrow{display:flex;gap:3px;margin-top:3px}
+th.allsw button{padding:1px 5px;font-size:9px;line-height:1.6;border-radius:4px;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  text-transform:none;letter-spacing:0;box-shadow:none;cursor:pointer}
+th.allsw button:hover{color:var(--text);border-color:var(--head)}
+
+
+/* the staging matrix: who is in front, section by section.
+   table-layout:fixed with a colgroup, because sticky header cells and auto
+   layout stopped sharing column tracks - the headers drifted off their cells. */
+#stageWrap{overflow:auto;max-height:54vh;border:1px solid var(--line);border-radius:8px}
+/* a definite width is required, or table-layout:fixed quietly reverts to auto
+   and the colgroup is ignored; the width is set inline from the column count */
+/* separate, not collapse: sticky does not work on cells of a collapsed table.
+   It is safe here only because the colgroup and fixed layout pin the widths -
+   with auto widths this is what pulled the header off its columns before. */
+table.stage{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:11px}
+/* no position:sticky on the cells. With border-collapse:collapse a sticky th
+   stops taking its width from the colgroup, and the header drifts off the
+   columns underneath it - which is exactly what it was doing. */
+/* The header row is sticky again, but only now that the columns are pinned by a
+   colgroup on a fixed layout. Sticky was what broke the alignment the first
+   time, because the widths were still coming from the content. */
+table.stage tr.hdr td{position:sticky;top:0;z-index:3;
+  background:#1a1f2b;font-weight:600;
+  padding:5px 2px;text-align:center;box-shadow:inset 0 -1px 0 var(--line);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#dfe5f2}                                 /* explicit: --text is dark in this scope */
+table.stage tr.hdr td.rh{text-align:left;padding-left:8px;z-index:4;color:#dfe5f2}
+table.stage tr.hdr td:hover{outline:0}
+/* the column you are working in, so an edit lands where you meant it */
+table.stage td.colhot{background-image:linear-gradient(rgba(79,140,255,.14),rgba(79,140,255,.14))}
+table.stage tr.hdr td.colhot{background:#24406b;color:#fff}
+table.stage td{padding:0;text-align:center;
+  border-right:1px solid #0d0f14;border-bottom:1px solid #0d0f14;
+  border-left:1px solid rgba(255,255,255,.07)}   /* a light rule down each column */
+table.stage td.rh{background:var(--panel);text-align:left;
+  padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-right:1px solid var(--line);color:var(--text)}
+table.stage tr.grp td{background:var(--bg);color:var(--muted);font-size:9.5px;
+  letter-spacing:.1em;text-transform:uppercase;padding:8px 8px 3px;border:0;
+  position:sticky;left:0}
+table.stage tr.grp td.rh{background:var(--bg)}
+table.stage input{width:100%;height:21px;border:0;background:transparent;color:inherit;
+  text-align:center;font:inherit;font-variant-numeric:tabular-nums;cursor:text}
+table.stage input::-webkit-outer-spin-button,
+table.stage input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+table.stage td:hover{outline:1px solid var(--muted);outline-offset:-1px}
+table.stage input:focus{outline:2px solid var(--accent);outline-offset:-2px;background:#000}
+td.lv0{background:#12151d;color:#2d3444}
+td.lv1{background:#1a2740;color:#93a9c9}
+td.lv2{background:#21456f;color:#d6e4f7}
+td.lv3{background:#2f74bf;color:#fff;font-weight:600}
+td.deb{box-shadow:inset 0 0 0 2px var(--gB)}
+/* mute and solo, at the end of the name so they stay put when you scroll sideways */
+table.stage td.rh{display:flex;align-items:center;gap:4px}
+table.stage td.rh .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.stage td.rh .ms{display:flex;gap:2px;flex:none}
+table.stage .mb,table.stage .sb{width:17px;height:17px;padding:0;line-height:1;
+  font:600 9px/17px system-ui,sans-serif;border-radius:3px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--muted)}
+table.stage .mb:hover,table.stage .sb:hover{color:var(--text);border-color:var(--muted)}
+table.stage .mb.on{background:#b3344a;border-color:#b3344a;color:#fff}
+table.stage .sb.on{background:#d6a528;border-color:#d6a528;color:#1b2029}
+table.stage tr.hdr td.rh{display:flex}
+/* the one switch that says whether a click changes the song or only listens */
+#budget{margin-inline-start:auto;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:5px 8px;border-radius:5px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;cursor:default}
+#budget.warn{border-color:#d6a528;color:#d6a528}
+#budget.over{background:#b3344a;border-color:#b3344a;color:#fff}
+#budget:empty{display:none}
+#modeBtn{font-weight:600;letter-spacing:.3px;min-width:104px}
+#modeBtn.edit{background:#d6a528;border-color:#d6a528;color:#1b2029}
+#modeBtn.play{background:#2f6f4f;border-color:#2f6f4f;color:#fff}
+/* the same pair, carried by a row in any of the channel tabs */
+td.ix .ms{display:inline-flex;gap:2px;margin-inline-start:6px;vertical-align:1px}
+td.ix .mb,td.ix .sb{width:16px;height:16px;padding:0;line-height:1;box-shadow:none;
+  font:600 9px/16px system-ui,sans-serif;border-radius:3px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--muted)}
+td.ix .mb:hover,td.ix .sb:hover{color:var(--text);border-color:var(--muted)}
+td.ix .mb.on{background:#b3344a;border-color:#b3344a;color:#fff}
+td.ix .sb.on{background:#d6a528;border-color:#d6a528;color:#1b2029}
+/* a section row means nothing outside its own column */
+table.stage td.na{background:#0f1218}
+table.stage td.na:hover{outline:0}
+.stagelegend{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:11px}
+.stagelegend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;
+  vertical-align:-1px}

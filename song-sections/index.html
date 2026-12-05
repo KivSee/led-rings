@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Section Splitter — Lalitha</title>
+<style>
+  :root{
+    --bg:#0d0f14; --panel:#161a22; --line:#2a303c; --text:#e6e8ee; --muted:#8a92a3;
+    --wave:#3a4a66; --wave2:#55709e; --beat:#242a36; --bar:#ffb020; --head:#ff4d6d; --accent:#4f8cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1500px;margin:0 auto;padding:14px}
+  .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+  h1{font-size:17px;margin:0 10px 0 0}
+  label{color:var(--muted);display:flex;gap:6px;align-items:center}
+  select,input,button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
+  input[type=number]{width:74px}
+  button{cursor:pointer}
+  button:hover{border-color:var(--muted)}
+  button.play{min-width:94px;font-weight:600;background:var(--accent);border-color:var(--accent);color:#fff}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .readout{font-variant-numeric:tabular-nums}
+  .readout b{font-size:20px}
+  .readout .muted{color:var(--muted)}
+  canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+  #view{height:260px;cursor:crosshair}
+  #lane{height:46px;margin-top:6px;cursor:ew-resize}
+  #overview{height:72px;margin-top:8px;cursor:pointer}
+  .stage{display:flex;gap:14px;align-items:flex-start}
+  .main-col{flex:1;min-width:0}
+  .side{flex:none;width:400px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:84vh;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th{color:var(--muted);font-weight:600;text-align:left;font-size:12px;padding:2px 4px;position:sticky;top:0;background:var(--panel)}
+  td{padding:1px 4px;border-top:1px solid var(--line)}
+  tr.sel td{background:#1d2535}
+  td input.lbl{width:46px;padding:2px 4px}
+  td input.t{width:78px;padding:2px 4px;font-variant-numeric:tabular-nums}
+  td.ix{color:var(--muted);width:22px}
+  .chip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+  .help{color:var(--muted);margin-top:10px;font-size:13px}
+  .help kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 5px;font:12px ui-monospace,Menlo,monospace;color:var(--text)}
+  .status{color:var(--muted)}
+  .tiny{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row">
+    <h1>Section Splitter</h1>
+    <span class="status" id="title">loading…</span>
+  </div>
+
+  <div class="row">
+    <button class="play" id="play">▶ Play</button>
+    <div class="readout"><b id="time">0:00.00</b> <span class="muted">/ <span id="duration">0:00</span></span></div>
+    <div class="readout"><b id="barbeat">bar 1 · beat 1</b></div>
+    <div class="readout" id="curSec">—</div>
+    <label>speed
+      <select id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select>
+    </label>
+    <button id="loop" title="loop the selected section">↻ Loop section</button>
+    <button id="audition" title="play 2 bars around the selected boundary">⟷ Audition edge</button>
+  </div>
+
+  <div class="row">
+    <label>window <select id="zoom">
+      <option value="4">4 bars</option><option value="8">8 bars</option>
+      <option value="16" selected>16 bars</option><option value="32">32 bars</option><option value="64">64 bars</option>
+    </select></label>
+    <label>snap <select id="snap">
+      <option value="bar" selected>bar (4 beats)</option><option value="beat">beat</option><option value="off">off</option>
+    </select></label>
+    <label title="which beat the bars start on">bar starts at beat <select id="barOffset">
+      <option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+    </select></label>
+    <span class="tiny">Alt while dragging = ignore snap</span>
+  </div>
+
+  <div class="stage">
+    <div class="main-col">
+      <canvas id="view"></canvas>
+      <canvas id="lane"></canvas>
+      <canvas id="overview"></canvas>
+      <div class="help">
+        <kbd>Space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> beat · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> bar ·
+        <kbd>Tab</kbd>/<kbd>Shift+Tab</kbd> next/prev section · <kbd>[</kbd> <kbd>]</kbd> nudge selected edge by one snap unit ·
+        <kbd>S</kbd> split at playhead · <kbd>M</kbd> merge with next · <kbd>Home</kbd> start.
+        Click the waveform to seek, drag a boundary in the section lane to move it.
+        Sections are contiguous, so moving a boundary moves the end of one and the start of the next — they can never overlap.
+      </div>
+    </div>
+    <div class="side">
+      <div class="row" style="margin-bottom:6px">
+        <button id="addBtn">+ split</button>
+        <button id="delBtn">− merge</button>
+        <button id="exportBtn">⤓ Export JSON</button>
+        <button id="resetBtn" title="back to the detected sections">reset</button>
+      </div>
+      <table>
+        <thead><tr><th></th><th>label</th><th>start</th><th>end</th><th>len</th><th>bars</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="tiny" id="saveNote" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const AUDIO_URL = './lalitha.mp3';
+const DATA_URL  = './lalitha.structure.json';
+const LS_KEY    = 'section-splitter:lalitha';
+
+const $ = id => document.getElementById(id);
+
+// Web Audio transport: the static server has no range support, so <audio> cannot
+// seek. We play the decoded buffer instead, which seeks exactly.
+const audio = {
+  _ac: null, _buf: null, _src: null, _startAt: 0, _offset: 0, _rate: 1, _playing: false,
+  onplay: null, onpause: null,
+  init(ac, buf) { this._ac = ac; this._buf = buf; },
+  get duration() { return this._buf ? this._buf.duration : 0; },
+  get paused() { return !this._playing; },
+  get playbackRate() { return this._rate; },
+  set playbackRate(r) {
+    const t = this.currentTime; this._rate = r;
+    if (this._playing) { this._stopNode(); this._startNode(t); } else { this._offset = t; }
+  },
+  get currentTime() {
+    if (!this._playing) return this._offset;
+    return Math.min(this.duration, this._offset + (this._ac.currentTime - this._startAt) * this._rate);
+  },
+  set currentTime(t) {
+    t = Math.max(0, Math.min(this.duration - 0.01, t));
+    if (this._playing) { this._stopNode(); this._startNode(t); } else { this._offset = t; }
+  },
+  _startNode(t) {
+    const s = this._ac.createBufferSource();
+    s.buffer = this._buf; s.playbackRate.value = this._rate;
+    s.connect(this._ac.destination);
+    s.onended = () => { if (this._src === s && this._playing && this.currentTime >= this.duration - 0.05) this.pause(); };
+    s.start(0, t);
+    this._src = s; this._offset = t; this._startAt = this._ac.currentTime; this._playing = true;
+  },
+  _stopNode() {
+    if (this._src) { this._src.onended = null; try { this._src.stop(); } catch {} this._src = null; }
+    this._playing = false;
+  },
+  play() {
+    if (this._playing) return;
+    this._ac.resume();
+    this._startNode(this._offset);
+    this.onplay && this.onplay();
+  },
+  pause() {
+    if (!this._playing) return;
+    const t = this.currentTime;
+    this._stopNode();
+    this._offset = t;
+    this.onpause && this.onpause();
+  },
+};
+
+let data = null;            // analysis json
+let beats = [];             // beat times, seconds
+let bounds = [];            // boundary times, seconds (len = nSections+1)
+let labels = [];
+let sel = 0;                // selected section index
+let selEdge = 1;            // selected boundary index (edge being auditioned/nudged)
+let viewStart = 0;          // seconds, left edge of the zoom window
+let looping = false;
+let dragging = null;        // {bi}
+
+const fmt = t => {
+  if (!isFinite(t)) return '0:00.00';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, '0')}`;
+};
+const fmtShort = t => { const m = Math.floor(t/60), s = Math.floor(t%60); return `${m}:${String(s).padStart(2,'0')}`; };
+const parseTime = str => {
+  const s = String(str).trim();
+  if (!s) return NaN;
+  if (s.includes(':')) { const [m, sec] = s.split(':'); return (+m) * 60 + (+sec); }
+  return +s;
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- load ----------
+const [resp, buf] = await Promise.all([
+  fetch(DATA_URL).then(r => r.json()),
+  fetch(AUDIO_URL).then(r => r.arrayBuffer()),
+]);
+data = resp;
+beats = data.beatTimestampsMs.map(ms => ms / 1000);
+
+const ac = new AudioContext();
+const decoded = await ac.decodeAudioData(buf.slice(0));
+audio.init(ac, decoded);
+const DUR = decoded.duration;
+$('duration').textContent = fmtShort(DUR);
+$('title').textContent = `${data.file} · ${data.estimatedBpm} BPM · ${beats.length} beats · ${fmtShort(DUR)}`;
+
+// waveform peaks at ~1000 px/min resolution
+const PEAK_N = 12000;
+const peaks = new Float32Array(PEAK_N * 2);
+{
+  const ch = decoded.getChannelData(0);
+  const step = ch.length / PEAK_N;
+  for (let i = 0; i < PEAK_N; i++) {
+    let lo = 1, hi = -1;
+    const a = Math.floor(i * step), b = Math.min(ch.length, Math.floor((i + 1) * step));
+    for (let j = a; j < b; j++) { const v = ch[j]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    peaks[i * 2] = lo; peaks[i * 2 + 1] = hi;
+  }
+}
+
+const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+if (saved && Array.isArray(saved.boundariesMs) && saved.boundariesMs.length > 2) {
+  bounds = saved.boundariesMs.map(ms => ms / 1000);
+  labels = saved.labels || [];
+  $('saveNote').textContent = 'restored your edits from this browser';
+} else {
+  resetToDetected();
+}
+function resetToDetected() {
+  bounds = data.boundariesMs.map(ms => ms / 1000);
+  labels = data.sections.map(s => s.label);
+  $('saveNote').textContent = '';
+}
+function nSec() { return bounds.length - 1; }
+function save() {
+  localStorage.setItem(LS_KEY, JSON.stringify({ boundariesMs: bounds.map(b => Math.round(b * 1000)), labels }));
+  $('saveNote').textContent = 'saved in this browser · ' + new Date().toLocaleTimeString();
+}
+
+// ---------- beat / bar helpers ----------
+const barOffset = () => +$('barOffset').value;
+function beatIndexAt(t) {
+  let lo = 0, hi = beats.length - 1;
+  if (t <= beats[0]) return 0;
+  if (t >= beats[hi]) return hi;
+  while (lo < hi - 1) { const m = (lo + hi) >> 1; (beats[m] <= t) ? lo = m : hi = m; }
+  return lo;
+}
+const isDownbeat = i => ((i - barOffset()) % 4 + 4) % 4 === 0;
+function snapTime(t, mode) {
+  if (mode === 'off') return clamp(t, 0, DUR);
+  const i = beatIndexAt(t);
+  const cand = [];
+  for (let k = -4; k <= 4; k++) {
+    const j = i + k;
+    if (j < 0 || j >= beats.length) continue;
+    if (mode === 'bar' && !isDownbeat(j)) continue;
+    cand.push(beats[j]);
+  }
+  if (!cand.length) return clamp(t, 0, DUR);
+  let best = cand[0];
+  for (const c of cand) if (Math.abs(c - t) < Math.abs(best - t)) best = c;
+  return clamp(best, 0, DUR);
+}
+const snapMode = () => $('snap').value;
+const barSec = () => 4 * 60 / data.estimatedBpm;
+const windowSec = () => +$('zoom').value * barSec();
+
+// ---------- section ops ----------
+function setBoundary(bi, t, mode) {
+  if (bi <= 0 || bi >= bounds.length - 1) return;
+  const min = bounds[bi - 1] + 0.1, max = bounds[bi + 1] - 0.1;
+  bounds[bi] = clamp(snapTime(t, mode), min, max);
+  save();
+}
+function splitAt(t) {
+  const ti = snapTime(t, snapMode());
+  for (const b of bounds) if (Math.abs(b - ti) < 0.05) return;
+  let i = bounds.findIndex(b => b > ti);
+  if (i < 1) return;
+  bounds.splice(i, 0, ti);
+  labels.splice(i, 0, nextLabel());
+  sel = i - 1; selEdge = i; save(); renderTable();
+}
+function mergeSel() {
+  if (nSec() <= 1 || sel >= nSec() - 1) return;
+  bounds.splice(sel + 1, 1);
+  labels.splice(sel + 1, 1);
+  save(); renderTable();
+}
+function nextLabel() {
+  for (let i = 0; i < 26 * 2; i++) {
+    const l = (i < 26 ? '' : 'A') + String.fromCharCode(65 + i % 26);
+    if (!labels.includes(l)) return l;
+  }
+  return 'X';
+}
+
+// ---------- drawing ----------
+const hue = i => `hsl(${(i * 47) % 360} 55% 48%)`;
+function fit(c) {
+  const dpr = devicePixelRatio || 1, r = c.getBoundingClientRect();
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) {
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: r.width, h: r.height };
+}
+function drawWave(ctx, w, h, t0, t1, color) {
+  const i0 = Math.floor(t0 / DUR * PEAK_N), i1 = Math.ceil(t1 / DUR * PEAK_N);
+  const mid = h / 2;
+  ctx.fillStyle = color;
+  const n = Math.max(1, i1 - i0);
+  const px = w / n;
+  if (px >= 1) {
+    for (let i = i0; i < i1; i++) {
+      if (i < 0 || i >= PEAK_N) continue;
+      const x = (i - i0) * px;
+      const lo = peaks[i * 2], hi = peaks[i * 2 + 1];
+      ctx.fillRect(x, mid - hi * mid * 0.95, Math.max(1, px), Math.max(1, (hi - lo) * mid * 0.95));
+    }
+  } else {
+    for (let x = 0; x < w; x++) {
+      const a = i0 + Math.floor(x / w * n), b = i0 + Math.floor((x + 1) / w * n);
+      let lo = 1, hi = -1;
+      for (let i = a; i <= b; i++) { if (i < 0 || i >= PEAK_N) continue; lo = Math.min(lo, peaks[i*2]); hi = Math.max(hi, peaks[i*2+1]); }
+      if (hi < lo) continue;
+      ctx.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95));
+    }
+  }
+}
+
+function drawView() {
+  const { ctx, w, h } = fit($('view'));
+  const t0 = viewStart, t1 = viewStart + windowSec();
+  const X = t => (t - t0) / (t1 - t0) * w;
+  ctx.clearRect(0, 0, w, h);
+
+  // section backgrounds
+  for (let i = 0; i < nSec(); i++) {
+    const a = X(bounds[i]), b = X(bounds[i + 1]);
+    if (b < 0 || a > w) continue;
+    ctx.fillStyle = hue(i); ctx.globalAlpha = i === sel ? 0.20 : 0.10;
+    ctx.fillRect(a, 0, b - a, h); ctx.globalAlpha = 1;
+  }
+  // beats + bars
+  const i0 = beatIndexAt(t0), i1 = beatIndexAt(t1) + 1;
+  for (let i = i0; i <= i1 && i < beats.length; i++) {
+    const x = X(beats[i]);
+    if (x < -2 || x > w + 2) continue;
+    const down = isDownbeat(i);
+    ctx.fillStyle = down ? 'rgba(255,176,32,.35)' : 'var(--beat)';
+    ctx.fillStyle = down ? 'rgba(255,176,32,.35)' : 'rgba(255,255,255,.07)';
+    ctx.fillRect(x, down ? 0 : h * 0.12, down ? 1.5 : 1, down ? h : h * 0.76);
+    if (down) {
+      const bar = Math.floor((i - barOffset()) / 4) + 1;
+      if (windowSec() <= 33 * barSec()) {
+        ctx.fillStyle = 'rgba(255,176,32,.75)'; ctx.font = '10px ui-monospace,monospace';
+        ctx.fillText(String(bar), x + 3, 11);
+      }
+    }
+  }
+  drawWave(ctx, w, h, t0, t1, '#55709e');
+  // boundaries
+  for (let i = 0; i < bounds.length; i++) {
+    const x = X(bounds[i]);
+    if (x < -10 || x > w + 10) continue;
+    const isSel = i === selEdge;
+    ctx.fillStyle = isSel ? '#fff' : '#cfe0ff';
+    ctx.fillRect(x - (isSel ? 1.5 : 1), 0, isSel ? 3 : 2, h);
+    if (i < nSec()) {
+      ctx.fillStyle = hue(i); ctx.font = '600 12px system-ui';
+      ctx.fillText(labels[i] ?? String(i), x + 6, h - 8);
+    }
+  }
+  // playhead
+  const x = X(audio.currentTime);
+  if (x >= 0 && x <= w) { ctx.fillStyle = '#ff4d6d'; ctx.fillRect(x - 1, 0, 2, h); }
+}
+
+function drawLane() {
+  const { ctx, w, h } = fit($('lane'));
+  const t0 = viewStart, t1 = viewStart + windowSec();
+  const X = t => (t - t0) / (t1 - t0) * w;
+  ctx.clearRect(0, 0, w, h);
+  for (let i = 0; i < nSec(); i++) {
+    const a = Math.max(-2, X(bounds[i])), b = Math.min(w + 2, X(bounds[i + 1]));
+    if (b < 0 || a > w) continue;
+    ctx.fillStyle = hue(i); ctx.globalAlpha = i === sel ? 0.95 : 0.6;
+    ctx.fillRect(a + 1, 6, Math.max(1, b - a - 2), h - 12);
+    ctx.globalAlpha = 1;
+    if (b - a > 28) {
+      ctx.fillStyle = '#0d0f14'; ctx.font = '600 12px system-ui';
+      ctx.fillText(labels[i] ?? String(i), a + 6, h / 2 + 4);
+    }
+  }
+  for (let i = 0; i < bounds.length; i++) {
+    const x = X(bounds[i]);
+    if (x < -8 || x > w + 8) continue;
+    ctx.fillStyle = i === selEdge ? '#fff' : '#0d0f14';
+    ctx.fillRect(x - 1.5, 2, 3, h - 4);
+  }
+  const x = X(audio.currentTime);
+  if (x >= 0 && x <= w) { ctx.fillStyle = '#ff4d6d'; ctx.fillRect(x - 1, 0, 2, h); }
+}
+
+function drawOverview() {
+  const { ctx, w, h } = fit($('overview'));
+  const X = t => t / DUR * w;
+  ctx.clearRect(0, 0, w, h);
+  for (let i = 0; i < nSec(); i++) {
+    ctx.fillStyle = hue(i); ctx.globalAlpha = i === sel ? 0.5 : 0.22;
+    ctx.fillRect(X(bounds[i]), 0, X(bounds[i + 1]) - X(bounds[i]), h);
+    ctx.globalAlpha = 1;
+  }
+  drawWave(ctx, w, h, 0, DUR, '#3a4a66');
+  for (let i = 0; i < bounds.length; i++) {
+    ctx.fillStyle = '#cfe0ff'; ctx.fillRect(X(bounds[i]), 0, 1, h);
+  }
+  // viewport box
+  ctx.strokeStyle = '#4f8cff'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(X(viewStart), 1, Math.max(2, X(windowSec())), h - 2);
+  const x = X(audio.currentTime);
+  ctx.fillStyle = '#ff4d6d'; ctx.fillRect(x - 1, 0, 2, h);
+}
+
+function renderTable() {
+  const tb = $('tbody');
+  tb.innerHTML = '';
+  for (let i = 0; i < nSec(); i++) {
+    const s = bounds[i], e = bounds[i + 1];
+    const tr = document.createElement('tr');
+    if (i === sel) tr.className = 'sel';
+    tr.innerHTML = `
+      <td class="ix"><span class="chip" style="background:${hue(i)}"></span>${i}</td>
+      <td><input class="lbl" value="${labels[i] ?? ''}"></td>
+      <td><input class="t s" value="${fmt(s)}" ${i === 0 ? 'disabled' : ''}></td>
+      <td><input class="t e" value="${fmt(e)}" ${i === nSec() - 1 ? 'disabled' : ''}></td>
+      <td>${(e - s).toFixed(1)}s</td>
+      <td>${((e - s) / barSec()).toFixed(1)}</td>`;
+    tr.onmousedown = ev => { if (ev.target.tagName !== 'INPUT') { sel = i; selEdge = i + 1; renderTable(); } };
+    tr.ondblclick = () => { seek(bounds[i]); };
+    tr.querySelector('.lbl').onchange = ev => { labels[i] = ev.target.value; save(); renderTable(); };
+    const sIn = tr.querySelector('.s'), eIn = tr.querySelector('.e');
+    if (sIn && !sIn.disabled) sIn.onchange = ev => { const v = parseTime(ev.target.value); if (isFinite(v)) setBoundary(i, v, 'off'); renderTable(); };
+    if (eIn && !eIn.disabled) eIn.onchange = ev => { const v = parseTime(ev.target.value); if (isFinite(v)) setBoundary(i + 1, v, 'off'); renderTable(); };
+    tb.appendChild(tr);
+  }
+}
+
+// ---------- transport ----------
+function seek(t) { audio.currentTime = clamp(t, 0, DUR - 0.01); centerView(); }
+function centerView() {
+  const t = audio.currentTime, wsec = windowSec();
+  if (t < viewStart + wsec * 0.1 || t > viewStart + wsec * 0.9) viewStart = clamp(t - wsec * 0.5, 0, Math.max(0, DUR - wsec));
+}
+$('play').onclick = () => audio.paused ? audio.play() : audio.pause();
+audio.onplay = () => { $('play').textContent = '❚❚ Pause'; };
+audio.onpause = () => { $('play').textContent = '▶ Play'; };
+$('speed').onchange = e => audio.playbackRate = +e.target.value;
+$('loop').onclick = () => { looping = !looping; $('loop').classList.toggle('on', looping); if (looping) { seek(bounds[sel]); audio.play(); } };
+$('audition').onclick = () => {
+  const b = bounds[selEdge] ?? bounds[1];
+  looping = false; $('loop').classList.remove('on');
+  seek(Math.max(0, b - 2 * barSec())); audio.play();
+};
+$('zoom').onchange = () => centerView();
+$('barOffset').onchange = () => {};
+$('addBtn').onclick = () => splitAt(audio.currentTime);
+$('delBtn').onclick = () => mergeSel();
+$('resetBtn').onclick = () => { if (confirm('Discard your edits and go back to the detected sections?')) { resetToDetected(); localStorage.removeItem(LS_KEY); renderTable(); } };
+$('exportBtn').onclick = () => {
+  const out = {
+    file: data.file, durationMs: Math.round(DUR * 1000), estimatedBpm: data.estimatedBpm,
+    barOffsetBeats: barOffset(),
+    sections: Array.from({ length: nSec() }, (_, i) => ({
+      index: i, label: labels[i] ?? String(i),
+      startMs: Math.round(bounds[i] * 1000), endMs: Math.round(bounds[i + 1] * 1000),
+      startBeat: beatIndexAt(bounds[i]), endBeat: beatIndexAt(bounds[i + 1]),
+      bars: +((bounds[i + 1] - bounds[i]) / barSec()).toFixed(2),
+    })),
+  };
+  const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'lalitha.sections.json'; a.click();
+};
+
+// ---------- pointer ----------
+function timeAtX(c, ev, t0, t1) {
+  const r = c.getBoundingClientRect();
+  return t0 + (ev.clientX - r.left) / r.width * (t1 - t0);
+}
+function nearestBoundary(t, tolSec) {
+  let bi = -1, best = Infinity;
+  for (let i = 1; i < bounds.length - 1; i++) {
+    const d = Math.abs(bounds[i] - t);
+    if (d < best) { best = d; bi = i; }
+  }
+  return best <= tolSec ? bi : -1;
+}
+function sectionAt(t) {
+  for (let i = 0; i < nSec(); i++) if (t >= bounds[i] && t < bounds[i + 1]) return i;
+  return nSec() - 1;
+}
+
+const lane = $('lane');
+lane.onmousedown = ev => {
+  const t = timeAtX(lane, ev, viewStart, viewStart + windowSec());
+  const tol = windowSec() * 0.02;
+  const bi = nearestBoundary(t, tol);
+  if (bi > 0) { dragging = { bi }; selEdge = bi; sel = bi - 1; }
+  else { sel = sectionAt(t); selEdge = sel + 1; }
+  renderTable();
+};
+window.addEventListener('mousemove', ev => {
+  if (!dragging) return;
+  const t = timeAtX(lane, ev, viewStart, viewStart + windowSec());
+  setBoundary(dragging.bi, t, ev.altKey ? 'off' : snapMode());
+  renderTable();
+});
+window.addEventListener('mouseup', () => { dragging = null; });
+
+$('view').onmousedown = ev => {
+  const t = timeAtX($('view'), ev, viewStart, viewStart + windowSec());
+  seek(ev.altKey ? t : snapTime(t, 'beat'));
+  sel = sectionAt(audio.currentTime); selEdge = sel + 1; renderTable();
+};
+$('overview').onmousedown = ev => {
+  const t = timeAtX($('overview'), ev, 0, DUR);
+  viewStart = clamp(t - windowSec() / 2, 0, Math.max(0, DUR - windowSec()));
+  seek(t);
+  sel = sectionAt(t); selEdge = sel + 1; renderTable();
+};
+$('view').addEventListener('wheel', ev => {
+  ev.preventDefault();
+  viewStart = clamp(viewStart + Math.sign(ev.deltaY) * windowSec() * 0.15, 0, Math.max(0, DUR - windowSec()));
+}, { passive: false });
+
+window.addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+  const bi = beatIndexAt(audio.currentTime);
+  const step = ev.shiftKey ? 4 : 1;
+  switch (ev.key) {
+    case ' ': ev.preventDefault(); audio.paused ? audio.play() : audio.pause(); break;
+    case 'ArrowRight': ev.preventDefault(); seek(beats[Math.min(beats.length - 1, bi + step)]); break;
+    case 'ArrowLeft': ev.preventDefault(); seek(beats[Math.max(0, bi - step)]); break;
+    case 'Home': ev.preventDefault(); seek(0); break;
+    case 'Tab': ev.preventDefault();
+      sel = clamp(sel + (ev.shiftKey ? -1 : 1), 0, nSec() - 1); selEdge = sel + 1;
+      seek(bounds[sel]); renderTable(); break;
+    case '[': case ']': {
+      ev.preventDefault();
+      const dir = ev.key === ']' ? 1 : -1;
+      const unit = snapMode() === 'off' ? 0.01 : snapMode() === 'beat' ? 60 / data.estimatedBpm : barSec();
+      const cur = bounds[selEdge];
+      if (cur === undefined) break;
+      // move to the next/previous snap point rather than by a raw offset
+      setBoundary(selEdge, cur + dir * unit * 0.9, snapMode());
+      renderTable(); break;
+    }
+    case 's': case 'S': splitAt(audio.currentTime); break;
+    case 'm': case 'M': mergeSel(); break;
+    case 'Delete': case 'Backspace': mergeSel(); break;
+  }
+});
+
+// ---------- loop ----------
+function tick() {
+  const t = audio.currentTime;
+  if (looping && (t < bounds[sel] - 0.05 || t >= bounds[sel + 1])) audio.currentTime = bounds[sel];
+  if (!audio.paused) centerView();
+  $('time').textContent = fmt(t);
+  const bi = beatIndexAt(t);
+  const bar = Math.floor((bi - barOffset()) / 4) + 1;
+  const bt = ((bi - barOffset()) % 4 + 4) % 4 + 1;
+  $('barbeat').textContent = `bar ${bar} · beat ${bt}`;
+  const si = sectionAt(t);
+  $('curSec').innerHTML = `<span class="chip" style="background:${hue(si)}"></span>${labels[si] ?? si} <span class="muted">(${si})</span>`;
+  drawView(); drawLane(); drawOverview();
+  requestAnimationFrame(tick);
+}
+renderTable();
+tick();
+</script>
+</body>
+</html>

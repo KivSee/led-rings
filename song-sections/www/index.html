@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Section Splitter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="menu filemenu">
+      <button id="fileBtn" class="sheepbtn" title="project: new, open, song, save, export" aria-label="project menu">
+        <svg viewBox="0 0 44 34" aria-hidden="true">
+          <g class="legs"><path d="M14 24v6"/><path d="M20 25v5"/><path d="M26 24v6"/></g>
+          <g class="wool out"><circle cx="13" cy="15" r="8.4"/><circle cx="21" cy="12" r="8.4"/>
+            <circle cx="29" cy="15" r="7.9"/><circle cx="18" cy="20" r="8.4"/>
+            <circle cx="26" cy="20" r="7.9"/></g>
+          <g class="wool in"><circle cx="13" cy="15" r="7"/><circle cx="21" cy="12" r="7"/>
+            <circle cx="29" cy="15" r="6.5"/><circle cx="18" cy="20" r="7"/>
+            <circle cx="26" cy="20" r="6.5"/></g>
+          <ellipse class="ear" cx="31.6" cy="9.4" rx="2.6" ry="1.5" transform="rotate(-32 31.6 9.4)"/>
+          <ellipse class="head" cx="35.4" cy="12.4" rx="5" ry="4.4"/>
+          <circle class="eye" cx="36.8" cy="11.2" r="1"/>
+        </svg>
+        <span class="bars" aria-hidden="true"></span>
+      </button>
+      <div class="menu-pop filepop" id="filePop" hidden>
+        <button id="newBtn" title="new project">＋ New</button>
+        <button id="openBtn" title="open a saved project">Open</button>
+        <button id="songBtn" title="load another song into this project">♪ Song</button>
+        <button id="saveBtn" class="primary" title="save the project (Ctrl+S)">Save</button>
+        <button id="saveAsBtn" title="save under another name as a separate project">Save as…</button>
+        <button id="exportBtn" title="download the sections as JSON">⤓ JSON</button>
+      </div>
+    </div>
+
+    <h1>Section Splitter</h1>
+    <b class="projname" id="projname" title="the open project">—</b>
+    <span class="songinfo" id="songinfo">no song loaded</span>
+    <span class="spacer"></span>
+
+    <button id="previewBtn" title="show the rings and play the presets along with the song">◎ Preview</button>
+    <button id="exportVideo" title="render the rings to an mp4 with the song on it">⬇ EXPORT VIDEO</button>
+    <button id="planBtn" title="the staging plan built from the directions">Plan…</button>
+    <button id="themeBtn" title="light / dark">☾</button>
+
+    <div class="menu">
+      <button id="wizBtn" class="primary">Wizard ▾</button>
+      <div class="menu-pop" id="wizPop" hidden></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="group">
+      <button class="play" id="play">▶ Play</button>
+      <button id="stop" title="stop and go back to the start of the song">■ Stop</button>
+      <label><select id="speed">
+        <option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option><option value="1.5">1.5×</option>
+      </select></label>
+    </div>
+    <div class="readout"><b id="time">0:00.00</b> <span class="muted">/ <span id="duration">0:00</span></span></div>
+    <div class="readout"><b id="barbeat">—</b></div>
+    <div class="readout" id="curSec">—</div>
+
+    <div class="group">
+      <button id="loop" title="loop the selected section">↻ Loop</button>
+      <button id="audition" title="play two bars around the selected boundary">⟷ Edge</button>
+    </div>
+
+    <div class="group">
+      <button id="zoomOut" title="zoom out (−)">−</button>
+      <label id="zoomLabel" style="min-width:58px;text-align:center">16 bars</label>
+      <button id="zoomIn" title="zoom in (+)">＋</button>
+      <button id="zoomFit" title="fit the whole song (0)">Fit</button>
+    </div>
+
+    <div class="group">
+      <label>snap</label>
+      <select id="snap">
+        <option value="bar" selected>bar</option><option value="beat">beat</option><option value="off">off</option>
+      </select>
+      <label>bar starts at beat</label>
+      <select id="barOffset"><option>0</option><option>1</option><option>2</option><option>3</option></select>
+    </div>
+
+    <button id="lanesBtn" title="show or hide the per-channel lanes under the master waveform">lanes</button>
+    <span id="budget" title="how much of the ring controllers' room this production uses"></span>
+    <button id="modeBtn" title="EDIT: move sections and points, click the wave to add one.
+PLAY: the wave only sets where play starts."></button>
+  </div>
+
+  <div class="stage">
+    <div class="main-col">
+      <canvas id="view"></canvas>
+      <canvas id="channels"></canvas>
+      <canvas id="lane"></canvas>
+      <canvas id="poiLane"></canvas>
+      <div class="help">
+        <kbd>Space</kbd> play/pause ·
+        <kbd>←</kbd><kbd>→</kbd> beat, with <kbd>Shift</kbd> bar ·
+        <kbd>Tab</kbd> next section ·
+        <kbd>[</kbd><kbd>]</kbd> nudge the selected edge ·
+        <kbd>S</kbd> split at playhead · <kbd>M</kbd> merge with next ·
+        <kbd>P</kbd> drop a point of interest ·
+        <kbd>+</kbd><kbd>&minus;</kbd><kbd>0</kbd> zoom in / out / fit, or the mouse wheel over the wave (<kbd>Shift</kbd>+wheel scrolls) ·
+        <kbd>Ctrl</kbd>+<kbd>S</kbd> save.
+        Sections are contiguous — dragging a boundary moves the end of one and the start of the next, so they can never overlap.
+      </div>
+    </div>
+
+    <div class="side ringcol" id="ringPanel" hidden>
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <b>Rings</b>
+        <span class="tiny" id="ringNow">—</span>
+      </div>
+      <canvas id="rings"></canvas>
+      <div class="row" style="margin:8px 0 4px">
+        <button id="presetShuffle" title="draw a new set of presets, still graded along the song">⟲ Re-roll presets</button>
+        <label title="the presets rise in intensity from the quietest section to the loudest">
+          <input type="checkbox" id="presetGrade" checked> graded
+        </label>
+      </div>
+      <div class="tiny" id="presetNote">one preset per section, from the led-rings repo</div>
+      <table><thead><tr><th></th><th>section</th><th>preset</th></tr></thead><tbody id="presetBody"></tbody></table>
+    </div>
+
+    <div class="splitter" id="splitter" hidden title="drag to share the width"></div>
+
+    <div class="side">
+      <div class="tabs">
+        <button id="tabSections" class="on">Sections</button>
+        <button id="tabPois">Points of interest</button>
+        <button id="tabStreams">Streams</button>
+        <button id="tabElements" title="the motifs this song is built on - a figure, a riff, a move">Elements</button>
+        <button id="tabStaging" title="who is in front at each point of the song">Staging</button>
+      </div>
+      <div id="panelSections">
+        <div id="nowSecWrap" style="margin:0 0 6px">playing <b id="nowSec">—</b></div>
+        <div class="row" style="margin-bottom:6px">
+          <button id="addBtn">split</button>
+          <button id="delBtn">merge</button>
+          <button id="autoBtn">auto-detect…</button>
+        </div>
+        <table><thead id="secHead"><tr><th></th><th>label</th><th>start</th><th>end</th><th>len</th><th>bars</th><th></th><th></th><th></th></tr></thead>
+          <tbody id="tbody"></tbody></table>
+      </div>
+      <div id="panelPois" hidden>
+        <div class="row" style="margin-bottom:6px">
+          <button id="addPoi">add at playhead</button>
+          <button id="findPoi" title="find the other places in the song that sound like the ones you marked">⌕ find more like mine</button>
+          <span class="tiny">or turn on POI mode and click the waveform</span>
+        </div>
+        <div id="poiFocus" class="tiny" style="margin-bottom:6px" hidden></div>
+        <table><thead id="poiHead"><tr><th></th><th>label</th><th>kind</th><th>time</th><th></th><th></th></tr></thead>
+          <tbody id="poiBody"></tbody></table>
+      </div>
+      <div id="panelStreams" hidden>
+        <div class="row" style="margin-bottom:6px">
+          <button id="streamsAll">all on</button>
+          <button id="streamsNone">all off</button>
+          <button id="streamsRun">re-analyze…</button>
+          <button id="streamsStems">use stems…</button>
+          <button id="streamsTempo">fit tempo…</button>
+          <label class="tiny" style="margin-left:auto"><input type="checkbox" id="streamMute" checked> mute what is off</label>
+        </div>
+        <table><thead id="streamHead"><tr><th></th><th>on</th><th>name</th><th></th><th>onsets</th></tr></thead>
+          <tbody id="streamBody"></tbody></table>
+        <div class="tiny" id="streamSrc" style="margin-top:6px"></div>
+        <div class="tiny" id="streamNote" style="margin-top:2px"></div>
+      </div>
+      <div id="panelElements" hidden>
+        <div class="row" style="margin-bottom:6px">
+          <span class="tiny">a motif this song keeps returning to — it gets its own direction, on top of the section</span>
+        </div>
+        <table><thead id="elemHead"><tr><th></th><th>name</th><th>what it is</th><th>found</th></tr></thead>
+          <tbody id="elemBody"></tbody></table>
+        <div class="tiny" id="elemNote" style="margin-top:6px"></div>
+      </div>
+      <div id="panelStaging" hidden>
+        <div class="row" style="margin-bottom:6px">
+          <button id="stageAuto" title="give every effect a debut and let it settle">suggest</button>
+          <button id="stageFlat" title="everything at its own level, nobody in front">flatten</button>
+          <span class="tiny">columns are sections &middot; a cell is how loud that effect plays there</span>
+        </div>
+        <div id="stageWrap"></div>
+        <div class="tiny" id="stageNote" style="margin-top:6px"></div>
+      </div>
+      <div class="tiny" id="saveNote" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-head"><h3 id="dlgTitle"></h3><span class="spacer"></span></div>
+  <div class="dlg-body" id="dlgBody"></div>
+  <div class="dlg-foot" id="dlgFoot"></div>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
