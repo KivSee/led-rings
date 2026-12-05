@@ -25,10 +25,15 @@
 
    Where it stands, by that measure:
      the bed alone   0.0179 mean |dval| per pixel  (toolbed.mjs, score.mjs)
-     the whole thing 0.1640, coming down as each layer is rewritten:
+     the whole thing 0.1385, coming down as each layer is rewritten:
        0.2976  before any layer was looked at
        0.2119  after the figure travelled through canvas radius, not the ring's
        0.1640  after the pipe ring became a held band on rad, not a snake on centric
+       0.1385  after the halo followed the music instead of sweeping
+
+   Open, and not understood: Last2 went from 0.1366 to 0.3680 with the halo
+   change and is now the worst section in the song by a long way. Everything
+   else moved the right way. Whatever it is, it is in halo1 as it plays there.
 
    toolbed.mjs states the tool's bed outright, in node, and score.mjs scores it
    per section. There is no equivalent for the layers yet; that is the next job.

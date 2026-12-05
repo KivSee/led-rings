@@ -24,6 +24,7 @@ const want = part => !ONLY || ONLY.split(',').includes(part);
    touched by a shape its centre sits outside of, and measuring centres alone
    lost the stamp entirely. */
 import { RING_CENTER, PIXEL_POS, presetDuration } from '../www/ring/render.js';
+import { radiusSampler, fitHarmonics } from './halofit.mjs';
 const RX=[], RY=[], RR=[];
 { let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const q of PIXEL_POS){ x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y); }
@@ -146,22 +147,40 @@ function changes(spec,a,b){
     const v=c?s/c:null; if(v!=null&&prev!=null&&Math.abs(v-prev)>0.02)n++; if(v!=null)prev=v;}
   return n;
 }
-/* A halo's head sweeps the radius `pts` times across its window.
+/* A halo sits at the radius the music asks for and glides there: the interval
+   between melody and bass picks a tension, the tension picks a radius. It is
+   not a sweep. This used to write the head as a sawtooth repeating as many
+   times as the interval changed - the right amount of busyness, in the wrong
+   shape, at the wrong place.
 
-   This used to be built as `pts` fixed_windows, each holding the same
-   linear(0,1), summed together with a balanced comb2 tree. That is a sawtooth
-   written the long way round: every window held the identical ramp, so the sum
-   is simply a ramp repeating `pts` times - which is what `repeat` is for. The
-   tree cost 104 function nodes at pts=35 and nested 16 deep; the repeat costs
-   2 and nests 4, and evaluates the same to within 1e-14 everywhere.
+   The controller cannot write an arbitrary curve. comb2 over fixed_windows
+   can, but fixed_window tests `t > end`, so at every seam two windows claim the
+   point and the sum doubles - in a head function that throws the band to the
+   edge for a frame. Sines have no seams, and the radius is slow, so a few
+   harmonics of the 16 s loop carry it: measured over Lalitha's nine halos, six
+   terms land within 0.010 to 0.035 of journeys spanning 0.23 to 0.71.
+   `halofit.mjs` is that measurement.
 
-   Everywhere but the boundaries, where the tree was also wrong. fixed_window
-   ends with `t > end`, not `t >= end`, so at each interior boundary both the
-   window ending there and the window starting there claimed the point: one
-   returned 1, the other 0, and the sum spiked to 1. Zero-width in continuous
-   time, but a controller samples, and a sample can land on it. The repeat has
-   no boundaries to double-count. (`budget/envtest.mjs` is the comparison.) */
-const envelope=pts=>({repeat:{numberOfTimes:Math.max(1,pts),funcToRepeat:lin(0,1)}});
+   a0 + A1 sin(2pi(k1 x + p1)) + ... , summed with comb2, which is what comb2 is
+   for. Thirteen nodes and no seam. */
+/* Six terms, not more: a0 and six sines balance into a tree that nests ten
+   deep, and eleven leaves nest twelve, which is past what children.ts accepts.
+   The fidelity is bought by cutting the section shorter instead. */
+const HARMONICS = 6;
+const PIECE_MS = 40000;        // no fit is stretched further than this
+const haloHead = (spec, aMs, spanMs, shift) => {
+  const fit = fitHarmonics(radiusSampler(spec), aMs/1000, spanMs/1000, HARMONICS, 512);
+  if (!fit) return null;
+  // summed as a balanced tree, not a chain: a chain of seven nests sixteen
+  // deep, which is past what children.ts will accept, and a balanced one eight
+  let lvl = [K(fit.a0 + shift),
+    ...fit.keep.map(t => ({ sin: { min:-t.amp, max:t.amp, phase:t.phase, repeats:t.k } }))];
+  while (lvl.length > 1) { const up = [];
+    for (let i = 0; i < lvl.length; i += 2)
+      up.push(i + 1 < lvl.length ? { comb2: { amount1:1, amount2:1, f1:lvl[i], f2:lvl[i+1] } } : lvl[i]);
+    lvl = up; }
+  return lvl[0];
+};
 
 // --- beds -------------------------------------------------------------------
 for(const s of plan.sections){
@@ -312,28 +331,36 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
   const key='element:'+id; if(!lv[key]||Math.max(...lv[key])<=0) continue;
   if(spec.effect==='halo'){
     for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
-      // The journey repeats on the song's 16 s loop (measured: one loop apart it
-      // differs by 0.043 on a journey that spans 0.940). So express ONE loop and
-      // let the controller repeat it, instead of spelling out the whole section.
-      const loops=Math.max(1,Math.round((B[i+1]-B[i])/16000));
-      const n=Math.max(2,Math.round(changes(spec,B[i]/1000,B[i+1]/1000)/loops));
       const g=playAt(spec,key,i,midOf(i)); if(g<=0) continue;
-      const hc=cfg('rad',B[i],B[i+1],{repeat_num:loops,repeat_start:0,repeat_end:1});
-      add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
-        snake_brightness:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_increase:K((spec.amount??0.8)*g)}});
-      /* The colour rides the identical head, so the coloured band and the lit
-         band are the same band. An earlier version gave the hue a quarter of
-         the sweeps to save nodes on the comb2 tree; once that tree turned out
-         to be a sawtooth, a quarter of the sweeps meant the colour crossing the
-         radius at a quarter of the speed, drifting away from the light it was
-         meant to colour. The repeat costs the same at any count, so there is
-         nothing to buy by differing. */
+      /* The band reaches `skirt` either side of the radius with a cosine
+         falloff, so the head carries its outer edge and the tail is its full
+         width. The breath is a slow 8 s swell; its average is folded into the
+         amount rather than bought as a function.
+
+         The fit covers the section itself, in pieces no longer than 40 s. It
+         used to fit one 16 s loop and let the controller repeat it, on the
+         belief that the journey is periodic there. It is not: repeating the
+         loop fit scores 0.17 against the real section in Back base and 0.12 in
+         Lead in, against single-loop errors under 0.035 (`haloper.mjs`). A
+         longer piece would need harmonics it cannot afford, so the section is
+         cut instead.
+
+         Saturation is not carried for a halo: it would want a third copy of
+         the same ten-term head, and effects and nodes are both short. */
+      const pieces=Math.max(1,Math.ceil((B[i+1]-B[i])/PIECE_MS));
       const o=toHue(hueOf(spec,i),i);
-      if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
-        snake_hue:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,offset_factor:K(o)}});
-      const sv=toSat(spec.sat,i);
-      if(!flatSat(sv)) add(RINGS,`${id} sat`,{effect_config:hc,
-        snake_saturation:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_decrease:K(sv)}});
+      const skirt=spec.skirt??0.34, band=Math.min(1,2*skirt);
+      const breathAvg=1-(spec.breath??0.25)/2;
+      for(let q=0;q<pieces;q++){
+        const w0=B[i]+(B[i+1]-B[i])*q/pieces, w1=B[i]+(B[i+1]-B[i])*(q+1)/pieces;
+        const head=haloHead(spec,w0,w1-w0,skirt); if(!head) continue;
+        const hc=cfg('rad',w0,w1);
+        add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
+          snake_brightness:{head,tail_length:K(band),cyclic:false,
+            mult_factor_increase:K((spec.amount??0.8)*g*breathAvg)}});
+        if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
+          snake_hue:{head,tail_length:K(band),cyclic:false,offset_factor:K(o)}});
+      }
     } continue; }
   if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
       const g=playAt(spec,key,i,midOf(i)); if(g<=0) continue;
