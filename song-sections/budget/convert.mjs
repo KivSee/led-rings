@@ -139,6 +139,62 @@ for(const [id,spec] of Object.entries(plan.elements)){
     if(!colourless(o)) add(who,`${id} hue`,
       {effect_config:ec,snake_hue:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,offset_factor:K(o)}});}
 }
+// --- streams ----------------------------------------------------------------
+/* The three layers the drums drive. In the tool each is a canvas layer that
+   flares on every onset of its channel and decays: 1156 kicks, 2160 percussion
+   hits and 1169 hats across the song. One effect per hit is 4,485 effects
+   against a limit of 1000, so a hit list is not a shape a controller can hold.
+
+   They are periodic, so each becomes one effect per section: a pulse train
+   whose repeat_num is the real number of onsets that channel has in that
+   section, counted from the analysis cache. The rate is therefore measured -
+   about 1.9/s for the kick, 4/s for the percussion - rather than guessed off
+   the beat grid. What is lost is the placing: the pulses come out evenly
+   spaced where the drummer was not. The density and the character are right,
+   the individual hit is not.
+
+   Unlike every other layer these do read the staging level instead of treating
+   it as on or off, because a stream's whole contribution is one amount and
+   scaling it costs nothing. */
+const CANVAS_LO = 0.672, CANVAS_HI = 0.985;   // where the small rings sit on the arch
+const toRad = c => Math.min(1, Math.max(0, (c - CANVAS_LO) / (CANVAS_HI - CANVAS_LO)));
+const onsets = {};
+for (const ext of ['.stems.json', '.channels.json']) {
+  const f = path.join(SPLIT, 'cache', (P.channelsCache || '') + ext);
+  if (!fs.existsSync(f)) continue;
+  for (const c of (JSON.parse(fs.readFileSync(f, 'utf8')).channels || [])) onsets[c.id] = c.onsetsMs || [];
+  break;
+}
+for (const [id, spec] of Object.entries(plan.streams || {})) {
+  const row = lv['stream:' + id]; if (!row) continue;
+  const hits = onsets[id] || [];
+  for (let i = 0; i < 16; i++) {
+    const level = row[i] || 0; if (level <= 0) continue;
+    const a = B[i], b = B[i + 1];
+    const n = hits.filter(ms => ms >= a && ms < b).length;
+    if (!n) continue;                       // the channel says nothing here
+    const amt = (spec.amount ?? 0.5) * (level / 100);
+    const ec = cfg(spec.effect === 'glow' ? 'all' : spec.effect === 'rim' ? 'rad' : 'rand',
+      a, b, { repeat_num: n, repeat_start: 0, repeat_end: 1 });
+    if (spec.effect === 'glow') {
+      // the whole picture lifts and falls back - there is no position in it
+      const fall = Math.min(0.9, (spec.fallMs ?? 160) / ((b - a) / n));
+      add(RINGS, `${id} (glow)`, { effect_config: ec, timed_brightness: { mult_factor_increase:
+        { fixed_window: { start: 0, end: fall, cyclic: false, outside_value: 0, func: lin(amt, 0) } } } });
+    } else {
+      /* The hats live on the outer edge of the picture - canvas rad >= 0.78,
+         which is 0.35 along a ring's own rad segment, since the small rings
+         only occupy canvas radii 0.672 to 0.985. The percussion lands on
+         scattered points, which is what the rand segment already is. Both
+         become a snake flicking across that ground once per pulse. */
+      const lo = spec.effect === 'rim' ? toRad(spec.inner ?? 0.78) : 0;
+      add(RINGS, `${id} (${spec.effect})`, { effect_config: ec,
+        snake_brightness: { head: lin(lo, 1), tail_length: K(spec.effect === 'rim' ? 0.2 : 0.12),
+          cyclic: false, mult_factor_increase: K(amt) } });
+    }
+  }
+}
+
 // --- cues -------------------------------------------------------------------
 for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue; const a=c.ms,b=c.ms+(c.durMs??700);
   if(c.effect==='rain'){

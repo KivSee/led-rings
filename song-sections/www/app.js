@@ -1578,6 +1578,17 @@ async function ringBudget() {
     spend(id, mine, mine * 3, 5);
     spend(id + ' colour', colour, colour * 3, 5);
   }
+  // The streams. Each is one pulse train per section it plays in, so the count
+  // is simply the sections it is up in - the onset rate rides in repeat_num and
+  // costs nothing extra. A section where the channel turns out to have no hits
+  // emits nothing, so this can only be high, which is the right way to be wrong.
+  for (const [id, spec] of Object.entries(plan.streams || {})) {
+    const row = lv['stream:' + id];
+    if (!row) continue;
+    let on = 0;
+    for (let i = 0; i < nSec(); i++) if ((row[i] || 0) > 0) on++;
+    spend(id + ' (' + (spec.effect || 'stream') + ')', on, on * 3, 5);
+  }
   // the cues
   let cue = 0, cueColour = 0;
   for (const c of plan.cues || []) {

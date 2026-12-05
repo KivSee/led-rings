@@ -97,10 +97,16 @@ Three things to know before trusting a number:
   (`../WIPE-PROPOSAL.md`, a single `snake_brightness`). The rest are counted as
   one snake each, the cheapest honest guess, so the real number can only be
   higher.
-- **The three streams emit nothing.** `kick`, `perc` and `hats`, the layers the
-  drums drive, have no recipe here at all.
+- **A stream is a pulse train, not a hit list.** `kick`, `perc` and `hats` flare
+  on every onset of their channel - 1156, 2160 and 1169 of them across the song,
+  which as one effect each would be 4,485 against a limit of 1000. Each becomes
+  one effect per section instead, repeating at the real onset rate counted from
+  the analysis cache. The density and the character are right; the pulses come
+  out evenly spaced where the drummer was not.
 - **A row's level is read as on or off**, not as the 0-100 it is, and the debut
-  duck and the mute/solo switches are not applied.
+  duck and the mute/solo switches are not applied. The three streams are the one
+  exception: a stream's whole contribution is a single amount, so its level
+  scales it.
 - **Saturation is not carried**, only hue. Every layer keeps the bed's.
 - **A halo's colour rides a coarser envelope than its brightness** - a quarter
   of the control points. The envelope is the most expensive thing a halo buys,
@@ -109,7 +115,7 @@ Three things to know before trusting a number:
   Where a coarse envelope is wrong it tints bed pixels just outside the band,
   and those are dim, so the error lands where there is little light to show it.
 
-Last run, Lalitha: **804 effects, depth 9, 3287 function nodes.** It fits.
+Last run, Lalitha: **818 effects, depth 9, 3325 function nodes.** It fits.
 
 ## One check it does not pass
 
