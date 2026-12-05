@@ -10,6 +10,22 @@ const SPLIT = path.join(HERE, '..') + '/';                   // the tool
 const REPO  = [path.join(HERE, '..', '..'), path.join(HERE, '..', '..', '..', 'led-rings')]
   .find(p => fs.existsSync(path.join(p, 'presets'))) + '/';
 const SONG  = process.argv[2] || 'Lalitha';
+/* Where each d1 ring sits in the picture, so a gesture that crosses the
+   installation can reach them one at a time instead of all at once.
+
+   Normalised over the PIXELS, which is what overCanvas in the tool does - not
+   over the ring centres, which is a tighter box and a different scale. RR is
+   how far a ring reaches from its centre, 0.099 of the picture: a ring is
+   touched by a shape its centre sits outside of, and measuring centres alone
+   lost the stamp entirely. */
+import { RING_CENTER, PIXEL_POS } from '../www/ring/render.js';
+const RX=[], RY=[], RR=[];
+{ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const q of PIXEL_POS){ x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y); }
+  const nx=v=>(v-x0)/(x1-x0), ny=v=>(v-y0)/(y1-y0);
+  for(let r=1;r<=12;r++){ RX[r]=nx(RING_CENTER[r].x); RY[r]=ny(RING_CENTER[r].y); RR[r]=0; }
+  for(const q of PIXEL_POS){ const d=Math.hypot(nx(q.x)-RX[q.r],ny(q.y)-RY[q.r]);
+    if(d>RR[q.r]) RR[q.r]=d; } }
 
 const P=JSON.parse(fs.readFileSync(path.join(SPLIT,'projects',SONG+'.json'),'utf8'));
 const plan=P.plan, lv=plan.staging.levels, B=P.boundariesMs, L=P.labels;
@@ -146,13 +162,24 @@ for(const s of plan.sections){
   const shift=s.hueStops?(s.hueStops[0][1]+s.hueStops.at(-1)[1])/2:(s.hue||0);
   bedHue[i]=base==null?null:((base+shift)%1+1)%1;
   /* The bed plays at its section's level, which nothing here used to apply:
-     Start is written at 30 and was going out at 100. Where the section already
-     carries a brightness curve the level folds into it for free; where it does
-     not, it is one more effect. Only the first and last stop of a curve are
-     used, so a section that bends in the middle comes out as the straight line
-     between its ends. */
+     Start is written at 30 and was going out at 100. The level folds into the
+     section's brightness curve where there is one, and needs an effect of its
+     own where there is not.
+
+     Each leg of the curve gets its own effect over its own slice of time. A
+     curve that bends - Mase, M, End - used to come out as the straight line
+     between its ends. Slicing by effect_config is exact and costs one effect
+     per extra stop; summing windows inside a float function would be the other
+     way to do it, and that double-counts at every seam. */
   const secG=((lv['sec:'+i]||[])[i]??100)/100;
-  if(s.brightStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),timed_brightness:{mult_factor_decrease:lin(s.brightStops[0][1]*secG,s.brightStops.at(-1)[1]*secG)}});
+  const stops=s.brightStops;
+  if(stops&&stops.length>1){
+    for(let j=1;j<stops.length;j++){
+      const [u0,v0]=stops[j-1], [u1,v1]=stops[j]; if(u1<=u0) continue;
+      add(RINGS,'section modifiers',{effect_config:cfg('all',a+(b-a)*u0,a+(b-a)*u1),
+        timed_brightness:{mult_factor_decrease:lin(v0*secG,v1*secG)}});
+    }
+  }
   else if(Math.abs(secG-1)>0.01) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),brightness:{mult_factor:K(secG)}});
   /* and it steps back while a debutant has the floor. That is a ramp over three
      16 s loops, so unlike every other piece of staging it needs an effect of
@@ -238,6 +265,7 @@ for(const [id,spec] of Object.entries(plan.elements)){
    scaling it costs nothing. */
 const CANVAS_LO = 0.672, CANVAS_HI = 0.985;   // where the small rings sit on the arch
 const toRad = c => Math.min(1, Math.max(0, (c - CANVAS_LO) / (CANVAS_HI - CANVAS_LO)));
+const RAD_MEAN = (CANVAS_LO + CANVAS_HI) / 2; // what a ring feels on average
 const onsets = {};
 for (const ext of ['.stems.json', '.channels.json']) {
   const f = path.join(SPLIT, 'cache', (P.channelsCache || '') + ext);
@@ -277,21 +305,103 @@ for (const [id, spec] of Object.entries(plan.streams || {})) {
 }
 
 // --- cues -------------------------------------------------------------------
+/* Every gesture gets the shape it actually has. They used to share one
+   brightening snake, which for the two that dim was the opposite of the truth -
+   and those two are 43 of Lalitha's 73 cues.
+
+   Three of them cross the picture, so the ring they reach first is not the ring
+   they reach last. Those are written per ring with the window shifted to when
+   the front arrives, which costs nothing: the same effect, timed differently on
+   each thing. */
+const addPer=(tag,fn)=>{ let any=false;
+  for(const r of RINGS){ const e=fn(r); if(e){ seq[r].push(e); any=true; } }
+  if(any) tally[tag]=(tally[tag]||0)+1; };
+// a window as a fraction of the cue, clipped to it
+const slice=(a,dur,u0,u1)=>[a+Math.max(0,Math.min(1,u0))*dur, a+Math.max(0,Math.min(1,u1))*dur];
+
 for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue;
   // a cue is staged under its label, and may refuse the duck - a one-shot that
   // opens a section is not background
   const cg=gainAt('poi:'+String(c.label||c.kind||''),ci,c.ms,c.noDuck); if(cg<=0) continue;
-  const a=c.ms,b=c.ms+(c.durMs??700);
-  if(c.effect==='rain'){
-    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55)*cg)}});
-    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K((c.amount??0.9)*cg)}});
-  } else { const ec=cfg(c.effect==='cross'?'updown':'all',a,b);
-    add(RINGS,'cues',{effect_config:ec,
-      snake_brightness:{head:lin(0,1),tail_length:K(0.3),cyclic:false,mult_factor_increase:K((c.amount??0.6)*cg)}});
-    // a cue's hueShift is already an offset; a cue's hue is a colour to reach
-    const o=c.hueShift!=null?c.hueShift:(c.hue!=null?toHue(c.hue,ci):null);
-    if(!colourless(o)) add(RINGS,'cue hue',{effect_config:ec,
-      snake_hue:{head:lin(0,1),tail_length:K(0.3),cyclic:false,offset_factor:K(o)}});}
+  const dur=c.durMs??700, a=c.ms, b=a+dur, k=c.effect;
+  const amt=(c.amount??1)*cg;
+  // a rise and fall across the window, which is what every one-shot lift does
+  const flare=m=>({sin:{min:0,max:m,phase:-0.25,repeats:1}});
+
+  if(k==='reset'||k==='breathe'){
+    /* The picture is drawn in towards the middle and comes back:
+       val *= 1 - pull*e*rad, deepest at the hit and deepest at the outside.
+       The radial part is dropped - carrying it would need a second effect on
+       each of 42 - so it dims by what the middle of a ring feels. */
+    const pull=(c.pull??0.55)*cg*RAD_MEAN;
+    add(RINGS,'cue reset',{effect_config:cfg('all',a,b),
+      timed_brightness:{mult_factor_decrease:lin(1-pull,1)}});
+    continue; }
+
+  if(k==='dip'){
+    add(RINGS,'cue dip',{effect_config:cfg('all',a,b),
+      timed_brightness:{mult_factor_decrease:lin(1-0.5*cg,1)}});
+    continue; }
+
+  if(k==='rain'){        // a sheet down the picture: it washes, then it lights
+    add(RINGS,'cue rain',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55)*cg)}});
+    add(RINGS,'cue rain',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K((c.amount??0.9)*cg)}});
+    continue; }
+
+  if(k==='cross'){       // one warm wave over the picture; dir -1 sends it back
+    const band=c.band??0.3, dir=c.dir??1, half=band/(1+band);
+    addPer('cue cross', r=>{
+      const x=dir>0?RX[r]:1-RX[r], at=(x+band)/(1+band);
+      const [s0,s1]=slice(a,dur,at-half,at+half); if(s1<=s0) return null;
+      return {effect_config:cfg('all',s0,s1),timed_brightness:{mult_factor_increase:flare(amt)}}; });
+    // its hueShift is already an offset, so it needs no bed to measure against
+    if(!colourless(c.hueShift)) add(RINGS,'cue cross hue',{effect_config:cfg('all',a,b),
+      timed_hue:{offset_factor:flare(c.hueShift)}});
+    continue; }
+
+  if(k==='streak'){      // a single line straight across and gone
+    const ang=(c.angle??0.15)*6.283185, w=c.width??0.06;
+    const nx=Math.cos(ang), ny=Math.sin(ang);
+    addPer('cue streak', r=>{
+      const proj=(RX[r]-0.5)*nx+(RY[r]-0.5)*ny;
+      const [s0,s1]=slice(a,dur,(proj+0.5-w+0.2)/1.4,(proj+0.5+w+0.2)/1.4);
+      if(s1<=s0) return null;
+      return {effect_config:cfg('all',s0,s1),timed_brightness:{mult_factor_increase:flare(amt)}}; });
+    const o=c.hue!=null?toHue(c.hue,ci):null;
+    if(!colourless(o)) add(RINGS,'cue streak hue',{effect_config:cfg('all',a,b),
+      timed_hue:{offset_factor:flare(o)}});
+    continue; }
+
+  if(k==='top'){         // only the upper part of the picture lifts
+    addPer('cue top', r=>{
+      const hi=Math.max(0,RY[r]-RR[r]); if(hi>=0.45) return null;
+      // the middle of whatever of this ring lies in the zone
+      const mid=(hi+Math.min(0.45,RY[r]+RR[r]))/2;
+      return {effect_config:cfg('all',a,b),
+        timed_brightness:{mult_factor_increase:lin(amt*(1-mid/0.45),0)}}; });
+    continue; }
+
+  if(k==='stamp'){       // two discs, one each side of the picture
+    const o=c.hue!=null?toHue(c.hue,ci):null;
+    const inStamp=r=>Math.min(Math.hypot(RX[r]-0.18,RY[r]-0.5),
+                              Math.hypot(RX[r]-0.82,RY[r]-0.5)) - RR[r] < 0.2;
+    addPer('cue stamp', r=>inStamp(r)
+      ? {effect_config:cfg('all',a,b),timed_brightness:{mult_factor_increase:lin(amt,0)}} : null);
+    if(!colourless(o)) addPer('cue stamp hue', r=>inStamp(r)
+      ? {effect_config:cfg('all',a,b),timed_hue:{offset_factor:K(o)}} : null);
+    continue; }
+
+  if(k==='shiver'){      // points flickering anywhere, which is the rand segment
+    add(RINGS,'cue shiver',{effect_config:cfg('rand',a,b,{repeat_num:8,repeat_start:0,repeat_end:1}),
+      snake_brightness:{head:lin(0,1),tail_length:K(0.1),cyclic:false,mult_factor_increase:K(amt*0.8)}});
+    continue; }
+
+  // anything with no recipe yet: one lift over the whole picture
+  add(RINGS,'cue (generic)',{effect_config:cfg('all',a,b),
+    timed_brightness:{mult_factor_increase:lin(amt,0)}});
+  const o=c.hueShift!=null?c.hueShift:(c.hue!=null?toHue(c.hue,ci):null);
+  if(!colourless(o)) add(RINGS,'cue hue',{effect_config:cfg('all',a,b),
+    timed_hue:{offset_factor:K(o)}});
 }
 /* The shape a send actually takes: one key per thing at the top level, each
    {duration_ms, num_repeats, effects}. That is how all eleven files in

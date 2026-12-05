@@ -1485,9 +1485,11 @@ async function ringBudget() {
       ? ((cc[0].const_color.color.hue + shift) % 1 + 1) % 1 : null;
     spend('bed ' + (P.labels[s.i] ?? s.i), n, n * 2, 4);
     let mods = 0;
-    if (s.brightStops) mods++;
-    // a section's own level folds into its brightness curve for free, but needs
-    // an effect of its own where there is no curve to fold into
+    // one effect per leg of the brightness curve, so a curve that bends costs
+    // more than one
+    if (s.brightStops && s.brightStops.length > 1) mods += s.brightStops.length - 1;
+    // a section's own level folds into those legs for free, but needs an effect
+    // of its own where there is no curve to fold into
     else if (Math.abs(((lv['sec:' + s.i] || [])[s.i] ?? 100) / 100 - 1) > 0.01) mods++;
     if (s.hue !== undefined || s.hueStops) mods++;
     if (s.sat !== undefined && s.sat !== 1) mods++;

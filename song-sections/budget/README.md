@@ -79,17 +79,24 @@ the **counts, the depth and the node totals are real**. It does not claim each
 effect looks like the browser layer it stands for - in particular it carries
 each layer's hue but not its saturation.
 
-Three things to know before trusting a number:
+Some things to know before trusting a number:
 
 - **A halo is one band, not a burst per note.** Its radius glides with the
   melody-to-bass interval, so it costs one effect and a control point per
   change. Written as a 160 s journey it breaks the node budget; written as one
   16 s loop the controller repeats, it fits. The journey really is periodic —
   one loop apart it differs by 0.043 on a journey that spans 0.940.
-- **The cues other than the wipe have no recipe yet.** Only the wipe has one
-  (`../WIPE-PROPOSAL.md`, a single `snake_brightness`). The rest are counted as
-  one snake each, the cheapest honest guess, so the real number can only be
-  higher.
+- **Every cue has its own shape now**, but two are coarse. `reset`, which is 42
+  of Lalitha's 73, draws the picture in towards the middle and comes back; it
+  dims deeper the further out a pixel sits, and that radial part is dropped - it
+  dims by what the middle of a ring feels. `shiver` is a scatter over the `rand`
+  segment rather than a new scatter per frame.
+- **The cues that cross the picture are written per ring.** `cross`, `streak`,
+  `top` and `stamp` reach the rings at different moments, or not at all, so each
+  ring gets the window when the front is actually on it. `top` and `stamp` ask
+  whether a ring *reaches* into the shape, not whether its centre is in it - a
+  ring is 0.099 of the picture wide, and testing centres alone lost the stamp
+  completely.
 - **A stream is a pulse train, not a hit list.** `kick`, `perc` and `hats` flare
   on every onset of their channel - 1156, 2160 and 1169 of them across the song,
   which as one effect each would be 4,485 against a limit of 1000. Each becomes
@@ -103,21 +110,18 @@ Three things to know before trusting a number:
   section, so it reads the middle of that section and holds it - a layer that
   the staging moves within a section comes out level. Mute and solo are not
   carried, and should not be: they are listening aids, not decisions.
-- **Only the ends of a brightness curve are used.** `brightStops` with a bend in
-  the middle - Mase, M, End - comes out as the straight line between its first
-  and last stop.
 - **Saturation is not carried**, only hue. Every layer keeps the bed's.
 - **A halo's journey is a sweep count, not a path.** Its head is one `repeat`
   of a 0-to-1 ramp, sweeping the radius as many times as the melody-to-bass
   interval changes class in a loop. How busy the journey is survives; where the
   radius goes at a given moment does not.
 
-Last run, Lalitha: **825 effects, function depth 2, 2206 function nodes,
+Last run, Lalitha: **829 effects, function depth 2, 2028 function nodes,
 nesting 6.** Every check passes, `children.ts`'s included.
 
 ## What is tight now
 
-Not the nodes - the **effects**, at 818 of 1000. The node total used to be the
+Not the nodes - the **effects**, at 829 of 1000. The node total used to be the
 binding number because a halo's head was built as a balanced `comb2` tree of
 `fixed_window`s, 104 function nodes at 35 sweeps and nested 16 deep. Every one
 of those windows held the same `linear(0,1)`, which makes the sum a sawtooth
