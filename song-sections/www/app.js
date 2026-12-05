@@ -1485,16 +1485,35 @@ async function ringBudget() {
     const one = cc.length === 1 && !es.some(e => e.rainbow);
     bedHue[s.i] = one ? ((cc[0].const_color.color.hue + shift) % 1 + 1) % 1 : null;
     bedSat[s.i] = one ? cc[0].const_color.color.sat * (s.sat ?? 1) : null;
-    spend('bed ' + (P.labels[s.i] ?? s.i), n, n * 2, 4);
+    /* A preset loops on its own duration, and an effect whose repeat_num is
+       fractional needs one effect per loop so the tool's restart is kept - as
+       does every effect in a section whose speed walks. The converter in
+       budget/ decides it the same way; see the bed there. */
+    const dur = pre ? (Math.max(0, ...Object.values(pre).map(r => (r && r.duration_ms) || 0)) || 30000) : 30000;
+    const rate = (P.estimatedBpm || 120) / 120 *
+      (s.speedStops ? (s.speedStops[0][1] + s.speedStops.at(-1)[1]) / 2 : (s.speed ?? 1));
+    const loops = Math.max(1, (bounds[s.i + 1] - bounds[s.i]) * 1000 * rate / dur);
+    let bed = 0;
+    for (const e of es) {
+      const k = e.effect_config?.repeat_num ?? 0;
+      const whole = k <= 0 || Math.abs(k - Math.round(k)) < 1e-9;
+      bed += ((whole && !s.speedStops) || loops <= 1) ? 1 : Math.ceil(loops);
+    }
+    spend('bed ' + (P.labels[s.i] ?? s.i), bed, bed * 2, 4);
     let mods = 0;
-    // one effect per leg of the brightness curve, so a curve that bends costs
-    // more than one
-    if (s.brightStops && s.brightStops.length > 1) mods += s.brightStops.length - 1;
-    // a section's own level folds into those legs for free, but needs an effect
-    // of its own where there is no curve to fold into
-    else if (Math.abs(((lv['sec:' + s.i] || [])[s.i] ?? 100) / 100 - 1) > 0.01) mods++;
-    if (s.hue !== undefined || s.hueStops) mods++;
-    if (s.sat !== undefined && s.sat !== 1) mods++;
+    const steps = s.stepSec
+      ? Math.max(1, Math.round((bounds[s.i + 1] - bounds[s.i]) / s.stepSec)) : 0;
+    const walks = ch => ch === 'bright'
+        ? (s.brightStops ? s.brightStops.length - 1 : 1)
+        : ch === 'hue' ? (s.hueStops ? s.hueStops.length - 1 : 1)
+        : (s.satStops ? s.satStops.length - 1 : 1);
+    // stepped: a value per step on each channel that moves. smooth: one per leg.
+    const lvl = ((lv['sec:' + s.i] || [])[s.i] ?? 100) / 100;
+    const movesB = s.brightStops || Math.abs((s.bright ?? 1) * lvl - 1) > 0.005;
+    const movesH = s.hueStops || Math.abs(s.hue ?? 0) > 0.005;
+    const movesS = s.satStops || Math.abs((s.sat ?? 1) - 1) > 0.005;
+    if (steps > 0) mods += steps * ((movesB ? 1 : 0) + (movesH ? 1 : 0) + (movesS ? 1 : 0));
+    else mods += (movesB ? walks('bright') : 0) + (movesH ? walks('hue') : 0) + (movesS ? walks('sat') : 0);
     // and the step back it takes while a debutant has the floor is a ramp, so
     // it cannot ride on a constant like the rest of the staging does
     const st = plan.staging || {};
