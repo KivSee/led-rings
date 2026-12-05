@@ -109,5 +109,12 @@ controllers' room the production uses. Green under 80%, amber over, red past the
 limit. It updates as you edit. If it turns red the song will be refused on the
 way to the rings, not quietly truncated.
 
+**Balance against RINGS, not BRIGHT.** The button at the far right of the
+toolbar decides whether the preview squares brightness the way the LEDs do. On
+**RINGS** a bed at 30% shows near 9% and a layer at 85% shows 72%, so the gap
+between a bed and the layers over it opens much wider than it looks on
+**BRIGHT**. Balance on RINGS, or a mix that reads well here comes out as bright
+layers over a bed that has gone black.
+
 **Save.** Nothing is written until you do; `unsaved changes` in the header is
 your reminder.

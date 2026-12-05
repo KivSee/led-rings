@@ -1,5 +1,5 @@
 // Section Splitter — song sectioning / POI / channel analysis front-end.
-import { loadSegments, renderRing, presetDuration, newLeds, hsvRgb, PIXEL_POS, segRelPos } from './ring/render.js';
+import { loadSegments, renderRing, presetDuration, newLeds, hsvRgb, PIXEL_POS, segRelPos, setLedCurve } from './ring/render.js';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = t => {
@@ -2227,6 +2227,24 @@ for (const id of ['view', 'channels']) {
   }, { passive: false });
 }
 $('modeBtn').onclick = () => setEditing(!editing);
+
+/* Whether the preview draws the LEDs' own brightness curve or the renderer's
+   linear val. It is a way of looking, never a change to the song, so it is
+   remembered per browser and touches nothing that gets saved. The tick loop
+   redraws every frame, so flipping it shows at once - which makes the button
+   its own before and after. */
+const CURVEKEY = 'splitter:ledCurve';
+let ledCurve = localStorage.getItem(CURVEKEY) !== '0';
+function setCurve(on) {
+  ledCurve = !!on;
+  localStorage.setItem(CURVEKEY, ledCurve ? '1' : '0');
+  setLedCurve(ledCurve);
+  const b = $('curveBtn');
+  b.textContent = ledCurve ? 'RINGS' : 'BRIGHT';
+  b.className = ledCurve ? 'rings' : 'bright';
+}
+$('curveBtn').onclick = () => setCurve(!ledCurve);
+setCurve(ledCurve);
 
 // ---------------------------------------------------------------- controls
 $('play').onclick = () => { stopAt = null; transport.toggle(); };

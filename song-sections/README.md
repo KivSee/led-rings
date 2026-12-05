@@ -71,6 +71,13 @@ the grid that says how loud each of them is in each section.
 **`rings NN%`** next to the mode button is how much of the controllers' room the
 production uses. Green under 80%, amber over, red past the limit.
 
+**RINGS / BRIGHT**, at the far right, is how the preview answers brightness.
+**RINGS** squares it, the way the LEDs do: a bed at 30% comes out near 9%, while
+a layer at 85% only falls to 72%, so dim beds lose far more than the layers over
+them. **BRIGHT** passes it straight through, as this renderer and led-rings' own
+UI draw it. It is only a way of looking - the song is identical either way - but
+RINGS is the honest one to balance a song against.
+
 ## Two things that are easy to get wrong
 
 **Saturation is not linear.** The renderer applies `sat⁴`, so a preset written

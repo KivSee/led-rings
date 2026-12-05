@@ -295,6 +295,10 @@ table.stage tr.hdr td.rh{display:flex}
 #modeBtn{font-weight:600;letter-spacing:.3px;min-width:104px}
 #modeBtn.edit{background:#d6a528;border-color:#d6a528;color:#1b2029}
 #modeBtn.play{background:#2f6f4f;border-color:#2f6f4f;color:#fff}
+/* how the preview answers brightness: the rings' curve, or straight through */
+#curveBtn{font-weight:600;letter-spacing:.3px;min-width:68px}
+#curveBtn.rings{background:#3b4a6b;border-color:#3b4a6b;color:#fff}
+#curveBtn.bright{background:transparent;border-color:var(--line);color:var(--muted)}
 /* the same pair, carried by a row in any of the channel tabs */
 td.ix .ms{display:inline-flex;gap:2px;margin-inline-start:6px;vertical-align:1px}
 td.ix .mb,td.ix .sb{width:16px;height:16px;padding:0;line-height:1;box-shadow:none;

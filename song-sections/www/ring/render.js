@@ -182,9 +182,37 @@ export function presetDuration(preset) {
 }
 export const newLeds = () => Array.from({ length: PIXELS_PER_RING }, () => ({ hue: 0, sat: 0, val: 0 }));
 
+/* How bright a pixel actually comes out of the rings.
+
+   The renderer above is a faithful port and keeps val linear - which is what
+   led-rings' own UI does too, in the player, both galleries and the Song Sync
+   page. None of them model the LEDs' response.
+
+   Amir's account of the firmware is that the rings light an LED at val^2,
+   scaled by the rig's global_brightness (DEFAULT_BRIGHTNESS = 0.2 in
+   led-rings/src/mqtt-brightness.ts, which this repo does confirm). The global
+   is a flat scale applied after the square, so it sets how dark the whole wall
+   is and changes nothing about the balance between layers. The square is what
+   changes the balance: it compresses a bed at 0.30 to 0.09 while a figure at
+   0.85 only falls to 0.72, so a dim bed loses far more than a bright layer
+   over it. Only the square is modelled here. Folding in the 0.2 as well would
+   be truer to one evening's rig setting and would leave a black screen to
+   direct against.
+
+   This is his account, not something this repo can check - led-rings carries no
+   renderer C++ - and their own UI disagrees with it by omission. That is why it
+   is a switch and not a silent correction: RINGS draws the LEDs' curve, BRIGHT
+   draws the port's own linear val. The switch cannot change a production, only
+   how it is looked at. */
+export const LED_VAL_GAMMA = 2;
+let ledCurve = true;
+export const setLedCurve = on => { ledCurve = !!on; };
+
 /** Seen saturation is sat^4 on the LEDs, like the Song Sync page. */
 export function hsvRgb({ hue, sat, val }) {
-  const s = Math.pow(Math.min(1, Math.max(0, sat)), 4), v = Math.min(1, Math.max(0, val));
+  const s = Math.pow(Math.min(1, Math.max(0, sat)), 4);
+  const v0 = Math.min(1, Math.max(0, val));
+  const v = ledCurve ? Math.pow(v0, LED_VAL_GAMMA) : v0;
   const h = (((hue % 1) + 1) % 1) * 6, i = Math.floor(h), f = h - i;
   const p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
   const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6];
