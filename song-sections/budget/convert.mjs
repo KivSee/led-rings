@@ -25,11 +25,15 @@ const want = part => !ONLY || ONLY.split(',').includes(part);
    lost the stamp entirely. */
 import { RING_CENTER, PIXEL_POS, presetDuration } from '../www/ring/render.js';
 import { radiusSampler, fitHarmonics } from './halofit.mjs';
-const RX=[], RY=[], RR=[];
+const RX=[], RY=[], RR=[], RANG=[];
 { let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const q of PIXEL_POS){ x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y); }
   const nx=v=>(v-x0)/(x1-x0), ny=v=>(v-y0)/(y1-y0);
   for(let r=1;r<=12;r++){ RX[r]=nx(RING_CENTER[r].x); RY[r]=ny(RING_CENTER[r].y); RR[r]=0; }
+  // where each ring sits round the circle, measured the way the tool measures
+  // c.ang: zero at the top, increasing clockwise
+  for(let r=1;r<=12;r++){ const dx=RX[r]-0.5, dy=RY[r]-0.5;
+    RANG[r]=((Math.atan2(dx,-dy)/(2*Math.PI))+1)%1; }
   for(const q of PIXEL_POS){ const d=Math.hypot(nx(q.x)-RX[q.r],ny(q.y)-RY[q.r]);
     if(d>RR[q.r]) RR[q.r]=d; } }
 
@@ -452,6 +456,50 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
       const sv=toSat(spec.sat,i);
       if(!flatSat(sv)) add(who,`${id} sat`,{effect_config:cfg('rad',t0,t1),
         snake_saturation:{head:lin(headAt(a0),headAt(1)),tail_length:K(band),cyclic:false,mult_factor_decrease:K(sv)}});
+      continue; }
+
+    if(spec.effect==='spoke'){
+      /* A tick walking round the installation: hit number i lights the wedge at
+         angle i/12, and a wedge of 0.045 is wider than one ring's own angular
+         width, so in practice it lights the ring nearest that angle. It was
+         going to RINGS[walk % 12] instead - the right walk, started at an
+         arbitrary ring, so every tick landed on the wrong one. It also ran for
+         a flat 400 ms where the tool gives it `fall`, 190. */
+      const step=spec.step??1/12, fall=(spec.fall??0.19)*1000;
+      const ang=((walk++)*step)%1;
+      let pick=1, bestD=9;
+      for(let r=1;r<=12;r++){ let d=Math.abs(RANG[r]-ang); if(d>0.5) d=1-d;
+        if(d<bestD){ bestD=d; pick=r; } }
+      const ec3=cfg('all',ms,ms+fall);
+      const amt=(spec.amount??0.85)*g;
+      add([pick],`${id} (spoke)`,{effect_config:ec3,
+        timed_brightness:{mult_factor_increase:lin(amt,0)}});
+      const o3=own==null?null:toHue(own,i);
+      if(!colourless(o3)) add([pick],`${id} hue`,{effect_config:ec3,
+        timed_hue:{offset_factor:lin(o3,0)}});
+      continue; }
+
+    if(spec.effect==='quarter'){
+      /* A quarter run is a tap: a wedge standing still at one place on the
+         `centric` segment, letting go over `fall`. Its place is k/n - which
+         step of the run this hit is - and that is what hits[i][1] and [2] hold.
+         It was a snake sweeping `arc`: wrong segment, wrong motion, and 400 ms
+         where the tool gives it 500. */
+      const fall=(spec.fall??0.5)*1000, wedge=spec.wedge??0.1;
+      const k2=e[1]??0, n2=Math.max(1,e[2]??4);
+      const at=((k2/n2)%1+1)%1;
+      const ec3=cfg('centric',ms,ms+fall);
+      const head=K(Math.min(1,at+wedge)), band=K(Math.min(1,2*wedge));
+      const amt=(spec.amount??0.5)*g;
+      add(who,`${id} (quarter)`,{effect_config:ec3,
+        snake_brightness:{head,tail_length:band,cyclic:false,mult_factor_increase:lin(amt,0)}});
+      const o3=own==null?null:toHue(own,i);
+      if(!colourless(o3)) add(who,`${id} hue`,{effect_config:ec3,
+        snake_hue:{head,tail_length:band,cyclic:false,offset_factor:K(o3)}});
+      /* No saturation for a quarter run. fill4 is written at 0.60 against a bed
+         at 1.0 and would be worth carrying, but it is 32 more effects and the
+         heaviest ring is at the ceiling: with it, 1002 of 1000. The same trade
+         as the halo, and the first thing to buy back if room appears. */
       continue; }
 
     if(spec.effect==='pipering'){

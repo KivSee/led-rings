@@ -6,7 +6,11 @@
    the edge for a frame. Sines have no seams, and the radius is slow - glide
    0.6 to 2 s, hold 1.6 - so a few harmonics may be enough. This measures it. */
 import fs from 'fs';
-const P = JSON.parse(fs.readFileSync('../projects/Lalitha.json','utf8'));
+import path from 'path';
+import { fileURLToPath } from 'url';
+// resolve against this file, not the shell's cwd: it is imported from elsewhere
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const P = JSON.parse(fs.readFileSync(path.join(HERE,'..','projects','Lalitha.json'),'utf8'));
 const T=[0.00,1.00,0.72,0.56,0.48,0.40,0.88,0.33,0.62,0.52,0.76,0.94];
 
 export function radiusSampler(spec){
