@@ -1446,45 +1446,6 @@ function debutAt(key, i) {
    snake, which is the cheapest honest guess, so the real number can only be
    higher. Treat it as a floor, not a promise. */
 const RING_LIMITS = { effects: 1000, nodes: 3500, depth: 20 };
-const LOOP_MS = 16000;
-
-/** How many control points one halo's journey needs in a section: the radius
-    only moves when the melody-to-bass interval changes class, and the journey
-    repeats on the song's loop, so one loop is all that must be spelled out. */
-function haloPoints(spec, aMs, bMs) {
-  const notes = spec.notes || [], bass = spec.bass || [];
-  if (!notes.length || !bass.length) return 2;
-  const pLo = spec.pitchLo ?? 52, pHi = spec.pitchHi ?? 78.2;
-  let bi = 0, prev = null, changes = 0;
-  for (const n of notes) {
-    const ms = n[0];
-    if (ms < aMs) continue;
-    if (ms >= bMs) break;
-    const t = ms / 1000;
-    while (bi < bass.length && bass[bi][1] / 1000 < t) bi++;
-    const sg = bass[bi];
-    if (!sg || sg[0] / 1000 > t) continue;      // the bass is not sounding here
-    let iv = Math.round((pLo + n[1] * (pHi - pLo)) - sg[2]) % 12;
-    if (iv < 0) iv += 12;
-    const v = HALO_TENSION[iv];
-    if (prev === null || Math.abs(v - prev) > 0.02) changes++;
-    prev = v;
-  }
-  const loops = Math.max(1, Math.round((bMs - aMs) / LOOP_MS));
-  /* The radius does not jump between classes, it glides: every change is a ramp,
-     needing a point to leave the old value and one to arrive at the new.
-     Even then this count is low. It looks only at note onsets, while the real
-     journey is smoothed over glideSec and holdSec and changes between notes
-     too. Measured against the faithful 20 Hz count over Lalitha's nine halos
-     (`node budget/halopts.mjs`) this comes out low by 1.20x to 2.52x, averaging
-     1.8x, and the halos are the most expensive thing on a ring - so the badge
-     carries that 1.8x rather than a number it cannot stand behind. Over the
-     whole song that lands about 4% above the faithful total, which is the
-     direction a budget warning should err in. */
-  return Math.max(2, Math.round(1.8 * (2 * Math.round(changes / loops) + 1)));
-}
-// a journey of `pts` points is a balanced comb2 tree over fixed_windows
-const envNodes = pts => 3 * pts - 1;
 /* Every hue effect the controllers have is an offset, so a layer's colour costs
    nothing when it already matches the bed under it, and one more effect when it
    does not. The converter in budget/ decides this the same way, and the meter
@@ -1493,7 +1454,6 @@ const shortWay = d => ((d % 1) + 1.5) % 1 - 0.5;
 const colourless = o => o == null || Math.abs(o) < 0.02;
 const ownHue = spec => spec.hue ?? ((spec.hueLow != null && spec.hueHigh != null)
   ? (spec.hueLow + spec.hueHigh) / 2 : null);
-const envDepth = pts => Math.ceil(Math.log2(Math.max(2, pts))) + 3;
 
 /** What one ring would carry, and which rows it is spent on. */
 async function ringBudget() {
@@ -1543,13 +1503,12 @@ async function ringBudget() {
     if (spec.effect === 'halo') {
       for (let i = 0; i < nSec(); i++) {
         if ((row[i] || 0) <= 0) continue;
-        const pts = haloPoints(spec, bounds[i] * 1000, bounds[i + 1] * 1000);
-        spend(`${id} · ${P.labels[i] ?? i}`, 1, envNodes(pts) + 2, envDepth(pts));
-        // the colour rides the same journey on a quarter of the control points
-        if (tints(spec.hue, i)) {
-          const hp = Math.max(2, Math.round(pts / 4));
-          spend(`${id} · ${P.labels[i] ?? i} colour`, 1, envNodes(hp) + 2, envDepth(hp));
-        }
+        // The head is one `repeat` however many times it sweeps, so a halo
+        // costs the same whether its journey is busy or still. It used to be a
+        // comb2 tree whose size grew with the sweep count, which is why this
+        // once needed an estimate of that count at all.
+        spend(`${id} · ${P.labels[i] ?? i}`, 1, 4, 4);
+        if (tints(spec.hue, i)) spend(`${id} · ${P.labels[i] ?? i} colour`, 1, 4, 4);
       }
       continue;
     }

@@ -50,18 +50,22 @@ function changes(spec,a,b){
     const v=c?s/c:null; if(v!=null&&prev!=null&&Math.abs(v-prev)>0.02)n++; if(v!=null)prev=v;}
   return n;
 }
-// a position function with `pts` control points: nested fixed_windows
-// A journey with `pts` control points: one fixed_window per point, summed with
-// comb2. A balanced tree keeps the depth at log2(pts) instead of pts - a linear
-// chain would blow MAX depth long before it blew the node count.
-const envelope=pts=>{
-  let lvl=[]; for(let i=0;i<Math.max(1,pts);i++)
-    lvl.push({fixed_window:{start:i/pts,end:(i+1)/pts,cyclic:false,outside_value:0,func:lin(0,1)}});
-  while(lvl.length>1){ const up=[];
-    for(let i=0;i<lvl.length;i+=2) up.push(i+1<lvl.length
-      ? {comb2:{amount1:1,amount2:1,f1:lvl[i],f2:lvl[i+1]}} : lvl[i]);
-    lvl=up; }
-  return lvl[0];};
+/* A halo's head sweeps the radius `pts` times across its window.
+
+   This used to be built as `pts` fixed_windows, each holding the same
+   linear(0,1), summed together with a balanced comb2 tree. That is a sawtooth
+   written the long way round: every window held the identical ramp, so the sum
+   is simply a ramp repeating `pts` times - which is what `repeat` is for. The
+   tree cost 104 function nodes at pts=35 and nested 16 deep; the repeat costs
+   2 and nests 4, and evaluates the same to within 1e-14 everywhere.
+
+   Everywhere but the boundaries, where the tree was also wrong. fixed_window
+   ends with `t > end`, not `t >= end`, so at each interior boundary both the
+   window ending there and the window starting there claimed the point: one
+   returned 1, the other 0, and the sum spiked to 1. Zero-width in continuous
+   time, but a controller samples, and a sample can land on it. The repeat has
+   no boundaries to double-count. (`budget/envtest.mjs` is the comparison.) */
+const envelope=pts=>({repeat:{numberOfTimes:Math.max(1,pts),funcToRepeat:lin(0,1)}});
 
 // --- beds -------------------------------------------------------------------
 for(const s of plan.sections){
@@ -101,18 +105,16 @@ for(const [id,spec] of Object.entries(plan.elements)){
       const hc=cfg('rad',B[i],B[i+1],{repeat_num:loops,repeat_start:0,repeat_end:1});
       add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
         snake_brightness:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_increase:K(spec.amount??0.8)}});
-      /* The colour rides the same journey on a quarter of the control points.
-         The envelope is by far the most expensive thing a halo buys - about 105
-         function nodes against 3 for an ordinary snake - and the hue needs it
-         far less than the brightness does. A halo's hue never changes; the
-         envelope is only there to keep the offset on the band. Where a coarse
-         envelope is wrong, it tints bed pixels just outside the band, and those
-         pixels are dim, so the error lands where there is little light to show
-         it. A hue that never arrives is the whole complaint; a hue a pixel wide
-         of the band is invisible. */
+      /* The colour rides the identical head, so the coloured band and the lit
+         band are the same band. An earlier version gave the hue a quarter of
+         the sweeps to save nodes on the comb2 tree; once that tree turned out
+         to be a sawtooth, a quarter of the sweeps meant the colour crossing the
+         radius at a quarter of the speed, drifting away from the light it was
+         meant to colour. The repeat costs the same at any count, so there is
+         nothing to buy by differing. */
       const o=toHue(spec.hue,i);
       if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
-        snake_hue:{head:envelope(Math.max(2,Math.round(n/4))),tail_length:K(spec.half??0.17),cyclic:false,offset_factor:K(o)}});
+        snake_hue:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,offset_factor:K(o)}});
     } continue; }
   if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
       const bc=cfg('all',B[i],B[i+1],{repeat_num:Math.max(1,Math.round((B[i+1]-B[i])/((spec.barSec||2)*(spec.bars||1)*1000))),repeat_start:0,repeat_end:1});

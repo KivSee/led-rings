@@ -47,13 +47,6 @@ heaviest - a send is refused per thing, so that is the ring that decides.
 shows how many control points a halo's radius journey needs, what simplifying it
 would cost, and whether the journey repeats on the song's 16 s loop.
 
-    node halopts.mjs
-
-compares the tool's cheap halo estimate against the faithful 20 Hz count, per
-halo. The toolbar badge multiplies its own count by the average ratio this
-prints, so that it errs high rather than low; re-run it if either count
-changes.
-
 `compact.ts` and `depth.ts` are his files, copied so these run without
 installing the repo. `compact.ts` is byte-identical apart from a removed
 type-only import; `depth.ts` holds `functionDepth` and `MAX_FUNCTION_DEPTH`
@@ -108,20 +101,25 @@ Three things to know before trusting a number:
   exception: a stream's whole contribution is a single amount, so its level
   scales it.
 - **Saturation is not carried**, only hue. Every layer keeps the bed's.
-- **A halo's colour rides a coarser envelope than its brightness** - a quarter
-  of the control points. The envelope is the most expensive thing a halo buys,
-  about 105 function nodes against 3 for an ordinary snake, and a halo's hue
-  never changes; the envelope is only there to keep the offset on the band.
-  Where a coarse envelope is wrong it tints bed pixels just outside the band,
-  and those are dim, so the error lands where there is little light to show it.
+- **A halo's journey is a sweep count, not a path.** Its head is one `repeat`
+  of a 0-to-1 ramp, sweeping the radius as many times as the melody-to-bass
+  interval changes class in a loop. How busy the journey is survives; where the
+  radius goes at a given moment does not.
 
-Last run, Lalitha: **818 effects, depth 9, 3325 function nodes.** It fits.
+Last run, Lalitha: **818 effects, function depth 2, 2203 function nodes,
+nesting 6.** Every check passes, `children.ts`'s included.
 
-## One check it does not pass
+## What is tight now
 
-`gate.mjs` also prints the JSON nesting depth, and Lalitha sits at 20 against
-the `depth > 10` throw in `children.ts`. This is **not** the hard limit every
-send runs - `checkFunctionDepth` in `sequence.ts` passes at 9 - but a song built
-the way `children.ts` builds one would be refused. It comes from the halo's
-balanced `comb2` tree and predates the colour work: the 509-effect run before it
-reported the same 20. Worth settling with Amir before a real send.
+Not the nodes - the **effects**, at 818 of 1000. The node total used to be the
+binding number because a halo's head was built as a balanced `comb2` tree of
+`fixed_window`s, 104 function nodes at 35 sweeps and nested 16 deep. Every one
+of those windows held the same `linear(0,1)`, which makes the sum a sawtooth
+written the long way round, and a sawtooth is what `repeat` is: 2 nodes, nested
+4, equal to within 1e-14. It also removed a real defect - `fixed_window` tests
+`t > end`, so at every interior boundary two windows both claimed the point and
+the sum spiked to 1.
+
+That freed about 1,100 nodes and dropped function depth from 9 to 2. Whatever
+is added next will run out of effects long before it runs out of room inside
+them.
