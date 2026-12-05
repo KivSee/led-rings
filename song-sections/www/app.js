@@ -2405,6 +2405,18 @@ let previewOn = false, presetList = [], presetCache = new Map(), segmentsReady =
 const RING_IDS = Array.from({ length: 12 }, (_, i) => `ring${i + 1}`);
 let ringLeds = null, ringPix = null;
 
+/* A way to read what the preview actually computed, for budget/compare.mjs.
+
+   The only other way in is the canvas, and the canvas cannot answer this: each
+   LED is drawn as a disc wider than the gap to its neighbour, so sampling a
+   pixel at an LED's centre reads the discs around it too, and every count taken
+   that way comes out high. Comparing the rings against this preview by scraping
+   it was measuring the drawing, not the picture.
+
+   It reads nothing and changes nothing; it hands back the same array the frame
+   was drawn from. */
+window.__ringLeds = () => ringLeds;
+
 async function ensureRings() {
   if (!segmentsReady) segmentsReady = loadSegments().then(() => {
     ringLeds = RING_IDS.map(() => newLeds());

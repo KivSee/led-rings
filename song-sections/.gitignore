@@ -19,3 +19,6 @@ __pycache__/
 # what budget/convert.mjs writes
 budget/*.sequence.json
 budget/tally.json
+
+# the sequence copied in for an in-page comparison
+www/_cmp.json

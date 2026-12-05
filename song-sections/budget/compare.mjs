@@ -1,23 +1,34 @@
 /* Does the sequence look like the tool?
 
    preview.mjs answers "is this a light show or is it noise". This answers the
-   only question that matters after that: is it THIS light show. It samples the
-   same LEDs the tool draws and compares, moment by moment.
+   only question that matters after that: is it THIS light show.
 
-   The tool's half is read out of the browser, because the layer code lives in
-   app.js and only runs there. With the tool open at localhost:4411, the song
-   loaded and Preview on, run this in the console and save what it prints:
+   Do NOT read the tool's picture off its canvas. It draws each LED as a disc
+   wider than the gap to its neighbour, so sampling a pixel at an LED's centre
+   reads the discs around it, and every count taken that way comes out high.
+   Measuring that way made the bed look wrong where it was right, and right
+   where it was wrong.
 
-     const { PIXEL_POS } = await import('/ring/render.js');
-     // seek to each second you want, then for each one:
-     //   sample the canvas at W/2*(1+0.96*q.x), W/2*(1+0.96*q.y) for every q
-     //   bin the hues into 12, weighted by max(R,G,B); count lit as max > 0.02
-     // -> [{ want, at, lit, meanV, hue: [12 numbers] }, ...]
+   app.js hands back the array the frame was drawn from instead:
 
-   Then:  node compare.mjs tool.json
+     window.__ringLeds()   -> 12 rings of 144 {hue, sat, val}
 
-   As of this writing it agrees at 0 of 8 moments. That is the honest state of
-   it, and it is why nobody should be asked to put this on a wall yet. */
+   The whole comparison is easiest done in the page, where both pictures exist.
+   Copy the sequence in so it can be fetched:
+
+     cp budget/lalitha.sequence.json www/_cmp.json      (gitignored)
+
+   then in the console, with the song loaded and Preview on: fetch /_cmp.json,
+   seek to each moment, renderRing it per ring, and diff against __ringLeds().
+   Seeking is a click on #view in PLAY MODE; do it in batches, a whole song of
+   samples does not fit in one call.
+
+   Where it stands, by that measure:
+     the bed alone  0.0179 mean |dval| per pixel   (toolbed.mjs, score.mjs)
+     the whole thing 0.2976                        (so the layers are the gap)
+
+   toolbed.mjs states the tool's bed outright, in node, and score.mjs scores it
+   per section. There is no equivalent for the layers yet; that is the next job.
 import fs from 'fs';
 import { loadSegments, renderRing, newLeds, hsvRgb, PIXEL_POS } from '../www/ring/render.js';
 await loadSegments('http://localhost:4411/ring/segments.json');
