@@ -130,17 +130,36 @@ Some things to know before trusting a number:
   sits at 1.0, so a layer reaches its own by scaling down. Below a difference of
   0.08 it is skipped: `pipe4` and `fill5` at 0.95 are not worth an effect each,
   `fill4` at 0.60 and the halos at 0.78 are. That is 41 effects.
+- **The bed is exact in eight sections of sixteen.** `toolbed.mjs` states the
+  tool's bed outright and `score.mjs` scores every section against it across the
+  whole song. Sections 2, 3, 9, 10, 12, 14 and 15 come out at 0.0000 mean
+  difference per pixel, and Mase at 0.0016. What is left is named, not guessed:
+  - **`chainMs`** spreads the preset's clock around the circle, 2000 ms in C, so
+    each ring runs 167 ms ahead of the last. `effect_config` maps time linearly
+    onto a window and has no phase field, so this cannot be written: starting a
+    ring's window early corrupts the section before it, and rotating the cycle
+    puts the snake wrong by most of a sweep. C sits at 0.113, the worst in the
+    song, and all of it is this.
+  - **`speedStops`** bends the clock - the tool reads the rate at the moment and
+    multiplies the whole elapsed time by it, so the phase is not a straight line
+    from the section's start. Cutting at the real loop edges gets the edges
+    right and drifts inside them. Lead in, Lead in 2, Back to Base, Back base
+    and Last2 sit between 0.022 and 0.047.
+  - **The duck is eased in the tool and straight here**, which is all that Start
+    and Perc 1 are: 0.009 and 0.006.
+
+  Whole song: **0.0179** mean difference per pixel.
 - **A halo's journey is a sweep count, not a path.** Its head is one `repeat`
   of a 0-to-1 ramp, sweeping the radius as many times as the melody-to-bass
   interval changes class in a loop. How busy the journey is survives; where the
   radius goes at a given moment does not.
 
-Last run, Lalitha: **870 effects, function depth 2, 2151 function nodes,
+Last run, Lalitha: **966 effects, function depth 2, 2246 function nodes,
 nesting 6.** Every check passes, `children.ts`'s included.
 
 ## What is tight now
 
-Not the nodes - the **effects**, at 870 of 1000. The node total used to be the
+Not the nodes - the **effects**, at 966 of 1000. The node total used to be the
 binding number because a halo's head was built as a balanced `comb2` tree of
 `fixed_window`s, 104 function nodes at 35 sweeps and nested 16 deep. Every one
 of those windows held the same `linear(0,1)`, which makes the sum a sawtooth

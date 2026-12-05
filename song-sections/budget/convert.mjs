@@ -10,6 +10,11 @@ const SPLIT = path.join(HERE, '..') + '/';                   // the tool
 const REPO  = [path.join(HERE, '..', '..'), path.join(HERE, '..', '..', '..', 'led-rings')]
   .find(p => fs.existsSync(path.join(p, 'presets'))) + '/';
 const SONG  = process.argv[2] || 'Lalitha';
+/* ONLY=beds lets the bed be checked on its own against the tool with every
+   layer muted. Everything rests on the bed, so a bed that is wrong makes every
+   later comparison unreadable. */
+const ONLY = process.env.ONLY || '';
+const want = part => !ONLY || ONLY.split(',').includes(part);
 /* Where each d1 ring sits in the picture, so a gesture that crosses the
    installation can reach them one at a time instead of all at once.
 
@@ -18,7 +23,7 @@ const SONG  = process.argv[2] || 'Lalitha';
    how far a ring reaches from its centre, 0.099 of the picture: a ring is
    touched by a shape its centre sits outside of, and measuring centres alone
    lost the stamp entirely. */
-import { RING_CENTER, PIXEL_POS } from '../www/ring/render.js';
+import { RING_CENTER, PIXEL_POS, presetDuration } from '../www/ring/render.js';
 const RX=[], RY=[], RR=[];
 { let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const q of PIXEL_POS){ x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y); }
@@ -76,6 +81,11 @@ const atStops=(stops,u,fb)=>{ if(!Array.isArray(stops)||!stops.length) return fb
     if(u<=c) return c===a?vc:va+(vc-va)*((u-a)/(c-a)); }
   return stops[stops.length-1][1]; };
 const uIn=(ms,i)=>Math.min(1,Math.max(0,(ms-B[i])/Math.max(1,B[i+1]-B[i])));
+// hue is a circle: no step between stops may take the long way round
+const hueWalk=stops=>{ const out=[[stops[0][0],stops[0][1]]];
+  for(let i=1;i<stops.length;i++){ let v=stops[i][1]; const prev=out[i-1][1];
+    while(v-prev>0.5) v-=1; while(v-prev<-0.5) v+=1; out.push([stops[i][0],v]); }
+  return out; };
 // when the row debuting in section i first actually speaks - a point that says
 // nothing in its own section never ducks anyone
 const debutAtMs=(key,i)=>{
@@ -148,87 +158,150 @@ const envelope=pts=>({repeat:{numberOfTimes:Math.max(1,pts),funcToRepeat:lin(0,1
 
 // --- beds -------------------------------------------------------------------
 for(const s of plan.sections){
-  const i=s.i,a=B[i],b=B[i+1];
+  const i=s.i, a=B[i], b=B[i+1], len=b-a;
   const p=path.join(REPO,'presets',s.preset+'.json');
-  let base=null;                                 // the preset's own hue
+  let base=null;
   if(fs.existsSync(p)){const pre=JSON.parse(fs.readFileSync(p,'utf8'));
-    // how many times the preset's loop turns over inside this section
-    const N=Math.max(1,(b-a)/((s.stepSec||16)*1000));
+    /* The tool runs a preset at the song's tempo from the section's start and
+       loops it on the preset's OWN duration - every one of these is 30 s. It
+       does NOT loop on stepSec; stepSec is a different thing entirely, below.
+       Getting that wrong put the bed on a 16 s loop where it belongs on 30,
+       so nothing landed on the colour it should have. */
+    const dur=presetDuration(pre)||30000;
+    /* The tool's clock for a preset is (t - sectionStart) * rate, with rate read
+       at the moment - not integrated over it. Where speed walks across the
+       section that makes the phase bend, so it is not a straight line from the
+       section's start, and one constant rate cannot stand in for it.
+
+       So the section is cut where the preset's clock actually turns over, found
+       by bisection on the tool's own formula. Each cut starts a loop at phase
+       zero, which is where the controller starts a window too. Without speed
+       stops this is exactly the even spacing it was before. */
+    /* Two things about a bed this cannot carry, both named rather than guessed:
+
+       chainMs spreads the preset's clock around the circle - section 11 sets
+       2000 ms, so each ring runs 167 ms ahead of the last and the comet chases
+       round. effect_config maps time linearly onto a window and has no phase
+       field, so a per-ring offset can only be had by starting a ring's window
+       before the section, which corrupts the section before it, or by rotating
+       the cycle, which puts the snake in the wrong place by up to most of a
+       sweep. Neither is better than leaving it out and saying so.
+
+       speedStops bends the clock: the tool reads the rate at the moment and
+       multiplies the whole elapsed time by it, so the phase is not a straight
+       line from the section's start. Cutting at the real loop edges below gets
+       the edges right and still drifts inside them. */
+    const rateAt=u=>(P.estimatedBpm||120)/120*atStops(s.speedStops,u,s.speed??1);
+    const phaseAt=t=>(t-a)*rateAt((t-a)/Math.max(1,len));
+    const totalPhase=phaseAt(b);
+    const N=totalPhase/dur;
+    const loopEdge=m=>{ const target=m*dur;
+      if(target>=totalPhase) return b;
+      let lo=a, hi=b;
+      for(let it=0;it<40;it++){ const mid=(lo+hi)/2;
+        if(phaseAt(mid)<target) lo=mid; else hi=mid; }
+      return (lo+hi)/2; };
+    /* A preset effect carries its own repeat_num, repeat_start and repeat_end,
+       and that timing IS the preset. The window moves onto the section and the
+       cycling is scaled: k per loop becomes k*N across N loops. repeat_start
+       and repeat_end default to 0, not 0 and 1, so a repeat_num without them
+       asks for the empty window [0,0].
+
+       That scaling is only right when k is a whole number. The tool restarts
+       the preset's clock every loop, so a snake that sweeps 3.75 times a loop
+       starts each loop at the same place. Run continuously instead and it
+       drifts three quarters of a sweep per loop, and from the second loop on
+       the bed is simply somewhere else - which is what background/r0nn did in
+       B, and green in Mase, and j4hj, kx37 and 92l0 elsewhere.
+
+       A whole k commutes with the wrap, so those stay one effect. A fractional
+       k gets one effect per loop, which puts the restart back. It costs about
+       eleven extra effects across the song. */
+    // where each turn of the preset's clock begins and ends, in real time
+    const cuts=[a]; for(let m=1;m<=Math.ceil(N);m++) cuts.push(loopEdge(m));
+    const bends = !!s.speedStops;
     for(const r of RINGS) for(const e of ((pre['ring'+r]||{}).effects||[])) {
-      /* A preset effect already carries its own repeat_num, repeat_start and
-         repeat_end: a snake that sweeps 3.75 times a loop, a brightness flash
-         that takes the first 1.6% of one. That timing IS the preset. Writing
-         our own over it ran every effect flat out across the whole section at
-         once - which came out as confetti at full brightness, and nothing in
-         the counts could ever have said so.
-
-         The window moves onto the section; the cycling is kept and scaled. An
-         effect that repeats k times per loop repeats k*N times across N loops,
-         and the slot it occupies inside a cycle is unchanged. An effect with
-         no cycling of its own is given the loop, which leaves a const_color
-         exactly where it was.
-
-         repeat_start and repeat_end also default to 0 rather than 0 and 1, so
-         a repeat_num without them asks for the empty window [0,0] and rel
-         comes out 0/0. That is what dropped every bed before this. */
       const ec0=e.effect_config||{}, k=ec0.repeat_num??0;
-      seq[r].push({...e,effect_config:{
-        segments:ec0.segments||'all',
-        start_time:Math.round(a), end_time:Math.round(b),
-        repeat_num: k>0 ? k*N : N,
-        repeat_start: k>0 ? (ec0.repeat_start??0) : 0,
-        repeat_end:   k>0 ? (ec0.repeat_end??1)   : 1,
-      }});
+      const rs = k>0 ? (ec0.repeat_start??0) : 0, re = k>0 ? (ec0.repeat_end??1) : 1;
+      const whole = k<=0 || Math.abs(k-Math.round(k))<1e-9;
+      /* A whole k commutes with the wrap, so it can stay one effect - unless
+         the clock bends, which makes even a whole k land in the wrong place. */
+      if((whole && !bends) || N<=1){
+        seq[r].push({...e,effect_config:{
+          segments:ec0.segments||'all',
+          start_time:Math.round(a), end_time:Math.round(b),
+          repeat_num: k>0 ? k*N : N, repeat_start: rs, repeat_end: re }});
+        continue; }
+      for(let j=0;j<cuts.length-1;j++){
+        const w0=cuts[j], w1=cuts[j+1]; if(w1-w0<1) continue;
+        const turns=(phaseAt(w1)-phaseAt(w0))/dur;    // of a loop, in this slice
+        seq[r].push({...e,effect_config:{
+          segments:ec0.segments||'all',
+          start_time:Math.round(w0), end_time:Math.round(w1),
+          repeat_num: k>0 ? k*turns : turns, repeat_start: rs, repeat_end: re }});
+      }
     }
     tally['beds']=(tally['beds']||0)+((pre.ring1||{}).effects||[]).length;
     /* An offset can only carry a layer onto its colour if the bed under it has
-       ONE colour to carry. mystery/j4hj (Back to Base) paints two, party/u9fx
-       (Last2) a rainbow, background/u7nc (End) two. Over those a band can only
-       brighten whatever the bed already is, and no single offset is right for
-       both halves - so those sections get no hue at all. Better a layer that
-       keeps the bed's colour than one confidently pushed to the wrong one. */
+       ONE colour. mystery/j4hj paints two, party/u9fx a rainbow, u7nc two. */
     const es=((pre.ring1||{}).effects||[]), cc=es.filter(e=>e.const_color);
     const one=cc.length===1&&!es.some(e=>e.rainbow);
     base=one?cc[0].const_color.color.hue:null;
     bedSat[i]=one?cc[0].const_color.color.sat*(s.sat??1):null;}
-  // where the section's own shift leaves that hue. A section that sweeps gets
-  // the middle of the sweep, so a layer sits right on average rather than at
-  // one end of it.
-  const shift=s.hueStops?(s.hueStops[0][1]+s.hueStops.at(-1)[1])/2:(s.hue||0);
-  bedHue[i]=base==null?null:((base+shift)%1+1)%1;
-  /* The bed plays at its section's level, which nothing here used to apply:
-     Start is written at 30 and was going out at 100. The level folds into the
-     section's brightness curve where there is one, and needs an effect of its
-     own where there is not.
 
-     Each leg of the curve gets its own effect over its own slice of time. A
-     curve that bends - Mase, M, End - used to come out as the straight line
-     between its ends. Slicing by effect_config is exact and costs one effect
-     per extra stop; summing windows inside a float function would be the other
-     way to do it, and that double-counts at every seam. */
+  /* The section's own walk over the bed: brightness, hue and saturation, each
+     reading the same position u. All three were missing or broken - sat was
+     never carried at all, the constant `bright` on A, C, Last and Last2 was
+     ignored, and the hue was written as `offset` where the field is
+     `offset_factor`, so it evaluated to nothing every time.
+
+     With stepSec the walk is a staircase: one value held for a whole loop, so
+     a section builds a layer at a time instead of sliding. Without it the walk
+     is smooth and each leg of a curve gets its own effect. */
   const secG=((lv['sec:'+i]||[])[i]??100)/100;
-  const stops=s.brightStops;
-  if(stops&&stops.length>1){
-    for(let j=1;j<stops.length;j++){
-      const [u0,v0]=stops[j-1], [u1,v1]=stops[j]; if(u1<=u0) continue;
-      add(RINGS,'section modifiers',{effect_config:cfg('all',a+(b-a)*u0,a+(b-a)*u1),
-        timed_brightness:{mult_factor_decrease:lin(v0*secG,v1*secG)}});
+  const hueAt=u=>atStops(s.hueStops?hueWalk(s.hueStops):null,u,s.hue??0);
+  const brightAt=u=>atStops(s.brightStops,u,s.bright??1)*secG;
+  const satAt=u=>atStops(s.satStops,u,s.sat??1);
+  const n=s.stepSec?Math.max(1,Math.round(len/1000/s.stepSec)):0;
+  const mod=(w0,w1,e)=>add(RINGS,'section modifiers',{effect_config:cfg('all',w0,w1),...e});
+  if(n>0){
+    for(let j=0;j<n;j++){
+      const u=n>1?j/(n-1):0, w0=a+len*j/n, w1=a+len*(j+1)/n;
+      const br=brightAt(u), hu=hueAt(u), sa=satAt(u);
+      if(Math.abs(br-1)>0.005) mod(w0,w1,{brightness:{mult_factor:K(br)}});
+      if(Math.abs(hu)>0.005)   mod(w0,w1,{hue:{offset_factor:K(hu)}});
+      if(Math.abs(sa-1)>0.005) mod(w0,w1,{saturation:{mult_factor:K(sa)}});
     }
+  } else {
+    const legs=(stops,fb,emit)=>{
+      if(Array.isArray(stops)&&stops.length>1){
+        for(let j=1;j<stops.length;j++){
+          const [u0,v0]=stops[j-1],[u1,v1]=stops[j]; if(u1<=u0) continue;
+          emit(a+len*u0,a+len*u1,v0,v1); }
+      } else emit(a,b,fb,fb); };
+    legs(s.brightStops,(s.bright??1),(w0,w1,v0,v1)=>{
+      if(Math.abs(v0*secG-1)>0.005||Math.abs(v1*secG-1)>0.005)
+        mod(w0,w1,{timed_brightness:{mult_factor_decrease:lin(v0*secG,v1*secG)}}); });
+    legs(s.hueStops?hueWalk(s.hueStops):null,(s.hue??0),(w0,w1,v0,v1)=>{
+      if(Math.abs(v0)>0.005||Math.abs(v1)>0.005)
+        mod(w0,w1,{hue:{offset_factor:lin(v0,v1)}}); });
+    legs(s.satStops,(s.sat??1),(w0,w1,v0,v1)=>{
+      if(Math.abs(v0-1)>0.005||Math.abs(v1-1)>0.005)
+        mod(w0,w1,{saturation:{mult_factor:lin(v0,v1)}}); });
   }
-  else if(Math.abs(secG-1)>0.01) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),brightness:{mult_factor:K(secG)}});
-  /* and it steps back while a debutant has the floor. That is a ramp over three
-     16 s loops, so unlike every other piece of staging it needs an effect of
-     its own - one per section where somebody debuts. The tool eases it; this is
-     the straight line through the same two ends. */
+  // where the section's shift leaves the bed's hue, for the layers to aim at
+  bedHue[i]=base==null?null:((base+hueAt(0.5))%1+1)%1;
+
+  /* and the bed steps back while a debutant has the floor: a ramp over three
+     16 s loops, so unlike the rest of the staging it needs its own effect. */
   const dFrom=duckFrom('sec:'+i,i);
   if(dFrom<Infinity&&!(ST.debut?.['sec:'+i]===i)){
     const dEnd=Math.min(b,dFrom+SETTLE*LOOPMS);
-    if(dEnd>dFrom) add(RINGS,'section modifiers',{effect_config:cfg('all',dFrom,dEnd),timed_brightness:{mult_factor_decrease:lin(DUCK,1)}});
+    if(dEnd>dFrom) mod(dFrom,dEnd,{timed_brightness:{mult_factor_decrease:lin(DUCK,1)}});
   }
-  if(s.hue!==undefined||s.hueStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),hue:{offset:s.hueStops?lin(s.hueStops[0][1],s.hueStops.at(-1)[1]):K(s.hue)}});
 }
 // --- elements ---------------------------------------------------------------
-for(const [id,spec] of Object.entries(plan.elements)){
+for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
   const key='element:'+id; if(!lv[key]||Math.max(...lv[key])<=0) continue;
   if(spec.effect==='halo'){
     for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
@@ -334,7 +407,7 @@ for (const ext of ['.stems.json', '.channels.json']) {
   for (const c of (JSON.parse(fs.readFileSync(f, 'utf8')).channels || [])) onsets[c.id] = c.onsetsMs || [];
   break;
 }
-for (const [id, spec] of Object.entries(plan.streams || {})) {
+for (const [id, spec] of (want('streams')?Object.entries(plan.streams||{}):[])) {
   const row = lv['stream:' + id]; if (!row) continue;
   const hits = onsets[id] || [];
   for (let i = 0; i < 16; i++) {
@@ -380,7 +453,7 @@ const addPer=(tag,fn)=>{ let any=false;
 // a window as a fraction of the cue, clipped to it
 const slice=(a,dur,u0,u1)=>[a+Math.max(0,Math.min(1,u0))*dur, a+Math.max(0,Math.min(1,u1))*dur];
 
-for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue;
+for(const c of (want('cues')?plan.cues:[])){ const ci=secAt(c.ms); if(ci<0) continue;
   // a cue is staged under its label, and may refuse the duck - a one-shot that
   // opens a section is not background
   const cg=gainAt('poi:'+String(c.label||c.kind||''),ci,c.ms,c.noDuck); if(cg<=0) continue;
