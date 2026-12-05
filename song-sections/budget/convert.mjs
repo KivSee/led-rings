@@ -35,6 +35,62 @@ const shortWay=d=>((d%1)+1.5)%1-0.5;             // the short way round the circ
 const toHue=(target,i)=>bedHue[i]==null?null:shortWay(target-bedHue[i]);
 const colourless=o=>o==null||Math.abs(o)<0.02;   // below this an offset is nothing
 
+/* --- staging ------------------------------------------------------------------
+   What the tool actually plays a row at: its level, the swell it gets on its
+   own debut, and the step back it takes while somebody else is having one.
+   Ported from app.js's stageGain and staged().
+
+   All of it scales an amount that is already being written, so carrying it
+   costs no effects at all - which is the only reason the whole of it fits.
+   Mute and solo are deliberately absent: those are listening aids in the
+   browser, not decisions about a production. */
+const ST=plan.staging||{}, LOOPMS=16000;
+const SETTLE=ST.settleLoops??3, DUCK=ST.duck??0.55, SPOT=(ST.spotlight??100)/100;
+const smooth=k=>k*k*(3-2*k);
+const atStops=(stops,u,fb)=>{ if(!Array.isArray(stops)||!stops.length) return fb;
+  if(u<=stops[0][0]) return stops[0][1];
+  for(let i=1;i<stops.length;i++){ const [a,va]=stops[i-1],[c,vc]=stops[i];
+    if(u<=c) return c===a?vc:va+(vc-va)*((u-a)/(c-a)); }
+  return stops[stops.length-1][1]; };
+const uIn=(ms,i)=>Math.min(1,Math.max(0,(ms-B[i])/Math.max(1,B[i+1]-B[i])));
+// when the row debuting in section i first actually speaks - a point that says
+// nothing in its own section never ducks anyone
+const debutAtMs=(key,i)=>{
+  if(!key.startsWith('poi:')) return B[i];
+  const want=key.slice(4); let at=Infinity;
+  for(const q of (P.pois||[])){ if(q.ms<B[i]||q.ms>=B[i+1]) continue;
+    if(String(q.label||q.kind||'')!==want) continue; if(q.ms<at) at=q.ms; }
+  return at; };
+// who steps back in section i, and from when
+const duckFrom=(key,i)=>{ let from=Infinity;
+  for(const [k2,d] of Object.entries(ST.debut||{})){
+    if(k2===key||d!==i) continue;
+    if(((lv[k2]||[])[i]??0)>0) from=Math.min(from,debutAtMs(k2,i)); }
+  return from; };
+const gainAt=(key,i,ms,noDuck)=>{
+  const row=lv[key]; if(!row) return 1;
+  let g=(row[i]??0)/100; if(g<=0) return 0;
+  const loopsIn=(ms-B[i])/LOOPMS;
+  if(ST.debut?.[key]===i&&loopsIn<SETTLE){      // its own debut: start lifted
+    const k=Math.min(1,Math.max(0,loopsIn/SETTLE));
+    g=SPOT+(g-SPOT)*smooth(k);
+  } else {
+    const since=(ms-duckFrom(key,i))/LOOPMS;
+    if(!noDuck&&since>=0&&since<SETTLE){
+      const k=Math.min(1,Math.max(0,since/SETTLE));
+      g*=DUCK+(1-DUCK)*smooth(k); }
+  }
+  return g; };
+// a layer may also walk a curve across the section it is in
+const playAt=(spec,key,i,ms)=>{
+  let g=gainAt(key,i,ms,spec.noDuck);
+  if(g>0&&Array.isArray(spec.growStops)&&spec.growStops.length) g*=atStops(spec.growStops,uIn(ms,i),1);
+  return g; };
+// a per-section layer is one effect, so it is read at the middle of its section
+const midOf=i=>(B[i]+B[i+1])/2;
+const hueOf=(spec,i)=>Array.isArray(spec.hueStops)&&spec.hueStops.length
+  ? atStops(spec.hueStops,0.5,spec.hue??0) : spec.hue;
+
 // --- the halo's radius journey, from app.js's own maths ---------------------
 function changes(spec,a,b){
   const notes=spec.notes||[],bass=spec.bass||[],pLo=spec.pitchLo??52,pHi=spec.pitchHi??78.2;
@@ -89,7 +145,24 @@ for(const s of plan.sections){
   // one end of it.
   const shift=s.hueStops?(s.hueStops[0][1]+s.hueStops.at(-1)[1])/2:(s.hue||0);
   bedHue[i]=base==null?null:((base+shift)%1+1)%1;
-  if(s.brightStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),timed_brightness:{mult_factor_decrease:lin(s.brightStops[0][1],s.brightStops.at(-1)[1])}});
+  /* The bed plays at its section's level, which nothing here used to apply:
+     Start is written at 30 and was going out at 100. Where the section already
+     carries a brightness curve the level folds into it for free; where it does
+     not, it is one more effect. Only the first and last stop of a curve are
+     used, so a section that bends in the middle comes out as the straight line
+     between its ends. */
+  const secG=((lv['sec:'+i]||[])[i]??100)/100;
+  if(s.brightStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),timed_brightness:{mult_factor_decrease:lin(s.brightStops[0][1]*secG,s.brightStops.at(-1)[1]*secG)}});
+  else if(Math.abs(secG-1)>0.01) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),brightness:{mult_factor:K(secG)}});
+  /* and it steps back while a debutant has the floor. That is a ramp over three
+     16 s loops, so unlike every other piece of staging it needs an effect of
+     its own - one per section where somebody debuts. The tool eases it; this is
+     the straight line through the same two ends. */
+  const dFrom=duckFrom('sec:'+i,i);
+  if(dFrom<Infinity&&!(ST.debut?.['sec:'+i]===i)){
+    const dEnd=Math.min(b,dFrom+SETTLE*LOOPMS);
+    if(dEnd>dFrom) add(RINGS,'section modifiers',{effect_config:cfg('all',dFrom,dEnd),timed_brightness:{mult_factor_decrease:lin(DUCK,1)}});
+  }
   if(s.hue!==undefined||s.hueStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),hue:{offset:s.hueStops?lin(s.hueStops[0][1],s.hueStops.at(-1)[1]):K(s.hue)}});
 }
 // --- elements ---------------------------------------------------------------
@@ -102,9 +175,10 @@ for(const [id,spec] of Object.entries(plan.elements)){
       // let the controller repeat it, instead of spelling out the whole section.
       const loops=Math.max(1,Math.round((B[i+1]-B[i])/16000));
       const n=Math.max(2,Math.round(changes(spec,B[i]/1000,B[i+1]/1000)/loops));
+      const g=playAt(spec,key,i,midOf(i)); if(g<=0) continue;
       const hc=cfg('rad',B[i],B[i+1],{repeat_num:loops,repeat_start:0,repeat_end:1});
       add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
-        snake_brightness:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_increase:K(spec.amount??0.8)}});
+        snake_brightness:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_increase:K((spec.amount??0.8)*g)}});
       /* The colour rides the identical head, so the coloured band and the lit
          band are the same band. An earlier version gave the hue a quarter of
          the sweeps to save nodes on the comb2 tree; once that tree turned out
@@ -112,17 +186,18 @@ for(const [id,spec] of Object.entries(plan.elements)){
          radius at a quarter of the speed, drifting away from the light it was
          meant to colour. The repeat costs the same at any count, so there is
          nothing to buy by differing. */
-      const o=toHue(spec.hue,i);
+      const o=toHue(hueOf(spec,i),i);
       if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
         snake_hue:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,offset_factor:K(o)}});
     } continue; }
   if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
+      const g=playAt(spec,key,i,midOf(i)); if(g<=0) continue;
       const bc=cfg('all',B[i],B[i+1],{repeat_num:Math.max(1,Math.round((B[i+1]-B[i])/((spec.barSec||2)*(spec.bars||1)*1000))),repeat_start:0,repeat_end:1});
       add(RINGS,'blooms',{effect_config:bc,
-        timed_brightness:{mult_factor_increase:{sin:{min:0,max:spec.amount??0.5,phase:-0.25,repeats:1}}}});
+        timed_brightness:{mult_factor_increase:{sin:{min:0,max:(spec.amount??0.5)*g,phase:-0.25,repeats:1}}}});
       // a bloom swells over the whole ring at once, so its colour swells with
       // it on the same sin rather than on a snake
-      const o=toHue(spec.hue,i);
+      const o=toHue(hueOf(spec,i),i);
       if(!colourless(o)) add(RINGS,'bloom hue',{effect_config:bc,
         timed_hue:{offset_factor:{sin:{min:0,max:o,phase:-0.25,repeats:1}}}});
     } continue; }
@@ -132,10 +207,13 @@ for(const [id,spec] of Object.entries(plan.elements)){
   const own=spec.hue??((spec.hueLow!=null&&spec.hueHigh!=null)?(spec.hueLow+spec.hueHigh)/2:null);
   for(const e of list){ const ms=Array.isArray(e)?e[0]:e; const i=secAt(ms);
     if(i<0||!onIn(key,i)) continue;
+    // every event is its own effect, so each can carry the gain at its own
+    // moment: the level, the swell, the step back and the grow curve
+    const g=playAt(spec,key,i,ms); if(g<=0) continue;
     const len=Array.isArray(e)&&e.length>1&&e[1]>5?e[1]:400;
     const who=spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS, ec=cfg(seg,ms,ms+len);
     add(who,`${id} (${spec.effect})`,
-      {effect_config:ec,snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K(spec.amount??0.7)}});
+      {effect_config:ec,snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K((spec.amount??0.7)*g)}});
     // the same snake on the hue channel: only the pixels the figure lights turn
     const o=own==null?null:toHue(own,i);
     if(!colourless(o)) add(who,`${id} hue`,
@@ -175,7 +253,8 @@ for (const [id, spec] of Object.entries(plan.streams || {})) {
     const a = B[i], b = B[i + 1];
     const n = hits.filter(ms => ms >= a && ms < b).length;
     if (!n) continue;                       // the channel says nothing here
-    const amt = (spec.amount ?? 0.5) * (level / 100);
+    const amt = (spec.amount ?? 0.5) * gainAt('stream:' + id, i, midOf(i), spec.noDuck);
+    if (amt <= 0) continue;
     const ec = cfg(spec.effect === 'glow' ? 'all' : spec.effect === 'rim' ? 'rad' : 'rand',
       a, b, { repeat_num: n, repeat_start: 0, repeat_end: 1 });
     if (spec.effect === 'glow') {
@@ -198,13 +277,17 @@ for (const [id, spec] of Object.entries(plan.streams || {})) {
 }
 
 // --- cues -------------------------------------------------------------------
-for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue; const a=c.ms,b=c.ms+(c.durMs??700);
+for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue;
+  // a cue is staged under its label, and may refuse the duck - a one-shot that
+  // opens a section is not background
+  const cg=gainAt('poi:'+String(c.label||c.kind||''),ci,c.ms,c.noDuck); if(cg<=0) continue;
+  const a=c.ms,b=c.ms+(c.durMs??700);
   if(c.effect==='rain'){
-    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55))}});
-    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K(c.amount??0.9)}});
+    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55)*cg)}});
+    add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K((c.amount??0.9)*cg)}});
   } else { const ec=cfg(c.effect==='cross'?'updown':'all',a,b);
     add(RINGS,'cues',{effect_config:ec,
-      snake_brightness:{head:lin(0,1),tail_length:K(0.3),cyclic:false,mult_factor_increase:K(c.amount??0.6)}});
+      snake_brightness:{head:lin(0,1),tail_length:K(0.3),cyclic:false,mult_factor_increase:K((c.amount??0.6)*cg)}});
     // a cue's hueShift is already an offset; a cue's hue is a colour to reach
     const o=c.hueShift!=null?c.hueShift:(c.hue!=null?toHue(c.hue,ci):null);
     if(!colourless(o)) add(RINGS,'cue hue',{effect_config:ec,

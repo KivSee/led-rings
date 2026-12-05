@@ -1460,6 +1460,8 @@ async function ringBudget() {
   const plan = planOf();
   if (!plan || !nSec()) return null;
   let effects = 0, nodes = 0, depth = 0, unknown = 0;
+  // the staging table, needed from the beds onward
+  const lv = plan.staging?.levels || {};
   const bedHue = [];        // per section, when the bed has one hue to shift
   const bedRead = [];       // whether the preset was there to read at all
   const rows = [];
@@ -1484,8 +1486,18 @@ async function ringBudget() {
     spend('bed ' + (P.labels[s.i] ?? s.i), n, n * 2, 4);
     let mods = 0;
     if (s.brightStops) mods++;
+    // a section's own level folds into its brightness curve for free, but needs
+    // an effect of its own where there is no curve to fold into
+    else if (Math.abs(((lv['sec:' + s.i] || [])[s.i] ?? 100) / 100 - 1) > 0.01) mods++;
     if (s.hue !== undefined || s.hueStops) mods++;
     if (s.sat !== undefined && s.sat !== 1) mods++;
+    // and the step back it takes while a debutant has the floor is a ramp, so
+    // it cannot ride on a constant like the rest of the staging does
+    const st = plan.staging || {};
+    for (const [k, d] of Object.entries(st.debut || {})) {
+      if (d !== s.i || k === 'sec:' + s.i) continue;
+      if (((st.levels?.[k] || [])[s.i] ?? 0) > 0) { mods++; break; }
+    }
     spend('', mods, mods * 2, 4);
   }
   // A bed we could not read is assumed to need colour; a bed that has no single
@@ -1496,7 +1508,6 @@ async function ringBudget() {
     : bedHue[i] == null ? false
     : !colourless(shortWay(target - bedHue[i]));
   // the elements
-  const lv = plan.staging?.levels || {};
   for (const [id, spec] of Object.entries(plan.elements || {})) {
     const row = lv['element:' + id];
     if (!row || Math.max(...row) <= 0) continue;

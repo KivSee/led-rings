@@ -96,17 +96,23 @@ Three things to know before trusting a number:
   one effect per section instead, repeating at the real onset rate counted from
   the analysis cache. The density and the character are right; the pulses come
   out evenly spaced where the drummer was not.
-- **A row's level is read as on or off**, not as the 0-100 it is, and the debut
-  duck and the mute/solo switches are not applied. The three streams are the one
-  exception: a stream's whole contribution is a single amount, so its level
-  scales it.
+- **Staging is carried, but read at one moment per effect.** Levels, the debut
+  swell and the step back others take during it all scale an amount that is
+  being written anyway, so they cost nothing. A per-event layer reads its gain
+  at its own event. A halo, a bloom or a stream is one effect for a whole
+  section, so it reads the middle of that section and holds it - a layer that
+  the staging moves within a section comes out level. Mute and solo are not
+  carried, and should not be: they are listening aids, not decisions.
+- **Only the ends of a brightness curve are used.** `brightStops` with a bend in
+  the middle - Mase, M, End - comes out as the straight line between its first
+  and last stop.
 - **Saturation is not carried**, only hue. Every layer keeps the bed's.
 - **A halo's journey is a sweep count, not a path.** Its head is one `repeat`
   of a 0-to-1 ramp, sweeping the radius as many times as the melody-to-bass
   interval changes class in a loop. How busy the journey is survives; where the
   radius goes at a given moment does not.
 
-Last run, Lalitha: **818 effects, function depth 2, 2203 function nodes,
+Last run, Lalitha: **825 effects, function depth 2, 2206 function nodes,
 nesting 6.** Every check passes, `children.ts`'s included.
 
 ## What is tight now
