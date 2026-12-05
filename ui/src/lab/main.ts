@@ -449,7 +449,8 @@ function renderOverlays() {
     row.className = 'ov-row'
     // a tintable overlay picks its color: white, each ring's next / third palette color, or one palette color for all
     const tints = t.tintable
-      ? [['white', '○ white'], ['next', '◐ each ring\'s next color'], ['third', '◑ each ring\'s third color'],
+      ? [['white', '○ white'], ['pastel', '◌ pastel (softer than white)'], ['rainbow', '◍ rainbow', 'rgb(255,120,200)'],
+        ['next', '◐ each ring\'s next color'], ['third', '◑ each ring\'s third color'],
         ...palette().colors.map((c, n) => { const [r, g, b] = hsvRgb(c); return [String(n), `■ color ${n + 1}`, `rgb(${r | 0},${g | 0},${b | 0})`] })]
       : []
     row.innerHTML = `<span class="ov-name${mine.length ? ' on' : ''}" title="${t.description.replace(/"/g, '&quot;')}">${t.name}</span>` +
