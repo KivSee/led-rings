@@ -1,0 +1,11 @@
+# The server itself needs nothing but the Python standard library.
+# These are for the analysis - the beat grid, the structure, the drum channels.
+numpy
+librosa
+scipy
+soundfile
+
+# Only for stem separation (analyze_stems.py). Large, and optional:
+# everything else works without them.
+# demucs
+# torch
