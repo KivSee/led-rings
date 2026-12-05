@@ -110,18 +110,21 @@ Some things to know before trusting a number:
   section, so it reads the middle of that section and holds it - a layer that
   the staging moves within a section comes out level. Mute and solo are not
   carried, and should not be: they are listening aids, not decisions.
-- **Saturation is not carried**, only hue. Every layer keeps the bed's.
+- **Saturation is carried where it is worth an effect.** Every bed in Lalitha
+  sits at 1.0, so a layer reaches its own by scaling down. Below a difference of
+  0.08 it is skipped: `pipe4` and `fill5` at 0.95 are not worth an effect each,
+  `fill4` at 0.60 and the halos at 0.78 are. That is 41 effects.
 - **A halo's journey is a sweep count, not a path.** Its head is one `repeat`
   of a 0-to-1 ramp, sweeping the radius as many times as the melody-to-bass
   interval changes class in a loop. How busy the journey is survives; where the
   radius goes at a given moment does not.
 
-Last run, Lalitha: **829 effects, function depth 2, 2028 function nodes,
+Last run, Lalitha: **870 effects, function depth 2, 2151 function nodes,
 nesting 6.** Every check passes, `children.ts`'s included.
 
 ## What is tight now
 
-Not the nodes - the **effects**, at 829 of 1000. The node total used to be the
+Not the nodes - the **effects**, at 870 of 1000. The node total used to be the
 binding number because a halo's head was built as a balanced `comb2` tree of
 `fixed_window`s, 104 function nodes at 35 sweeps and nested 16 deep. Every one
 of those windows held the same `linear(0,1)`, which makes the sum a sawtooth

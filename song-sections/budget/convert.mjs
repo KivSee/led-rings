@@ -46,10 +46,17 @@ const add=(rings,tag,e)=>{for(const r of rings) seq[r].push(e); tally[tag]=(tall
    "I am orange" - it can only push the bed's hue toward orange, which means it
    has to know what the bed under it is. A layer already the bed's colour needs
    no effect at all, and gets none. */
-const bedHue=[];                                 // per section, or null if unreadable
+const bedHue=[], bedSat=[];                      // per section, or null if unreadable
 const shortWay=d=>((d%1)+1.5)%1-0.5;             // the short way round the circle
 const toHue=(target,i)=>bedHue[i]==null?null:shortWay(target-bedHue[i]);
 const colourless=o=>o==null||Math.abs(o)<0.02;   // below this an offset is nothing
+/* Saturation is a multiplier, not an offset, so a layer reaches its own by
+   scaling the bed's: every bed here sits at 1.0, so every layer is a decrease.
+   The floor is higher than hue's because a saturation effect buys less per
+   effect than a hue one, and effects are what this song is short of: 0.95
+   against a bed of 1.0 is not worth one, 0.78 is. */
+const toSat=(own,i)=>own==null||bedSat[i]==null?null:own/bedSat[i];
+const flatSat=v=>v==null||Math.abs(1-v)<0.08;
 
 /* --- staging ------------------------------------------------------------------
    What the tool actually plays a row at: its level, the swell it gets on its
@@ -155,7 +162,9 @@ for(const s of plan.sections){
        both halves - so those sections get no hue at all. Better a layer that
        keeps the bed's colour than one confidently pushed to the wrong one. */
     const es=((pre.ring1||{}).effects||[]), cc=es.filter(e=>e.const_color);
-    base=(cc.length===1&&!es.some(e=>e.rainbow))?cc[0].const_color.color.hue:null;}
+    const one=cc.length===1&&!es.some(e=>e.rainbow);
+    base=one?cc[0].const_color.color.hue:null;
+    bedSat[i]=one?cc[0].const_color.color.sat*(s.sat??1):null;}
   // where the section's own shift leaves that hue. A section that sweeps gets
   // the middle of the sweep, so a layer sits right on average rather than at
   // one end of it.
@@ -216,6 +225,9 @@ for(const [id,spec] of Object.entries(plan.elements)){
       const o=toHue(hueOf(spec,i),i);
       if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
         snake_hue:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,offset_factor:K(o)}});
+      const sv=toSat(spec.sat,i);
+      if(!flatSat(sv)) add(RINGS,`${id} sat`,{effect_config:hc,
+        snake_saturation:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_decrease:K(sv)}});
     } continue; }
   if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
       const g=playAt(spec,key,i,midOf(i)); if(g<=0) continue;
@@ -227,6 +239,10 @@ for(const [id,spec] of Object.entries(plan.elements)){
       const o=toHue(hueOf(spec,i),i);
       if(!colourless(o)) add(RINGS,'bloom hue',{effect_config:bc,
         timed_hue:{offset_factor:{sin:{min:0,max:o,phase:-0.25,repeats:1}}}});
+      // deepest where the bloom is strongest, back to the bed's own between
+      const sv=toSat(spec.sat,i);
+      if(!flatSat(sv)) add(RINGS,'bloom sat',{effect_config:bc,
+        timed_saturation:{mult_factor_decrease:{sin:{min:1,max:sv,phase:-0.25,repeats:1}}}});
     } continue; }
   const list=spec.notes||spec.times||spec.hits||spec.segs||[]; let walk=0;
   const seg={figure:'rad',quarter:'arc',pipering:'centric',spoke:'ind'}[spec.effect]||'all';
@@ -244,7 +260,10 @@ for(const [id,spec] of Object.entries(plan.elements)){
     // the same snake on the hue channel: only the pixels the figure lights turn
     const o=own==null?null:toHue(own,i);
     if(!colourless(o)) add(who,`${id} hue`,
-      {effect_config:ec,snake_hue:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,offset_factor:K(o)}});}
+      {effect_config:ec,snake_hue:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,offset_factor:K(o)}});
+    const sv=toSat(spec.sat,i);
+    if(!flatSat(sv)) add(who,`${id} sat`,
+      {effect_config:ec,snake_saturation:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_decrease:K(sv)}});}
 }
 // --- streams ----------------------------------------------------------------
 /* The three layers the drums drive. In the tool each is a canvas layer that

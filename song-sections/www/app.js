@@ -1463,6 +1463,7 @@ async function ringBudget() {
   // the staging table, needed from the beds onward
   const lv = plan.staging?.levels || {};
   const bedHue = [];        // per section, when the bed has one hue to shift
+  const bedSat = [];        // and the saturation a layer there would scale
   const bedRead = [];       // whether the preset was there to read at all
   const rows = [];
   const spend = (label, e, n, d) => {
@@ -1481,8 +1482,9 @@ async function ringBudget() {
     const cc = es.filter(e => e.const_color);
     const shift = s.hueStops ? (s.hueStops[0][1] + s.hueStops.at(-1)[1]) / 2 : (s.hue || 0);
     bedRead[s.i] = !!pre;
-    bedHue[s.i] = (cc.length === 1 && !es.some(e => e.rainbow))
-      ? ((cc[0].const_color.color.hue + shift) % 1 + 1) % 1 : null;
+    const one = cc.length === 1 && !es.some(e => e.rainbow);
+    bedHue[s.i] = one ? ((cc[0].const_color.color.hue + shift) % 1 + 1) % 1 : null;
+    bedSat[s.i] = one ? cc[0].const_color.color.sat * (s.sat ?? 1) : null;
     spend('bed ' + (P.labels[s.i] ?? s.i), n, n * 2, 4);
     let mods = 0;
     // one effect per leg of the brightness curve, so a curve that bends costs
@@ -1509,6 +1511,12 @@ async function ringBudget() {
     : !bedRead[i] ? true
     : bedHue[i] == null ? false
     : !colourless(shortWay(target - bedHue[i]));
+  // saturation is a multiplier, and carries a higher floor than hue: it buys
+  // less per effect, and effects are the scarce thing
+  const dulls = (own, i) => own == null ? false
+    : !bedRead[i] ? true
+    : bedSat[i] == null ? false
+    : Math.abs(1 - own / bedSat[i]) >= 0.08;
   // the elements
   for (const [id, spec] of Object.entries(plan.elements || {})) {
     const row = lv['element:' + id];
@@ -1522,33 +1530,36 @@ async function ringBudget() {
         // once needed an estimate of that count at all.
         spend(`${id} · ${P.labels[i] ?? i}`, 1, 4, 4);
         if (tints(spec.hue, i)) spend(`${id} · ${P.labels[i] ?? i} colour`, 1, 4, 4);
+        if (dulls(spec.sat, i)) spend(`${id} · ${P.labels[i] ?? i} sat`, 1, 4, 4);
       }
       continue;
     }
     if (spec.effect === 'bloom') {
-      let on = 0, lit = 0;
+      let on = 0, lit = 0, dull = 0;
       for (let i = 0; i < nSec(); i++) {
         if ((row[i] || 0) <= 0) continue;
-        on++; if (tints(spec.hue, i)) lit++;
+        on++; if (tints(spec.hue, i)) lit++; if (dulls(spec.sat, i)) dull++;
       }
       spend(id, on, on * 2, 4);
       spend(id + ' colour', lit, lit, 4);       // one sin on the hue channel
+      spend(id + ' sat', dull, dull, 4);
       continue;
     }
     const list = spec.notes || spec.times || spec.hits || spec.segs || spec.events || [];
     const own = ownHue(spec);
-    let hits = 0, lit = 0;
+    let hits = 0, lit = 0, dull = 0;
     for (const e of list) {
       const ms = Array.isArray(e) ? e[0] : e;
       const i = sectionAt(ms / 1000);
       if (i < 0 || (row[i] || 0) <= 0) continue;
-      hits++; if (tints(own, i)) lit++;
+      hits++; if (tints(own, i)) lit++; if (dulls(spec.sat, i)) dull++;
     }
     // a spoke is one tick stepping round the installation: it lands on one ring
     const share = n => spec.effect === 'spoke' ? Math.ceil(n / 12) : n;
-    const mine = share(hits), colour = share(lit);
+    const mine = share(hits), colour = share(lit), sat = share(dull);
     spend(id, mine, mine * 3, 5);
     spend(id + ' colour', colour, colour * 3, 5);
+    spend(id + ' sat', sat, sat * 3, 5);
   }
   // The streams. Each is one pulse train per section it plays in, so the count
   // is simply the sections it is up in - the onset rate rides in repeat_num and
