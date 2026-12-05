@@ -23,6 +23,18 @@ const secAt=ms=>{for(let i=0;i<B.length-1;i++) if(ms>=B[i]&&ms<B[i+1]) return i;
 const onIn=(k,i)=>(lv[k]?(lv[k][i]||0):0)>0;
 const add=(rings,tag,e)=>{for(const r of rings) seq[r].push(e); tally[tag]=(tally[tag]||0)+1;};
 
+/* --- colour ------------------------------------------------------------------
+   Every hue effect the controller has is an OFFSET: hue, timed_hue, snake_hue
+   and position_hue all carry offset_factor. Only const_color names a hue
+   outright, and that would wipe the bed it lands on. So a layer cannot say
+   "I am orange" - it can only push the bed's hue toward orange, which means it
+   has to know what the bed under it is. A layer already the bed's colour needs
+   no effect at all, and gets none. */
+const bedHue=[];                                 // per section, or null if unreadable
+const shortWay=d=>((d%1)+1.5)%1-0.5;             // the short way round the circle
+const toHue=(target,i)=>bedHue[i]==null?null:shortWay(target-bedHue[i]);
+const colourless=o=>o==null||Math.abs(o)<0.02;   // below this an offset is nothing
+
 // --- the halo's radius journey, from app.js's own maths ---------------------
 function changes(spec,a,b){
   const notes=spec.notes||[],bass=spec.bass||[],pLo=spec.pitchLo??52,pHi=spec.pitchHi??78.2;
@@ -55,10 +67,24 @@ const envelope=pts=>{
 for(const s of plan.sections){
   const i=s.i,a=B[i],b=B[i+1];
   const p=path.join(REPO,'presets',s.preset+'.json');
+  let base=null;                                 // the preset's own hue
   if(fs.existsSync(p)){const pre=JSON.parse(fs.readFileSync(p,'utf8'));
     for(const r of RINGS) for(const e of ((pre['ring'+r]||{}).effects||[]))
       seq[r].push({...e,effect_config:cfg(e.effect_config.segments,a,b,{repeat_num:Math.max(1,Math.round((b-a)/((s.stepSec||16)*1000)))})});
-    tally['beds']=(tally['beds']||0)+((pre.ring1||{}).effects||[]).length;}
+    tally['beds']=(tally['beds']||0)+((pre.ring1||{}).effects||[]).length;
+    /* An offset can only carry a layer onto its colour if the bed under it has
+       ONE colour to carry. mystery/j4hj (Back to Base) paints two, party/u9fx
+       (Last2) a rainbow, background/u7nc (End) two. Over those a band can only
+       brighten whatever the bed already is, and no single offset is right for
+       both halves - so those sections get no hue at all. Better a layer that
+       keeps the bed's colour than one confidently pushed to the wrong one. */
+    const es=((pre.ring1||{}).effects||[]), cc=es.filter(e=>e.const_color);
+    base=(cc.length===1&&!es.some(e=>e.rainbow))?cc[0].const_color.color.hue:null;}
+  // where the section's own shift leaves that hue. A section that sweeps gets
+  // the middle of the sweep, so a layer sits right on average rather than at
+  // one end of it.
+  const shift=s.hueStops?(s.hueStops[0][1]+s.hueStops.at(-1)[1])/2:(s.hue||0);
+  bedHue[i]=base==null?null:((base+shift)%1+1)%1;
   if(s.brightStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),timed_brightness:{mult_factor_decrease:lin(s.brightStops[0][1],s.brightStops.at(-1)[1])}});
   if(s.hue!==undefined||s.hueStops) add(RINGS,'section modifiers',{effect_config:cfg('all',a,b),hue:{offset:s.hueStops?lin(s.hueStops[0][1],s.hueStops.at(-1)[1]):K(s.hue)}});
 }
@@ -72,27 +98,59 @@ for(const [id,spec] of Object.entries(plan.elements)){
       // let the controller repeat it, instead of spelling out the whole section.
       const loops=Math.max(1,Math.round((B[i+1]-B[i])/16000));
       const n=Math.max(2,Math.round(changes(spec,B[i]/1000,B[i+1]/1000)/loops));
-      add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:cfg('rad',B[i],B[i+1],{repeat_num:loops,repeat_start:0,repeat_end:1}),
+      const hc=cfg('rad',B[i],B[i+1],{repeat_num:loops,repeat_start:0,repeat_end:1});
+      add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
         snake_brightness:{head:envelope(n),tail_length:K(spec.half??0.17),cyclic:false,mult_factor_increase:K(spec.amount??0.8)}});
+      /* The colour rides the same journey on a quarter of the control points.
+         The envelope is by far the most expensive thing a halo buys - about 105
+         function nodes against 3 for an ordinary snake - and the hue needs it
+         far less than the brightness does. A halo's hue never changes; the
+         envelope is only there to keep the offset on the band. Where a coarse
+         envelope is wrong, it tints bed pixels just outside the band, and those
+         pixels are dim, so the error lands where there is little light to show
+         it. A hue that never arrives is the whole complaint; a hue a pixel wide
+         of the band is invisible. */
+      const o=toHue(spec.hue,i);
+      if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
+        snake_hue:{head:envelope(Math.max(2,Math.round(n/4))),tail_length:K(spec.half??0.17),cyclic:false,offset_factor:K(o)}});
     } continue; }
-  if(spec.effect==='bloom'){ for(let i=0;i<16;i++) if(onIn(key,i))
-      add(RINGS,'blooms',{effect_config:cfg('all',B[i],B[i+1],{repeat_num:Math.max(1,Math.round((B[i+1]-B[i])/((spec.barSec||2)*(spec.bars||1)*1000))),repeat_start:0,repeat_end:1}),
-        timed_brightness:{mult_factor_increase:{sin:{min:0,max:spec.amount??0.5,phase:-0.25,repeats:1}}}}); continue; }
+  if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
+      const bc=cfg('all',B[i],B[i+1],{repeat_num:Math.max(1,Math.round((B[i+1]-B[i])/((spec.barSec||2)*(spec.bars||1)*1000))),repeat_start:0,repeat_end:1});
+      add(RINGS,'blooms',{effect_config:bc,
+        timed_brightness:{mult_factor_increase:{sin:{min:0,max:spec.amount??0.5,phase:-0.25,repeats:1}}}});
+      // a bloom swells over the whole ring at once, so its colour swells with
+      // it on the same sin rather than on a snake
+      const o=toHue(spec.hue,i);
+      if(!colourless(o)) add(RINGS,'bloom hue',{effect_config:bc,
+        timed_hue:{offset_factor:{sin:{min:0,max:o,phase:-0.25,repeats:1}}}});
+    } continue; }
   const list=spec.notes||spec.times||spec.hits||spec.segs||[]; let walk=0;
   const seg={figure:'rad',quarter:'arc',pipering:'centric',spoke:'ind'}[spec.effect]||'all';
+  // a pipering glides its hue with pitch, so one event takes the middle of it
+  const own=spec.hue??((spec.hueLow!=null&&spec.hueHigh!=null)?(spec.hueLow+spec.hueHigh)/2:null);
   for(const e of list){ const ms=Array.isArray(e)?e[0]:e; const i=secAt(ms);
     if(i<0||!onIn(key,i)) continue;
     const len=Array.isArray(e)&&e.length>1&&e[1]>5?e[1]:400;
-    add(spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS,`${id} (${spec.effect})`,
-      {effect_config:cfg(seg,ms,ms+len),snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K(spec.amount??0.7)}});}
+    const who=spec.effect==='spoke'?[RINGS[(walk++)%12]]:RINGS, ec=cfg(seg,ms,ms+len);
+    add(who,`${id} (${spec.effect})`,
+      {effect_config:ec,snake_brightness:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,mult_factor_increase:K(spec.amount??0.7)}});
+    // the same snake on the hue channel: only the pixels the figure lights turn
+    const o=own==null?null:toHue(own,i);
+    if(!colourless(o)) add(who,`${id} hue`,
+      {effect_config:ec,snake_hue:{head:lin(0,1),tail_length:K(spec.tail??0.3),cyclic:false,offset_factor:K(o)}});}
 }
 // --- cues -------------------------------------------------------------------
-for(const c of plan.cues){ if(secAt(c.ms)<0) continue; const a=c.ms,b=c.ms+(c.durMs??700);
+for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue; const a=c.ms,b=c.ms+(c.durMs??700);
   if(c.effect==='rain'){
     add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55))}});
     add(RINGS,'cues',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K(c.amount??0.9)}});
-  } else add(RINGS,'cues',{effect_config:cfg(c.effect==='cross'?'updown':'all',a,b),
-    snake_brightness:{head:lin(0,1),tail_length:K(0.3),cyclic:false,mult_factor_increase:K(c.amount??0.6)}});
+  } else { const ec=cfg(c.effect==='cross'?'updown':'all',a,b);
+    add(RINGS,'cues',{effect_config:ec,
+      snake_brightness:{head:lin(0,1),tail_length:K(0.3),cyclic:false,mult_factor_increase:K(c.amount??0.6)}});
+    // a cue's hueShift is already an offset; a cue's hue is a colour to reach
+    const o=c.hueShift!=null?c.hueShift:(c.hue!=null?toHue(c.hue,ci):null);
+    if(!colourless(o)) add(RINGS,'cue hue',{effect_config:ec,
+      snake_hue:{head:lin(0,1),tail_length:K(0.3),cyclic:false,offset_factor:K(o)}});}
 }
 fs.writeFileSync(path.join(HERE,'lalitha.sequence.json'),JSON.stringify({sequence:Object.fromEntries(RINGS.map(r=>['ring'+r,{effects:seq[r],duration_ms:P.durationMs,num_repeats:1}]))}));
 fs.writeFileSync(path.join(HERE,'tally.json'),JSON.stringify(tally,null,1));

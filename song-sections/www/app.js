@@ -1471,13 +1471,28 @@ function haloPoints(spec, aMs, bMs) {
     prev = v;
   }
   const loops = Math.max(1, Math.round((bMs - aMs) / LOOP_MS));
-  // the radius does not jump between classes, it glides: every change is a ramp,
-  // and a ramp needs a point to leave the old value and one to arrive at the new.
-  // Counting only the changes under-reports the journey by about half.
-  return Math.max(2, 2 * Math.round(changes / loops) + 1);
+  /* The radius does not jump between classes, it glides: every change is a ramp,
+     needing a point to leave the old value and one to arrive at the new.
+     Even then this count is low. It looks only at note onsets, while the real
+     journey is smoothed over glideSec and holdSec and changes between notes
+     too. Measured against the faithful 20 Hz count over Lalitha's nine halos
+     (`node budget/halopts.mjs`) this comes out low by 1.20x to 2.52x, averaging
+     1.8x, and the halos are the most expensive thing on a ring - so the badge
+     carries that 1.8x rather than a number it cannot stand behind. Over the
+     whole song that lands about 4% above the faithful total, which is the
+     direction a budget warning should err in. */
+  return Math.max(2, Math.round(1.8 * (2 * Math.round(changes / loops) + 1)));
 }
 // a journey of `pts` points is a balanced comb2 tree over fixed_windows
 const envNodes = pts => 3 * pts - 1;
+/* Every hue effect the controllers have is an offset, so a layer's colour costs
+   nothing when it already matches the bed under it, and one more effect when it
+   does not. The converter in budget/ decides this the same way, and the meter
+   has to agree with it or the number here means nothing. */
+const shortWay = d => ((d % 1) + 1.5) % 1 - 0.5;
+const colourless = o => o == null || Math.abs(o) < 0.02;
+const ownHue = spec => spec.hue ?? ((spec.hueLow != null && spec.hueHigh != null)
+  ? (spec.hueLow + spec.hueHigh) / 2 : null);
 const envDepth = pts => Math.ceil(Math.log2(Math.max(2, pts))) + 3;
 
 /** What one ring would carry, and which rows it is spent on. */
@@ -1485,6 +1500,8 @@ async function ringBudget() {
   const plan = planOf();
   if (!plan || !nSec()) return null;
   let effects = 0, nodes = 0, depth = 0, unknown = 0;
+  const bedHue = [];        // per section, when the bed has one hue to shift
+  const bedRead = [];       // whether the preset was there to read at all
   const rows = [];
   const spend = (label, e, n, d) => {
     effects += e; nodes += n; depth = Math.max(depth, d || 0);
@@ -1495,6 +1512,15 @@ async function ringBudget() {
     const pre = s.preset ? (presetCache.get(s.preset) ?? await getPreset(s.preset)) : null;
     const n = pre ? ((pre.ring1 || {}).effects || []).length : 0;
     if (s.preset && !n) unknown++;
+    // Only a bed with one colour can be shifted onto a layer's hue. Two
+    // const_colors or a rainbow, and a band there can only brighten what is
+    // already under it - the converter in budget/ makes the same call.
+    const es = pre ? ((pre.ring1 || {}).effects || []) : [];
+    const cc = es.filter(e => e.const_color);
+    const shift = s.hueStops ? (s.hueStops[0][1] + s.hueStops.at(-1)[1]) / 2 : (s.hue || 0);
+    bedRead[s.i] = !!pre;
+    bedHue[s.i] = (cc.length === 1 && !es.some(e => e.rainbow))
+      ? ((cc[0].const_color.color.hue + shift) % 1 + 1) % 1 : null;
     spend('bed ' + (P.labels[s.i] ?? s.i), n, n * 2, 4);
     let mods = 0;
     if (s.brightStops) mods++;
@@ -1502,6 +1528,13 @@ async function ringBudget() {
     if (s.sat !== undefined && s.sat !== 1) mods++;
     spend('', mods, mods * 2, 4);
   }
+  // A bed we could not read is assumed to need colour; a bed that has no single
+  // hue cannot take one at all. This badge is allowed to be pessimistic, never
+  // optimistic, so the two cases must not be confused.
+  const tints = (target, i) => target == null ? false
+    : !bedRead[i] ? true
+    : bedHue[i] == null ? false
+    : !colourless(shortWay(target - bedHue[i]));
   // the elements
   const lv = plan.staging?.levels || {};
   for (const [id, spec] of Object.entries(plan.elements || {})) {
@@ -1512,30 +1545,51 @@ async function ringBudget() {
         if ((row[i] || 0) <= 0) continue;
         const pts = haloPoints(spec, bounds[i] * 1000, bounds[i + 1] * 1000);
         spend(`${id} · ${P.labels[i] ?? i}`, 1, envNodes(pts) + 2, envDepth(pts));
+        // the colour rides the same journey on a quarter of the control points
+        if (tints(spec.hue, i)) {
+          const hp = Math.max(2, Math.round(pts / 4));
+          spend(`${id} · ${P.labels[i] ?? i} colour`, 1, envNodes(hp) + 2, envDepth(hp));
+        }
       }
       continue;
     }
     if (spec.effect === 'bloom') {
-      let on = 0;
-      for (let i = 0; i < nSec(); i++) if ((row[i] || 0) > 0) on++;
+      let on = 0, lit = 0;
+      for (let i = 0; i < nSec(); i++) {
+        if ((row[i] || 0) <= 0) continue;
+        on++; if (tints(spec.hue, i)) lit++;
+      }
       spend(id, on, on * 2, 4);
+      spend(id + ' colour', lit, lit, 4);       // one sin on the hue channel
       continue;
     }
     const list = spec.notes || spec.times || spec.hits || spec.segs || spec.events || [];
-    let hits = 0;
+    const own = ownHue(spec);
+    let hits = 0, lit = 0;
     for (const e of list) {
       const ms = Array.isArray(e) ? e[0] : e;
       const i = sectionAt(ms / 1000);
-      if (i >= 0 && (row[i] || 0) > 0) hits++;
+      if (i < 0 || (row[i] || 0) <= 0) continue;
+      hits++; if (tints(own, i)) lit++;
     }
     // a spoke is one tick stepping round the installation: it lands on one ring
-    const mine = spec.effect === 'spoke' ? Math.ceil(hits / 12) : hits;
+    const share = n => spec.effect === 'spoke' ? Math.ceil(n / 12) : n;
+    const mine = share(hits), colour = share(lit);
     spend(id, mine, mine * 3, 5);
+    spend(id + ' colour', colour, colour * 3, 5);
   }
   // the cues
-  let cue = 0;
-  for (const c of plan.cues || []) if (sectionAt(c.ms / 1000) >= 0) cue += c.effect === 'rain' ? 2 : 1;
+  let cue = 0, cueColour = 0;
+  for (const c of plan.cues || []) {
+    const i = sectionAt(c.ms / 1000);
+    if (i < 0) continue;
+    cue += c.effect === 'rain' ? 2 : 1;
+    // a cue's hueShift is already an offset; a cue's hue is a colour to reach
+    if (c.effect !== 'rain' &&
+        (c.hueShift != null ? !colourless(c.hueShift) : tints(c.hue ?? null, i))) cueColour++;
+  }
   spend('cues', cue, cue * 3, 5);
+  spend('cue colour', cueColour, cueColour * 3, 5);
   rows.sort((a, b) => b[1] - a[1]);
   return { effects, nodes, depth, unknown, rows };
 }

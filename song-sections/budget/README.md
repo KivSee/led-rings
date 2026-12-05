@@ -33,18 +33,46 @@ ring would carry. `gate.mjs` runs Amir's own checks over it.
 shows how many control points a halo's radius journey needs, what simplifying it
 would cost, and whether the journey repeats on the song's 16 s loop.
 
+    node halopts.mjs
+
+compares the tool's cheap halo estimate against the faithful 20 Hz count, per
+halo. The toolbar badge multiplies its own count by the average ratio this
+prints, so that it errs high rather than low; re-run it if either count
+changes.
+
 `compact.ts` and `depth.ts` are his files, copied so these run without
 installing the repo. `compact.ts` is byte-identical apart from a removed
 type-only import; `depth.ts` holds `functionDepth` and `MAX_FUNCTION_DEPTH`
 verbatim. **If his limits change, copy them again.**
 
+## Colour
+
+Every hue effect the controllers have is an **offset**: `hue`, `timed_hue`,
+`snake_hue` and `position_hue` all carry `offset_factor`. Only `const_color`
+names a hue outright, and that would wipe the bed it lands on. So a layer cannot
+say *I am orange*; it can only push the bed's hue toward orange, which means it
+has to know what the bed under it is.
+
+Each layer therefore costs a second effect - the same snake, on the hue channel -
+and the converter works out `layer hue - bed hue` the short way round the circle.
+Two consequences:
+
+- **A layer already the bed's colour costs nothing.** Below 0.02 of the circle
+  an offset is dropped.
+- **A bed with more than one hue cannot take one.** `mystery/j4hj` (Back to
+  Base) paints two colours, `background/u7nc` (End) two, `party/u9fx` (Last2) a
+  rainbow. No single offset is right for both halves, so layers in those three
+  sections keep the bed's own colour and get no hue at all. A cue's `hueShift`
+  still applies there, because a relative nudge needs no knowledge of the bed.
+
 ## What the model does and does not claim
 
 It emits effects of the real kinds, in the shape the catalogue prescribes, so
 the **counts, the depth and the node totals are real**. It does not claim each
-effect looks like the browser layer it stands for.
+effect looks like the browser layer it stands for - in particular it carries
+each layer's hue but not its saturation.
 
-Two things to know before trusting a number:
+Three things to know before trusting a number:
 
 - **A halo is one band, not a burst per note.** Its radius glides with the
   melody-to-bass interval, so it costs one effect and a control point per
@@ -55,5 +83,20 @@ Two things to know before trusting a number:
   (`../WIPE-PROPOSAL.md`, a single `snake_brightness`). The rest are counted as
   one snake each, the cheapest honest guess, so the real number can only be
   higher.
+- **A halo's colour rides a coarser envelope than its brightness** - a quarter
+  of the control points. The envelope is the most expensive thing a halo buys,
+  about 105 function nodes against 3 for an ordinary snake, and a halo's hue
+  never changes; the envelope is only there to keep the offset on the band.
+  Where a coarse envelope is wrong it tints bed pixels just outside the band,
+  and those are dim, so the error lands where there is little light to show it.
 
-Last run, Lalitha: **509 effects, depth 9, 2190 function nodes.** It fits.
+Last run, Lalitha: **804 effects, depth 9, 3287 function nodes.** It fits.
+
+## One check it does not pass
+
+`gate.mjs` also prints the JSON nesting depth, and Lalitha sits at 20 against
+the `depth > 10` throw in `children.ts`. This is **not** the hard limit every
+send runs - `checkFunctionDepth` in `sequence.ts` passes at 9 - but a song built
+the way `children.ts` builds one would be refused. It comes from the halo's
+balanced `comb2` tree and predates the colour work: the 509-effect run before it
+reported the same 20. Worth settling with Amir before a real send.
