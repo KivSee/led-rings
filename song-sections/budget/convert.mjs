@@ -152,6 +152,14 @@ for(const c of plan.cues){ const ci=secAt(c.ms); if(ci<0) continue; const a=c.ms
     if(!colourless(o)) add(RINGS,'cue hue',{effect_config:ec,
       snake_hue:{head:lin(0,1),tail_length:K(0.3),cyclic:false,offset_factor:K(o)}});}
 }
-fs.writeFileSync(path.join(HERE,'lalitha.sequence.json'),JSON.stringify({sequence:Object.fromEntries(RINGS.map(r=>['ring'+r,{effects:seq[r],duration_ms:P.durationMs,num_repeats:1}]))}));
+/* The shape a send actually takes: one key per thing at the top level, each
+   {duration_ms, num_repeats, effects}. That is how all eleven files in
+   led-rings/pi-sequences/sequences are written, and how sequence.ts reads one -
+   `for (const [thing, sequence] of Object.entries(sequencePerThing))`. There is
+   no "sequence" wrapper around it. This file used to carry one, which made it
+   something to reshape before it could go anywhere. */
+fs.writeFileSync(path.join(HERE,'lalitha.sequence.json'),
+  JSON.stringify(Object.fromEntries(RINGS.map(r=>['ring'+r,
+    {duration_ms:P.durationMs,num_repeats:1,effects:seq[r]}]))));
 fs.writeFileSync(path.join(HERE,'tally.json'),JSON.stringify(tally,null,1));
 console.log('ring1 effects: '+seq[1].length);

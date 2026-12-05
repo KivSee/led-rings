@@ -1,10 +1,23 @@
-# Does this song fit on the rings?
+# The sequence, and whether it fits on the rings
+
+`convert.mjs` turns a song in `../projects/` into **a sequence you can send**:
+one key per thing at the top level, each `{duration_ms, num_repeats, effects}`,
+the same shape as every file in `../../pi-sequences/sequences`. No wrapper, no
+reshaping. Write it, check it, send it.
+
+    node convert.mjs Lalitha        # -> lalitha.sequence.json, ready to send
+
+It is not committed - it is 3 MB of generated JSON and one command rebuilds it.
+
+**It carries every layer the tool shows**, not only the section beds: the
+figures, spokes, quarter-runs, pipe rings, halos, blooms and cues, each with its
+own colour. What it does not carry is listed under *What the model does and does
+not claim* below - read that before trusting it on a wall.
 
 The browser preview will draw anything. The ring controllers will not: a
 controller decodes a whole song as one list of effects per ring, on a fixed
-stack, and it has hard room for it.
-
-These scripts answer the question with Amir's own numbers rather than a guess.
+stack, and it has hard room for it. `gate.mjs` answers that question with
+Amir's own code rather than a guess, over every ring and reporting the heaviest.
 The live meter in the tool's toolbar (`rings NN%`) is a cheap running estimate;
 this folder is the slow, faithful check behind it.
 
@@ -25,8 +38,9 @@ For scale, the songs that ship in the repo sit at 160–280 effects per ring.
     node --experimental-strip-types gate.mjs
 
 `convert.mjs` reads `../projects/<Song>.json` and the presets from
-`../../led-rings/presets`, and writes `lalitha.sequence.json` — the effects one
-ring would carry. `gate.mjs` runs Amir's own checks over it.
+`../../led-rings/presets`, and writes `lalitha.sequence.json` in the send shape.
+`gate.mjs` runs Amir's own checks over every ring in it and reports the
+heaviest - a send is refused per thing, so that is the ring that decides.
 
     node --experimental-strip-types halo-journey.mjs
 
@@ -83,6 +97,11 @@ Three things to know before trusting a number:
   (`../WIPE-PROPOSAL.md`, a single `snake_brightness`). The rest are counted as
   one snake each, the cheapest honest guess, so the real number can only be
   higher.
+- **The three streams emit nothing.** `kick`, `perc` and `hats`, the layers the
+  drums drive, have no recipe here at all.
+- **A row's level is read as on or off**, not as the 0-100 it is, and the debut
+  duck and the mute/solo switches are not applied.
+- **Saturation is not carried**, only hue. Every layer keeps the bed's.
 - **A halo's colour rides a coarser envelope than its brightness** - a quarter
   of the control points. The envelope is the most expensive thing a halo buys,
   about 105 function nodes against 3 for an ordinary snake, and a halo's hue
