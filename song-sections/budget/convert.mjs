@@ -168,6 +168,7 @@ function changes(spec,a,b){
    The fidelity is bought by cutting the section shorter instead. */
 const HARMONICS = 6;
 const PIECE_MS = 40000;        // no fit is stretched further than this
+const hold = spec => spec.holdSec ?? 1.6;
 const haloHead = (spec, aMs, spanMs, shift) => {
   const fit = fitHarmonics(radiusSampler(spec), aMs/1000, spanMs/1000, HARMONICS, 512);
   if (!fit) return null;
@@ -347,19 +348,37 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
 
          Saturation is not carried for a halo: it would want a third copy of
          the same ten-term head, and effects and nodes are both short. */
-      const pieces=Math.max(1,Math.ceil((B[i+1]-B[i])/PIECE_MS));
+      /* A halo only exists while both voices do. haloLayer gives up when
+         neither melody nor bass has sounded within `hold`, and in Last2 that
+         is most of the section - the tool is dark there and this was shining
+         through it at full amount, which made Last2 the worst section in the
+         song by a distance. The halo now runs only over the spans where the
+         music is actually there; short gaps are bridged, since `hold` bridges
+         them in the tool too. */
+      const probe=radiusSampler(spec);
+      const HZ=10, GAP=hold(spec)*1000;
+      const spans=[]; let open=null;
+      for(let ms=B[i]; ms<B[i+1]; ms+=1000/HZ){
+        if(probe(ms/1000)!=null){ if(!open) open={a:ms,b:ms}; else open.b=ms; }
+        else if(open && ms-open.b>GAP){ spans.push(open); open=null; }
+      }
+      if(open) spans.push(open);
       const o=toHue(hueOf(spec,i),i);
       const skirt=spec.skirt??0.34, band=Math.min(1,2*skirt);
       const breathAvg=1-(spec.breath??0.25)/2;
-      for(let q=0;q<pieces;q++){
-        const w0=B[i]+(B[i+1]-B[i])*q/pieces, w1=B[i]+(B[i+1]-B[i])*(q+1)/pieces;
-        const head=haloHead(spec,w0,w1-w0,skirt); if(!head) continue;
-        const hc=cfg('rad',w0,w1);
-        add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
-          snake_brightness:{head,tail_length:K(band),cyclic:false,
-            mult_factor_increase:K((spec.amount??0.8)*g*breathAvg)}});
-        if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
-          snake_hue:{head,tail_length:K(band),cyclic:false,offset_factor:K(o)}});
+      for(const sp of spans){
+        const w=Math.min(B[i+1],sp.b+GAP)-sp.a; if(w<400) continue;
+        const pieces=Math.max(1,Math.ceil(w/PIECE_MS));
+        for(let q=0;q<pieces;q++){
+          const w0=sp.a+w*q/pieces, w1=sp.a+w*(q+1)/pieces;
+          const head=haloHead(spec,w0,w1-w0,skirt); if(!head) continue;
+          const hc=cfg('rad',w0,w1);
+          add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
+            snake_brightness:{head,tail_length:K(band),cyclic:false,
+              mult_factor_increase:K((spec.amount??0.8)*g*breathAvg)}});
+          if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
+            snake_hue:{head,tail_length:K(band),cyclic:false,offset_factor:K(o)}});
+        }
       }
     } continue; }
   if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
