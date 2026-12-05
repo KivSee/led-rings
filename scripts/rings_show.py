@@ -17,8 +17,14 @@ Cycle (the live show opens with the first song of the order, then step 1)
      (boxes off), then the next trigger.
   5. No second chip in time: A is forgotten and the trigger we were on resumes with
      the time it had left.
-  RFID is ignored while agent_story or a song plays, and in the pause after a song. Brightness is left to the
-  retained "brightness" topic (Home Assistant); this script never touches it.
+  RFID is ignored while agent_story or a song plays, and in the pause after a song.
+
+Brightness: the rings take the retained MQTT "brightness" topic ({"global_brightness": 0-1}; 0.1 until one comes).
+  The control page's slider sets it, and when let go also sets the retained "manual_brightness" topic, which Home
+  Assistant's Brightness slider follows. A move of Home Assistant's slider (published on manual_brightness) is passed
+  on to "brightness" (this script is the relay, as rings_of_power.py and brightness_control.py were). The broker keeps
+  no retained messages over a restart, so the level is also kept in SETTINGS_FILE and published at start when the
+  broker has none.
 
 Control page (http://<pi>:SHOW_UI_PORT/): shows what plays and the next song.
   Play now: during a trigger phase (or the pause after a song), ends it and plays the next song at once.
@@ -30,7 +36,15 @@ Control page (http://<pi>:SHOW_UI_PORT/): shows what plays and the next song.
     out of the order. The next song is rolled ahead, so the page shows what will really play; changing a chance or
     the order rolls again. A song that is playing when set to 0 plays on.
   Order: drag the songs to reorder them; the order goes on from the song that was next.
-  Order and chances are kept in SETTINGS_FILE across restarts (SONG_ORDER is the default order).
+  Pause: the show lets go of the rings, for working on other things without killing the script. Nothing is sent
+    (no triggers, no songs, no re-send when the trigger topic goes empty), chips are ignored and the boxes go off;
+    what plays goes on until something else replaces it. The page shows what the rings play meanwhile. Resume starts
+    a trigger phase (the next one if a song was cut); Play now while paused plays the next song. Settings still work.
+  Volume: the Pi's sound card volume (amixer -M, VOLUME_CARD / VOLUME_CONTROL: the HiFiBerry DAC's Digital control,
+    which wavplayeralsa plays through) and mute. Set from the page, it is applied again when the script starts.
+  Brightness: see above.
+  Order, chances, pause, volume and brightness are kept in SETTINGS_FILE across restarts (SONG_ORDER is the default order), so
+  a paused show stays paused after a restart or a reboot.
 
 Pair -> song uses rendezvous hashing over the two chip UIDs (order-independent), over PAIR_SONGS (the chances
 don't apply): a pair always gets the same song, pairs spread evenly over the songs, and adding a song later only
@@ -50,6 +64,8 @@ import json
 import os
 import queue
 import random
+import re
+import subprocess
 import sys
 import threading
 import time
@@ -74,12 +90,20 @@ TRIGGER_SERVICE_URL = os.environ.get("TRIGGER_SERVICE_URL", "http://localhost:80
 MQTT_BROKER = os.environ.get("MQTT_BROKER", "localhost")
 MQTT_TRIGGER_TOPIC = "trigger"
 MQTT_RFID_TOPIC = "sensors/rfid"
+MQTT_BRIGHTNESS_TOPIC = "brightness"                # what the rings take
+MQTT_MANUAL_BRIGHTNESS_TOPIC = "manual_brightness"  # Home Assistant's slider (both ways)
+BRIGHTNESS_FIELD = "global_brightness"
+BRIGHTNESS_SAVE_AFTER = 2.0   # seconds the brightness has to stay put before it is written to SETTINGS_FILE
 NUM_BOXES = 5
 DEVICE_QUIET_SECONDS = 20  # rings report every 5 s; this long without a report shows them as quiet
 SHOW_UI_PORT = int(os.environ.get("SHOW_UI_PORT", "8090"))
 SETTINGS_FILE = os.environ.get("SHOW_SETTINGS_FILE", os.path.expanduser("~/rings_show_settings.json"))
 # the on/off list from before the chances: its songs start at 0 % when there is no SETTINGS_FILE yet
 DISABLED_FILE = os.environ.get("SHOW_DISABLED_FILE", os.path.expanduser("~/rings_show_disabled.json"))
+# the volume knob: the songs play through ALSA card 0 (HiFiBerry DAC+), whose hardware volume is "Digital"
+VOLUME_CARD = os.environ.get("SHOW_VOLUME_CARD", "0")
+VOLUME_CONTROL = os.environ.get("SHOW_VOLUME_CONTROL", "Digital")
+VOLUME_REFRESH_SECONDS = 3.0  # re-read the volume this often (it can be changed outside the page, e.g. alsamixer)
 
 # Box LEDs (esp32-Kivsee-box/include/LED_control.h): master_state 0 = off, 1 = confetti
 # (random warm sparkles), 2 = color: color 1-5 solid hue with a chasing glow, color > 127
@@ -138,11 +162,32 @@ def load_settings(path, disabled_path=None):
     return order, chances
 
 
-def save_settings(path, order, chances):
+def load_saved(path):
+    """The rest of the settings file: {"paused": bool, "volume": {"percent", "muted"}, "brightness": 0-1}, the keys
+    that are there."""
+    saved = _read_json(path)
+    out = {}
+    if isinstance(saved, dict):
+        if isinstance(saved.get("paused"), bool):
+            out["paused"] = saved["paused"]
+        v = saved.get("volume")
+        if isinstance(v, dict) and isinstance(v.get("percent"), int) and not isinstance(v.get("percent"), bool) \
+                and 0 <= v["percent"] <= 100:
+            out["volume"] = {"percent": v["percent"], "muted": v.get("muted") is True}
+        b = saved.get("brightness")
+        if isinstance(b, (int, float)) and not isinstance(b, bool) and 0 <= b <= 1:
+            out["brightness"] = b
+    return out
+
+
+def save_settings(path, order, chances, **extra):
+    """Write the order and chances, and the extra keys that aren't None (paused, volume)."""
+    data = {"order": order, "chances": chances}
+    data.update({k: v for k, v in extra.items() if v is not None})
     try:
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"order": order, "chances": chances}, f, indent=1)
+            json.dump(data, f, indent=1)
         os.replace(tmp, path)
     except OSError as e:
         log(f"could not save the song order and chances: {e}")
@@ -151,7 +196,7 @@ def save_settings(path, order, chances):
 # --- the show state machine (no I/O: actions are injected, time is passed in) ---
 
 class Show:
-    def __init__(self, actions, now, start_with_song=False, chances=None, order=None, rng=None):
+    def __init__(self, actions, now, start_with_song=False, chances=None, order=None, rng=None, paused=False):
         self.a = actions
         # the song order and each song's chance in % (control page); 0 = off
         self.order = list(order) if order and sorted(order) == sorted(SONG_ORDER) else list(SONG_ORDER)
@@ -159,7 +204,7 @@ class Show:
         self.chances.update({s: c for s, c in (chances or {}).items() if s in self.chances})
         self.rng = rng or random.Random()
         self._roll = None                # (key, (song, order_idx after it)): the next order song, rolled ahead
-        self.mode = "trigger"            # trigger | agent | story | song | gap (dark pause after a song)
+        self.mode = "trigger"            # trigger | agent | story | song | gap (dark pause after a song) | paused
         self.gap_until = None            # when the pause after a song ends
         self.trig_idx = 0
         self.phase_left = PHASE_SECONDS  # seconds left in the current trigger phase
@@ -175,7 +220,13 @@ class Show:
         self.expect_seen = False
         self.expect_since = 0.0
         self.last_trigger_sent = -1e9
-        if start_with_song:
+        self.on_air = None               # what the trigger topic says the rings play (whoever started it)
+        if paused:
+            # paused (kept from before a restart): send nothing; resume starts the first trigger
+            self.mode = "paused"
+            self._boxes("off")
+            log("show paused (resume on the control page)")
+        elif start_with_song:
             # the song's end advances trig_idx, so start one before the first trigger
             self.trig_idx = -1
             self.phase_since = None
@@ -284,8 +335,9 @@ class Show:
     def on_chip(self, now, uid):
         # The box halts each chip after reading it, so one tap = one message.
         uid = str(uid)
-        if self.mode in ("story", "song", "gap"):
-            log(f"chip {uid} ignored ({'pause after a song' if self.mode == 'gap' else self.mode + ' playing'})")
+        if self.mode in ("story", "song", "gap", "paused"):
+            why = {"gap": "pause after a song", "paused": "show paused"}.get(self.mode, self.mode + " playing")
+            log(f"chip {uid} ignored ({why})")
             return
         if self.chip_a is None:
             # first chip: agent now, trigger clock paused
@@ -309,6 +361,7 @@ class Show:
 
     def on_trigger_status(self, now, name):
         """name = trigger_name on the 'trigger' topic, or None for {}."""
+        self.on_air = name
         if self.expect is not None:
             if name == self.expect:
                 self.expect_seen = True
@@ -344,10 +397,11 @@ class Show:
 
     # -- control page --
     def play_now(self, now):
-        """Cut the trigger phase (or the pause after a song) and play the next song. Only between songs."""
-        if self.mode not in ("trigger", "gap"):
+        """Cut the trigger phase (or the pause after a song) and play the next song. Only between songs, or while
+        paused (which ends the pause)."""
+        if self.mode not in ("trigger", "gap", "paused"):
             return False, f"not between songs ({self.mode} playing)"
-        if self.mode == "gap":
+        if self.mode in ("gap", "paused"):
             self.trig_idx -= 1  # the song's end moves the rotation on again
         self._forget_chip()
         self.phase_since = None
@@ -361,6 +415,8 @@ class Show:
         to the trigger we were on, with its time left, dropping the chip and the pair song."""
         if self.mode == "trigger":
             return False, "nothing playing"
+        if self.mode == "paused":
+            return False, "the show is paused"
         if self.mode == "gap":
             log("pause after the song skipped (control page)")
             self._start_trigger(now, fresh=True)
@@ -377,6 +433,33 @@ class Show:
         else:
             self._start_trigger(now, fresh=False)
         return True, f"stopped {song}"
+
+    def pause(self, now):
+        """Let go of the rings: send nothing until resume. What plays goes on (the show doesn't watch it any more);
+        a chip and a pair song are dropped. trig_idx stays on the trigger to resume with: the next one if a song
+        was cut (it counts as played), the same one if a trigger, agent or agent_story was."""
+        if self.mode == "paused":
+            return False, "already paused"
+        if self.mode == "song" and self.expect:
+            self.last_song = self.expect
+            self.trig_idx += 1
+        self.expect = None
+        self.pair_song = None
+        self._forget_chip()
+        self.phase_since = None
+        self.gap_until = None
+        self.mode = "paused"
+        self._boxes("off")
+        log("show paused (control page)")
+        return True, "paused"
+
+    def resume(self, now):
+        """Back to the show: a trigger phase with a full phase."""
+        if self.mode != "paused":
+            return False, "not paused"
+        log("show resumed (control page)")
+        self._start_trigger(now, fresh=True)
+        return True, "resumed"
 
     def set_next(self, song):
         """Pick the next song: it plays for sure, whatever its chance (0 included)."""
@@ -417,9 +500,11 @@ class Show:
             phase_left = max(0.0, self.phase_left - self._phase_elapsed(now))
         return {
             "mode": self.mode,
+            "paused": self.mode == "paused",
+            "on_air": self.on_air,
             "trigger": self.trigger_name() if self.mode == "trigger" else None,
             "playing": self.expect if self.mode not in ("trigger", "gap") else None,
-            "trigger_next": self.trigger_name() if self.mode == "gap" else None,
+            "trigger_next": self.trigger_name() if self.mode in ("gap", "paused") else None,
             "phase_left": phase_left,
             "phase_paused": self.mode == "trigger" and self.phase_since is None,
             "waiting_chip": self.chip_a is not None,
@@ -528,6 +613,135 @@ class Devices:
         return sorted(out, key=lambda x: (order.get(x["kind"], 3), num(x["name"]), x["name"]))
 
 
+def parse_amixer(text):
+    """{percent, db, muted} from `amixer sget/sset` output (its first channel line), or None."""
+    m = re.search(r"\[(\d+)%\](?:\s*\[(-?[\d.]+)dB\])?(?:\s*\[(on|off)\])?", text or "")
+    if not m:
+        return None
+    return {"percent": int(m.group(1)), "db": float(m.group(2)) if m.group(2) else None, "muted": m.group(3) == "off"}
+
+
+def _run_amixer(args):
+    r = subprocess.run(args, capture_output=True, text=True, timeout=3)
+    if r.returncode:
+        raise OSError((r.stderr or "").strip() or f"amixer exit code {r.returncode}")
+    return r.stdout
+
+
+class Volume:
+    """The sound card volume through amixer. -M: the percent is mapped to how loud it sounds (the DAC's raw steps
+    are 0.5 dB, so raw 50 % would be about -52 dB). Used by the show loop only."""
+
+    def __init__(self, card=VOLUME_CARD, control=VOLUME_CONTROL, run=_run_amixer):
+        self.base = ["amixer", "-M", "-c", str(card)]
+        self.control = control
+        self.run = run
+        self.cached = None       # {percent, db, muted}, None if amixer can't be read
+        self.read_at = -1e9
+        self.last_error = None
+
+    def _call(self, *args):
+        try:
+            out = parse_amixer(self.run(self.base + list(args)))
+            if out is None:
+                raise OSError(f"no volume in amixer's answer for '{self.control}'")
+            self.last_error = None
+            return out
+        except (OSError, subprocess.SubprocessError) as e:
+            if str(e) != self.last_error:  # log each new problem once
+                log(f"volume: {e}")
+            self.last_error = str(e)
+            return None
+
+    def get(self, now):
+        if now - self.read_at >= VOLUME_REFRESH_SECONDS:
+            self.read_at = now
+            self.cached = self._call("sget", self.control)
+        return self.cached
+
+    def set(self, percent=None, muted=None, source="control page"):
+        """Set the percent (0-100) and/or mute; (ok, message)."""
+        args = []
+        if percent is not None:
+            if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not 0 <= percent <= 100:
+                return False, "the volume has to be 0-100"
+            args.append(f"{int(round(percent))}%")
+        if muted is not None:
+            if not isinstance(muted, bool):
+                return False, "muted has to be true or false"
+            args.append("mute" if muted else "unmute")
+        if not args:
+            return False, "nothing to set"
+        out = self._call("sset", self.control, *args)
+        if out is None:
+            return False, f"could not set the volume: {self.last_error}"
+        self.cached = out
+        log(f"volume {out['percent']} %" + (" (muted)" if out["muted"] else "") + f" ({source})")
+        return True, f"volume {out['percent']} %" + (", muted" if out["muted"] else "")
+
+    def saved(self):
+        """What to keep in the settings file: the volume as last read or set."""
+        return {"percent": self.cached["percent"], "muted": self.cached["muted"]} if self.cached else None
+
+
+def _brightness_of(data):
+    """global_brightness from a brightness message, or None if it isn't a number 0-1."""
+    v = data.get(BRIGHTNESS_FIELD) if isinstance(data, dict) else None
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if 0 <= v <= 1 else None
+
+
+class Brightness:
+    """The rings' global brightness. set() is called by the show loop, on_message by the MQTT thread.
+    publish(topic, payload) sends a retained message."""
+
+    def __init__(self, publish):
+        self.publish = publish
+        self.lock = threading.Lock()
+        self.value = None        # as last set or seen on the brightness topic; None until known
+        self.changed_at = -1e9
+
+    def _send(self, value, to_ha):
+        payload = json.dumps({BRIGHTNESS_FIELD: value})
+        self.publish(MQTT_BRIGHTNESS_TOPIC, payload)
+        if to_ha:
+            self.publish(MQTT_MANUAL_BRIGHTNESS_TOPIC, payload)
+
+    def set(self, value, final=True, source="control page", now=None):
+        """Set the rings' brightness (0-1). final (the slider let go): Home Assistant's slider follows too."""
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+            return False, "the brightness has to be 0-1"
+        value = round(float(value), 3)
+        with self.lock:
+            self.value = value
+            self.changed_at = time.monotonic() if now is None else now
+            self._send(value, final)
+        if final:
+            log(f"brightness {value:.2f} ({source})")
+        return True, f"brightness {round(value * 100)} %"
+
+    def on_message(self, topic, data, now):
+        v = _brightness_of(data)
+        if v is None:
+            return
+        with self.lock:
+            same = self.value is not None and abs(v - self.value) < 0.0005
+            if topic == MQTT_BRIGHTNESS_TOPIC:
+                self.value = v  # what the rings have (our own message back, or someone else's)
+            elif topic == MQTT_MANUAL_BRIGHTNESS_TOPIC and not same:
+                # Home Assistant's slider moved (our own messages come back the same): pass it on to the rings
+                self.value = round(v, 3)
+                self._send(self.value, False)
+                log(f"brightness {self.value:.2f} (Home Assistant)")
+            else:
+                return
+            if not same:
+                self.changed_at = now
+
+
 # --- control page ---------------------------------------------------------------
 
 CONTROL_PAGE = """<!doctype html>
@@ -547,7 +761,22 @@ CONTROL_PAGE = """<!doctype html>
   .controls button { padding: 18px; font-size: 20px; font-weight: 600; }
   #play { flex: 1; background: #2a7; }
   #stop { background: #a33; padding-left: 26px; padding-right: 26px; }
+  #pause { background: #444; padding-left: 18px; padding-right: 18px; }
+  #pause.resume { background: #c80; color: #111; }
   #play:disabled, #stop:disabled { background: #333; color: #777; cursor: default; }
+  .status.paused { outline: 2px solid #c80; background: #2a2210; }
+  .status.paused .mode { color: #fc6; }
+  .levels { background: #1c1c1c; border-radius: 10px; padding: 4px 12px; margin-bottom: 18px; }
+  .level { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .level label { width: 76px; flex: none; font-size: 14px; color: #aaa; }
+  .level input { flex: 1; min-width: 0; accent-color: #2a7; height: 28px; }
+  #brightness input { accent-color: #db6; }
+  .level.muted input { accent-color: #777; }
+  .level .val { width: 64px; flex: none; text-align: right; font-size: 14px; color: #aaa; font-variant-numeric: tabular-nums; }
+  .level .spacer { width: 72px; flex: none; }
+  #mute { width: 72px; flex: none; padding: 7px 0; background: #333; font-size: 14px; }
+  .level.muted #mute { background: #a33; }
+  .level button:disabled { color: #666; cursor: default; }
   h2 { font-size: 14px; color: #888; font-weight: 500; margin: 0 0 8px; }
   .songs { display: grid; gap: 10px; }
   .row { background: #1c1c1c; border-radius: 10px; overflow: hidden; }
@@ -582,8 +811,16 @@ CONTROL_PAGE = """<!doctype html>
 </style></head>
 <body><main>
 <h1>Rings Show</h1>
-<div class="status"><div class="mode" id="mode">connecting...</div><div class="now" id="now"></div><div class="sub" id="sub"></div></div>
-<div class="controls"><button id="play" disabled>Play now</button><button id="stop" disabled>Stop</button></div>
+<div class="status" id="status"><div class="mode" id="mode">connecting...</div><div class="now" id="now"></div><div class="sub" id="sub"></div></div>
+<div class="controls"><button id="play" disabled>Play now</button><button id="stop" disabled>Stop</button><button id="pause">Pause</button></div>
+<div class="levels">
+<div class="level" id="brightness"><label for="bri">Brightness</label>
+<input type="range" id="bri" min="0" max="100" step="1" value="0" disabled><span class="val" id="brival"></span>
+<span class="spacer"></span></div>
+<div class="level" id="volume"><label for="vol">Volume</label>
+<input type="range" id="vol" min="0" max="100" step="1" value="0" disabled><span class="val" id="volval"></span>
+<button id="mute" disabled>Mute</button></div>
+</div>
 <h2>Tap a name to play it next (for sure). The numbers: how likely a song plays when its turn comes (off = never).
 Drag &#x2807; to change the order.</h2>
 <div class="songs" id="songs"></div>
@@ -594,12 +831,18 @@ Drag &#x2807; to change the order.</h2>
 const $ = id => document.getElementById(id);
 let st = null;
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-const LABEL = { trigger: 'Between songs', agent: 'Agent', story: 'Agent story', song: 'Playing song', gap: 'Pause after the song' };
+const LABEL = { trigger: 'Between songs', agent: 'Agent', story: 'Agent story', song: 'Playing song', gap: 'Pause after the song',
+  paused: 'Show paused' };
 
 function render() {
   if (!st) return;
   $('mode').textContent = LABEL[st.mode] || st.mode;
-  if (st.mode === 'trigger') {
+  $('status').classList.toggle('paused', st.paused);
+  document.title = st.paused ? 'Rings Show (paused)' : 'Rings Show';
+  if (st.paused) {
+    $('now').textContent = st.on_air ? 'rings: ' + st.on_air : 'rings idle';
+    $('sub').textContent = 'The show sends nothing and ignores chips. Resume starts ' + st.trigger_next + ', then ' + st.next_song + '.';
+  } else if (st.mode === 'trigger') {
     $('now').textContent = st.trigger;
     $('sub').textContent = (st.phase_paused ? 'paused, ' : '') + fmt(st.phase_left) + ' until ' + st.next_song
       + (st.waiting_chip ? ' (waiting for a second chip)' : '');
@@ -610,10 +853,13 @@ function render() {
     $('now').textContent = st.playing || '';
     $('sub').textContent = st.mode === 'song' ? 'then a background, then ' + st.next_song : 'then the pair song';
   }
-  const between = st.mode === 'trigger' || st.mode === 'gap';
+  const between = st.mode === 'trigger' || st.mode === 'gap' || st.paused;
   $('play').disabled = !between;
   $('play').textContent = between ? 'Play ' + st.next_song + ' now' : 'Play now (between songs only)';
-  $('stop').disabled = st.mode === 'trigger';
+  $('stop').disabled = st.mode === 'trigger' || st.paused;
+  $('pause').textContent = st.paused ? 'Resume' : 'Pause';
+  $('pause').classList.toggle('resume', st.paused);
+  renderLevels();
   if (!drag) $('songs').replaceChildren(...st.songs.map(name => {
     const b = document.createElement('button');
     const playing = st.mode === 'song' && st.playing === name;
@@ -685,6 +931,44 @@ function startDrag(e, row, grip) {
   window.addEventListener('pointercancel', drop);
 }
 
+// Brightness and volume sliders: a slider isn't moved by the polls while it is held; values go out at most every
+// 150 ms while dragging, and the last one (final) when it is let go.
+function levelSlider(id, valId, body) {
+  const el = $(id), s = { held: false, timer: null };
+  el.oninput = () => {
+    s.held = true;
+    $(valId).textContent = el.value + ' %';
+    if (!s.timer) s.timer = setTimeout(() => { s.timer = null; send(...body(+el.value, false)); }, 150);
+  };
+  el.onchange = async () => {
+    clearTimeout(s.timer); s.timer = null;
+    await send(...body(+el.value, true));
+    s.held = false;
+    render();
+  };
+  return s;
+}
+const briSlider = levelSlider('bri', 'brival', (v, final) => ['/api/brightness', { value: v / 100, final }]);
+const volSlider = levelSlider('vol', 'volval', v => ['/api/volume', { percent: v }]);
+function renderLevels() {
+  const b = st.brightness;
+  $('bri').disabled = false;  // also when unknown (no retained brightness yet): setting it is the fix
+  if (!briSlider.held) {
+    $('bri').value = b == null ? 10 : Math.round(b * 100);  // the rings' own default until a value comes
+    $('brival').textContent = b == null ? '? %' : Math.round(b * 100) + ' %';
+  }
+  const v = st.volume;
+  $('vol').disabled = $('mute').disabled = !v;
+  if (!v) { $('volval').textContent = 'none'; return; }
+  $('volume').classList.toggle('muted', v.muted);
+  $('mute').textContent = v.muted ? 'Unmute' : 'Mute';
+  if (volSlider.held) return;
+  $('vol').value = v.percent;
+  $('volval').textContent = v.percent + ' %';
+  $('vol').title = v.db == null ? '' : v.db.toFixed(1) + ' dB';
+}
+$('mute').onclick = () => st && st.volume && send('/api/volume', { muted: !st.volume.muted });
+
 // What the rings should be playing: the song / agent, or the background between songs (nothing in the pause).
 const DEV_NOTE = { off: 'offline', quiet: 'no report for a while', unknown: 'never reported' };
 function renderDevices() {
@@ -732,6 +1016,7 @@ async function send(path, body) {
 
 $('play').onclick = () => send('/api/play-now');
 $('stop').onclick = () => { if (confirm('Stop ' + (st && st.playing || 'playing') + '?')) send('/api/stop'); };
+$('pause').onclick = () => { if (st) send(st.paused ? '/api/resume' : '/api/pause'); };
 poll();
 setInterval(poll, 1000);
 </script>
@@ -771,6 +1056,14 @@ def start_control_server(events, snapshot):
                 cmd = ("play_now", None)
             elif self.path == "/api/stop":
                 cmd = ("stop", None)
+            elif self.path == "/api/pause":
+                cmd = ("pause", None)
+            elif self.path == "/api/resume":
+                cmd = ("resume", None)
+            elif self.path == "/api/volume" and isinstance(body, dict):
+                cmd = ("set_volume", body)
+            elif self.path == "/api/brightness" and isinstance(body, dict):
+                cmd = ("set_brightness", body)
             elif self.path == "/api/next" and isinstance(body, dict):
                 cmd = ("set_next", body.get("song"))
             elif self.path == "/api/song-chance" and isinstance(body, dict):
@@ -801,9 +1094,12 @@ def run_live():
     import paho.mqtt.client as mqtt
     events = queue.Queue()
     devices = Devices()
+    brightness = Brightness(lambda topic, payload: client.publish(topic, payload, retain=True))
 
     def on_connect(client, userdata, flags, reason_code, properties=None):
         log(f"connected to MQTT {MQTT_BROKER}")
+        client.subscribe(MQTT_BRIGHTNESS_TOPIC)
+        client.subscribe(MQTT_MANUAL_BRIGHTNESS_TOPIC)
         client.subscribe(MQTT_TRIGGER_TOPIC)
         client.subscribe(f"{MQTT_RFID_TOPIC}/+/chip")
         client.subscribe(f"{MQTT_RFID_TOPIC}/+/monitor")
@@ -817,6 +1113,8 @@ def run_live():
             return
         if msg.topic == MQTT_TRIGGER_TOPIC:
             events.put(("status", data.get("trigger_name") if isinstance(data, dict) else None))
+        elif msg.topic in (MQTT_BRIGHTNESS_TOPIC, MQTT_MANUAL_BRIGHTNESS_TOPIC):
+            brightness.on_message(msg.topic, data, time.monotonic())
         elif msg.topic.endswith("/chip") and isinstance(data, dict) and data.get("UID"):
             events.put(("chip", data["UID"]))
         else:
@@ -833,13 +1131,39 @@ def run_live():
             log("waiting for the MQTT broker...")
             time.sleep(2)
     client.loop_start()
-    time.sleep(1)  # let the retained trigger status arrive
+    time.sleep(1)  # let the retained trigger status and brightness arrive
 
     order, chances = load_settings(SETTINGS_FILE, DISABLED_FILE)
-    show = Show(LiveActions(client), time.monotonic(), start_with_song=True, chances=chances, order=order)
+    saved = load_saved(SETTINGS_FILE)
+    if brightness.value is None and "brightness" in saved:
+        # the broker lost the retained brightness (it keeps none over a restart): the rings would stay at 0.1
+        brightness.set(saved["brightness"], source="saved")
+    elif brightness.value is not None:
+        log(f"brightness {brightness.value:.2f} (retained)")
+    volume = Volume()
+    if "volume" in saved:
+        volume.set(saved["volume"]["percent"], saved["volume"]["muted"], source="saved")
+    show = Show(LiveActions(client), time.monotonic(), start_with_song=True, chances=chances, order=order,
+                paused=saved.get("paused", False))
     log(f"show running: triggers {TRIGGER_LIST}, phase {PHASE_SECONDS}s")
     log("songs (order, chance): " + ", ".join(f"{s} {chances[s]}%" for s in order))
-    snapshot = {"state": dict(show.state(time.monotonic()), devices=devices.view(time.monotonic()))}
+
+    def refresh():
+        now = time.monotonic()
+        snapshot["state"] = dict(show.state(now), devices=devices.view(now), volume=volume.get(now),
+                                 brightness=brightness.value)
+
+    saved_brightness = [saved.get("brightness")]
+
+    def save():
+        # the volume as read, or as saved before if amixer can't be read now
+        b = brightness.value if brightness.value is not None else saved_brightness[0]
+        save_settings(SETTINGS_FILE, show.order, show.chances, paused=show.mode == "paused",
+                      volume=volume.saved() or saved.get("volume"), brightness=b)
+        saved_brightness[0] = b
+
+    snapshot = {}
+    refresh()
     try:
         server = start_control_server(events, snapshot)
     except OSError as e:
@@ -857,17 +1181,29 @@ def run_live():
                 else:
                     (name, arg), reply = value
                     if name == "set_next":
-                        reply.put(show.set_next(arg))
-                    elif name in ("set_chance", "set_order"):
-                        reply.put(show.set_chance(*arg) if name == "set_chance" else show.set_order(arg))
-                        save_settings(SETTINGS_FILE, show.order, show.chances)
+                        res = show.set_next(arg)
+                    elif name == "set_chance":
+                        res = show.set_chance(*arg)
+                    elif name == "set_order":
+                        res = show.set_order(arg)
+                    elif name == "set_volume":
+                        res = volume.set(arg.get("percent"), arg.get("muted"))
+                    elif name == "set_brightness":
+                        res = brightness.set(arg.get("value"), final=arg.get("final") is not False)
                     else:
-                        reply.put(getattr(show, name)(now))
+                        res = getattr(show, name)(now)
+                    if res[0] and name in ("set_chance", "set_order", "set_volume", "pause", "resume"):
+                        save()
+                    refresh()  # before answering, so the page's next poll sees the change
+                    reply.put(res)
             except queue.Empty:
                 pass
             show.tick(time.monotonic())
-            now = time.monotonic()
-            snapshot["state"] = dict(show.state(now), devices=devices.view(now))
+            # brightness (from the page or Home Assistant) is written once it stays put a moment
+            if brightness.value is not None and brightness.value != saved_brightness[0] \
+                    and time.monotonic() - brightness.changed_at >= BRIGHTNESS_SAVE_AFTER:
+                save()
+            refresh()
     except KeyboardInterrupt:
         log("exiting")
     finally:
@@ -1265,6 +1601,115 @@ def selftest():
         with open(path, "w") as f:
             f.write("{broken")
         check("a broken file: SONG_ORDER, all at 100", load_settings(path) == (SONG_ORDER, ALL()))
+
+    # 19. pause: the show sends nothing, ignores chips; resume starts a trigger phase
+    fa = FakeActions(); s = Show(fa, 0)
+    s.tick(100); ok, _ = s.pause(100)
+    check("pause between songs", ok and s.mode == "paused" and fa.last("boxes")[0] == BOX_OFF and s.state(100)["paused"])
+    n = len(fa.calls)
+    s.tick(100 + 10 * PHASE_SECONDS)
+    s.on_chip(200, "A"); s.on_chip(210, "B")
+    s.on_trigger_status(300, "my_test_song"); s.on_trigger_status(400, None); s.on_trigger_status(500, "other")
+    check("paused: nothing sent, no songs, no re-sent trigger, chips ignored", len(fa.calls) == n and s.chip_a is None)
+    check("paused: the page shows what the rings play", s.state(500)["on_air"] == "other")
+    check("pause twice refused, stop refused while paused", not s.pause(501)[0] and not s.stop(501)[0])
+    check("the next song can still be picked while paused", s.set_next(SECOND)[0] and s.state(502)["next_song"] == SECOND)
+    ok, _ = s.resume(600)
+    check("resume starts the same trigger with a full phase", ok and s.mode == "trigger" and fa.last("trigger") == TRIGGER_LIST[0]
+          and s.phase_left == PHASE_SECONDS and fa.last("boxes") == READY)
+    check("resume when not paused refused", not s.resume(601)[0])
+    s.tick(600 + PHASE_SECONDS)
+    check("after resume the show goes on (the picked song)", fa.last("song") == SECOND)
+    fa = FakeActions(); s = Show(fa, 0); s.tick(PHASE_SECONDS); s.on_trigger_status(PHASE_SECONDS + 1, FIRST)
+    s.pause(PHASE_SECONDS + 10)
+    s.on_trigger_status(PHASE_SECONDS + 100, None)   # the cut song ends by itself
+    check("pause during a song: its end is ignored", s.mode == "paused" and s.last_song == FIRST)
+    s.resume(PHASE_SECONDS + 200)
+    check("resume after a cut song: the next trigger", fa.last("trigger") == TRIGGER_LIST[1] and s.state(PHASE_SECONDS + 200)["next_song"] == SECOND)
+    fa = FakeActions(); s = Show(fa, 0); s.on_chip(10, "A"); s.on_chip(20, "B")
+    s.pause(30); s.resume(40)
+    check("pause during agent_story drops the chip and the pair song", s.pair_song is None and s.chip_a is None
+          and fa.last("trigger") == TRIGGER_LIST[0])
+    fa = FakeActions(); s = Show(fa, 0); s.tick(PHASE_SECONDS); s.on_trigger_status(PHASE_SECONDS + 1, FIRST)
+    s.on_trigger_status(PHASE_SECONDS + 50, None); s.pause(PHASE_SECONDS + 51)
+    s.tick(PHASE_SECONDS + 51 + SONG_GAP_SECONDS)
+    check("pause in the pause after a song: no trigger at its end", s.mode == "paused")
+    s.resume(PHASE_SECONDS + 60)
+    check("then resume plays the next trigger", fa.last("trigger") == TRIGGER_LIST[1])
+    fa = FakeActions(); s = Show(fa, 0); s.pause(5)
+    ok, _ = s.play_now(10)
+    check("play now while paused plays the next song", ok and s.mode == "song" and fa.last("song") == FIRST)
+    run_song(s, 10, FIRST)
+    check("after it, the trigger the pause had cut", fa.last("trigger") == TRIGGER_LIST[0] and s.mode == "trigger")
+    fa = FakeActions(); s = Show(fa, 0, start_with_song=True, paused=True)
+    check("starting paused: nothing played or triggered", s.mode == "paused" and fa.last("song") is None
+          and fa.last("trigger") is None and fa.last("boxes")[0] == BOX_OFF)
+    s.resume(1)
+    check("resume after starting paused: the first trigger", fa.last("trigger") == TRIGGER_LIST[0] and s.mode == "trigger")
+
+    # 20. volume through amixer (a fake runner)
+    SGET = ("Simple mixer control 'Digital',0\n  Capabilities: pvolume pswitch\n  Limits: Playback 0 - 207\n"
+            "  Front Left: Playback 180 [87%] [-13.50dB] [on]\n  Front Right: Playback 180 [87%] [-13.50dB] [on]\n")
+    check("amixer output parsed", parse_amixer(SGET) == {"percent": 87, "db": -13.5, "muted": False})
+    check("amixer muted parsed", parse_amixer(SGET.replace("[on]", "[off]"))["muted"])
+    check("amixer junk: None", parse_amixer("amixer: Unable to find simple control") is None and parse_amixer(None) is None)
+    ran = []
+    def fake_amixer(args):
+        ran.append(args)
+        if "fail" in args:
+            raise OSError("boom")
+        return SGET.replace("[87%]", "[40%]") if "40%" in args else SGET
+    vol = Volume(card=0, control="Digital", run=fake_amixer)
+    check("volume read", vol.get(0) == {"percent": 87, "db": -13.5, "muted": False} and ran[-1] == ["amixer", "-M", "-c", "0", "sget", "Digital"])
+    vol.get(1)
+    check("volume read is cached for a few seconds", len(ran) == 1)
+    ok, _ = vol.set(40)
+    check("volume set", ok and ran[-1][-2:] == ["Digital", "40%"] and vol.get(1)["percent"] == 40 and vol.saved() == {"percent": 40, "muted": False})
+    ok, _ = vol.set(muted=True)
+    check("mute set", ok and ran[-1][-1] == "mute")
+    check("bad volumes refused", not vol.set(101)[0] and not vol.set(-1)[0] and not vol.set("50")[0]
+          and not vol.set(True)[0] and not vol.set(muted="yes")[0] and not vol.set()[0])
+    vol = Volume(control="fail", run=fake_amixer)
+    check("amixer failing: no volume, set refused", vol.get(0) is None and not vol.set(50)[0] and vol.saved() is None)
+
+    # 20b. brightness: the page sets the rings (and Home Assistant when let go), Home Assistant's slider is relayed
+    sent = []
+    br = Brightness(lambda topic, payload: sent.append((topic, json.loads(payload)[BRIGHTNESS_FIELD])))
+    ok, _ = br.set(0.4, final=False, now=1)
+    check("brightness while dragging: rings only", ok and sent == [(MQTT_BRIGHTNESS_TOPIC, 0.4)] and br.value == 0.4)
+    sent.clear(); br.set(0.45, now=2)
+    check("brightness let go: rings and Home Assistant", sent == [(MQTT_BRIGHTNESS_TOPIC, 0.45), (MQTT_MANUAL_BRIGHTNESS_TOPIC, 0.45)])
+    sent.clear()
+    br.on_message(MQTT_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: 0.45}, 3)
+    br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: 0.45}, 3)
+    br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: "0.4500001"}, 3)  # Home Assistant's echo
+    check("our own messages coming back change nothing", sent == [] and br.changed_at == 2)
+    br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: 0.8}, 4)
+    check("Home Assistant's slider is passed on to the rings", sent == [(MQTT_BRIGHTNESS_TOPIC, 0.8)] and br.value == 0.8 and br.changed_at == 4)
+    sent.clear(); br.on_message(MQTT_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: 0.3}, 5)
+    check("someone else's brightness is shown, not re-sent", sent == [] and br.value == 0.3)
+    br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: 7}, 6); br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, {}, 6)
+    br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, [1], 6)
+    check("bad brightness messages ignored", sent == [] and br.value == 0.3)
+    check("bad brightness values refused", not br.set(1.5)[0] and not br.set(-0.1)[0] and not br.set("0.5")[0]
+          and not br.set(None)[0] and not br.set(True)[0] and sent == [])
+    br = Brightness(lambda topic, payload: sent.append((topic, json.loads(payload)[BRIGHTNESS_FIELD])))
+    sent.clear(); br.on_message(MQTT_MANUAL_BRIGHTNESS_TOPIC, {BRIGHTNESS_FIELD: 0.6}, 0)
+    check("retained Home Assistant level at start is passed on", sent == [(MQTT_BRIGHTNESS_TOPIC, 0.6)])
+
+    # 21. pause, volume and brightness kept in the settings file
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "settings.json")
+        check("no file: nothing saved", load_saved(path) == {})
+        save_settings(path, REV, ALL(), paused=True, volume={"percent": 60, "muted": True}, brightness=0.35)
+        check("pause, volume and brightness survive a restart",
+              load_saved(path) == {"paused": True, "volume": {"percent": 60, "muted": True}, "brightness": 0.35}
+              and load_settings(path) == (REV, ALL()))
+        save_settings(path, REV, ALL(), paused=False, volume=None)
+        check("no volume: none saved", load_saved(path) == {"paused": False})
+        with open(path, "w") as f:
+            json.dump({"paused": "yes", "volume": {"percent": 300}, "brightness": 2}, f)
+        check("bad pause and volume values dropped", load_saved(path) == {})
 
     print(f"\n{len(fails)} failed" if fails else "\nall passed")
     return 1 if fails else 0
