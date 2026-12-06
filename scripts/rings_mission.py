@@ -11,18 +11,21 @@ Cycle
 
 Chips (two lists in CHIPS_FILE: on mission, winners)
   New chip (on neither list): EXPLAIN_AUDIO (the mission; asks for the same chip again). The same chip again while
-    it plays or up to REPEAT_GRACE seconds after it: ACCEPTED_AUDIO, and the chip goes on the mission list. Another
-    chip meanwhile: the first one is dropped and the new one starts its own flow.
-  On-mission chip: a group starts and SPEECH_AUDIO plays. Other chips join the group (any chip not in it yet, new or
-    winner chips too; a chip already in the group does nothing). The first one to join cuts the speech. Once the
-    speech is over (ended or cut) the group waits GROUP_WAIT seconds, and each chip that joins adds GROUP_EXTRA
+    it plays or up to REPEAT_GRACE seconds after it: ACCEPTED_AUDIO, and the chip goes on the mission list. The same
+    chip within REPEAT_MIN seconds of the first tap is ignored (a chip wobbling on the reader is read again). Another
+    chip meanwhile: the first one is dropped and the new one starts its own flow. Chips are ignored while
+    ACCEPTED_AUDIO plays (as during the count audio).
+  On-mission chip: a group starts (the boxes turn one ring off) and SPEECH_AUDIO plays, if there is one (None: no
+    speech; an audio that plays is cut and the group waits on the background at once). Other chips join the group (any
+    chip not in it yet, new or winner chips too; a chip already in the group does nothing). The first one to join cuts
+    the speech. Once the speech is over (ended or cut) the group waits GROUP_WAIT seconds, and each chip that joins adds GROUP_EXTRA
     seconds. At the end, or at once with the 4th chip, the count audio plays: COUNT_AUDIO[1-4] (not cut by chips).
   Four chips (an on-mission chip and 3 more) = win: the 4 chips go on the winners list (off the mission list), and
     after the count audio the first chip's winner song plays.
   Winner chip: its winner song plays (per chip: rendezvous hashing over WINNER_SONGS, not the song that just played).
   A winner song ends the phase; a new phase (story included) starts after it. It doesn't take the order song's
   place, and the order doesn't play the same song twice in a row.
-  Audios (story, explain, accepted, speech) are cut by the next chip's audio, or by the background when a chip only
+  Audios (story, explain, speech) are cut by the next chip's audio, or by the background when a chip only
   joins a group. All the audios play through the trigger service as songs: each needs a .wav on the Pi and a sequence.
 
 Boxes (esp32-Kivsee-box): ready color per phase, all 4 rings lit; a group turns one ring off per chip in it (bits
@@ -65,16 +68,17 @@ SONG_GAP_SECONDS = 3.0
 SONG_START_TIMEOUT = 20.0
 TRIGGER_RESEND_GUARD = 3.0
 
-# Audios (placeholders until the real ones are on the Pi; each is a .wav in ~/Music plus a sequence)
-STORY_AUDIO = ["agent_story1", "agent_story2", "agent_story1", "agent_story2"]  # in turn, one per phase
-EXPLAIN_AUDIO = "agent1"          # a new chip: the mission, tap the same chip again
-ACCEPTED_AUDIO = "agent_story1"   # the same chip again: on the mission
-SPEECH_AUDIO = "agent1"           # an on-mission chip: waiting for more chips
-COUNT_AUDIO = {1: "agent_story1", 2: "agent_story2", 3: "agent_story1", 4: "agent_story2"}  # 4 = win
+# Audios (each is a .wav in ~/Music plus a dark sequence, src/songs/mission_audio.ts)
+STORY_AUDIO = ["story1", "story2", "story3", "story4"]  # in turn, one per phase
+EXPLAIN_AUDIO = "mission"         # a new chip: the mission, tap the same chip again
+ACCEPTED_AUDIO = "op_stages"      # the same chip again: on the mission
+SPEECH_AUDIO = None               # an on-mission chip: waiting for more chips (None: no speech, the group waits at once)
+COUNT_AUDIO = {1: "one_agent", 2: "two_agents", 3: "three_agents", 4: "win"}  # 4 = win
 MAX_GROUP = 4
 REPEAT_GRACE = 10.0   # seconds after EXPLAIN_AUDIO to tap the same chip again
-GROUP_WAIT = 8.0      # seconds the group waits for more chips once the speech is over
-GROUP_EXTRA = 5.0     # seconds more for each chip that joins
+REPEAT_MIN = 5.0      # the same chip sooner than this after the first tap is ignored (not taken as the second tap)
+GROUP_WAIT = 10.0     # seconds the group waits for more chips once the speech is over
+GROUP_EXTRA = 8.0     # seconds more for each chip that joins
 
 SHOW_UI_PORT = int(os.environ.get("SHOW_UI_PORT", "8090"))
 SETTINGS_FILE = os.environ.get("MISSION_SETTINGS_FILE", os.path.expanduser("~/rings_mission_settings.json"))
@@ -207,9 +211,11 @@ class MissionShow:
     def _box_color(self):
         return BOX_READY_COLORS[self.trig_idx % len(BOX_READY_COLORS)]
 
-    def _boxes(self, look, rings_off=0):
+    def _boxes(self, look, rings_off=0, countdown=None):
+        """countdown: seconds left; the lit rings drain over it (refilled by every new value)."""
         if look == "ready":
-            self.a.boxes(BOX_COLOR, self._box_color() | (min(rings_off, 3) << BOX_RINGS_OFF_SHIFT))
+            self.a.boxes(BOX_COLOR, self._box_color() | (min(rings_off, 3) << BOX_RINGS_OFF_SHIFT),
+                         countdown_ms=round(countdown * 1000) if countdown else None)
         elif look == "rainbow":
             self.a.boxes(BOX_COLOR, BOX_RAINBOW_COLOR)
         elif look == "confetti":
@@ -320,13 +326,16 @@ class MissionShow:
             log(f"chip {uid} ignored (phase over, the song comes after this chip flow)")
             return
         flow = self.flow
-        if flow and flow["type"] == "count":
-            log(f"chip {uid} ignored (count audio playing)")
+        if flow and flow["type"] in ("count", "accepted"):
+            log(f"chip {uid} ignored ({flow['type']} audio playing)")
             return
         if flow and flow["type"] == "group":
             self._join_group(now, uid)
             return
         if flow and flow["type"] == "explain":
+            if uid == flow["chip"] and now - flow["since"] < REPEAT_MIN:
+                log(f"chip {uid} again {now - flow['since']:.1f}s after its first tap: ignored (under {REPEAT_MIN:g}s)")
+                return
             if uid == flow["chip"]:
                 self.lists.add_mission(uid)
                 log(f"chip {uid} tapped again: on the mission")
@@ -348,11 +357,11 @@ class MissionShow:
             log(f"on-mission chip {uid}: a group starts")
             self.flow = {"type": "group", "chips": [uid], "deadline": None}
             self._boxes("ready", rings_off=1)
-            if not self._play(now, SPEECH_AUDIO, "speech"):
+            if not SPEECH_AUDIO or not self._play(now, SPEECH_AUDIO, "speech"):
                 self._speech_over(now)
         else:
             log(f"new chip {uid}: the mission explained")
-            self.flow = {"type": "explain", "chip": uid, "until": None}
+            self.flow = {"type": "explain", "chip": uid, "since": now, "until": None}
             self._boxes("rainbow")
             if not self._play(now, EXPLAIN_AUDIO, "explain"):
                 self._explain_over(now)
@@ -368,15 +377,19 @@ class MissionShow:
         if n >= MAX_GROUP:
             self._count(now)
             return
-        self._boxes("ready", rings_off=n)
         if flow["deadline"] is None:  # the speech plays: cut it
-            self._speech_over(now)
+            self._speech_over(now, boxes=False)
         flow["deadline"] += GROUP_EXTRA
+        self._boxes("ready", rings_off=n, countdown=flow["deadline"] - now)
 
-    def _speech_over(self, now):
-        """The speech ended or was cut: the group waits GROUP_WAIT on the background."""
+    def _speech_over(self, now, boxes=True):
+        """The speech ended, was cut or there is none: the group waits GROUP_WAIT on the background,
+        counted down on the boxes."""
         self.flow["deadline"] = now + GROUP_WAIT
-        self._background(now)
+        if boxes:
+            self._boxes("ready", rings_off=len(self.flow["chips"]), countdown=GROUP_WAIT)
+        if self.expect is not None:  # an audio plays (or failed to start): back to the background; else it plays already
+            self._background(now)
 
     def _explain_over(self, now):
         self.flow["until"] = now + REPEAT_GRACE
@@ -1136,8 +1149,19 @@ def selftest():
     audio(s, 40, 5)
     check("after the accepted audio: background", s.flow is None and fa.last("trigger") == TRIGGER_LIST[0])
     fa, s = new(); audio(s, 1, 10); s.on_chip(20, "A"); s.on_trigger_status(20, EXPLAIN_AUDIO)
-    s.on_chip(25, "A")
+    s.on_chip(20.3, "A"); s.on_chip(20 + REPEAT_MIN - 0.1, "A")
+    check("the same chip within REPEAT_MIN: ignored", fa.last("song") == EXPLAIN_AUDIO and s.flow["type"] == "explain"
+          and s.lists.on_mission == [])
+    s.on_chip(20 + REPEAT_MIN, "A")
     check("the same chip again during the explanation cuts it", fa.last("song") == ACCEPTED_AUDIO and s.lists.on_mission == ["A"])
+    s.on_trigger_status(26, ACCEPTED_AUDIO); n = len(fa.calls)
+    s.on_chip(30, "A"); s.on_chip(31, "B")
+    check("chips don't cut the accepted audio", fa.calls[n:] == [] and s.flow["type"] == "accepted"
+          and s.lists.on_mission == ["A"])
+    s.on_trigger_status(60, None)
+    check("after it: the background, chips taken again", s.flow is None and fa.last("trigger") == TRIGGER_LIST[0])
+    s.on_chip(61, "B")
+    check("then a new chip is explained", fa.last("song") == EXPLAIN_AUDIO and s.flow["chip"] == "B")
     fa, s = new(); audio(s, 1, 10); s.on_chip(20, "A"); audio(s, 20, 15)
     s.tick(35 + REPEAT_GRACE)
     check("not tapped again in time: forgotten", s.flow is None and s.lists.on_mission == [] and fa.last("boxes") == READY0)
@@ -1150,15 +1174,20 @@ def selftest():
     check("the cut story's end doesn't count", s.expect_kind == "explain")
 
     # 3. an on-mission chip: speech, more chips cut it and add time, then the count audio
+    global SPEECH_AUDIO
+    configured_speech, SPEECH_AUDIO = SPEECH_AUDIO, "test_speech"
     lists = ChipLists(); lists.add_mission("M")
     fa, s = new(lists=lists); audio(s, 1, 10)
     s.on_chip(20, "M")
     check("an on-mission chip: the speech, a group of 1, one box ring off", fa.last("song") == SPEECH_AUDIO
           and s.flow["chips"] == ["M"] and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 1 << 4))
     audio(s, 20, 10)
-    check("after the speech: background, waiting GROUP_WAIT", fa.last("trigger") == TRIGGER_LIST[0]
-          and s.flow["deadline"] == 30 + GROUP_WAIT)
+    check("after the speech: background, waiting GROUP_WAIT, counted down on the boxes", fa.last("trigger") == TRIGGER_LIST[0]
+          and s.flow["deadline"] == 30 + GROUP_WAIT
+          and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 1 << 4, GROUP_WAIT * 1000))
     s.tick(30 + GROUP_WAIT)
+    check("the wait over: the countdown ends (the boxes show the count, no countdown)",
+          fa.last("boxes") is not None and len(fa.last("boxes")) == 2)
     check("nobody joined: the count audio for 1", fa.last("song") == COUNT_AUDIO[1] and s.flow["type"] == "count"
           and fa.last("boxes") == (BOX_PATTERN, BOX_READY_COLORS[0]))
     s.on_chip(39, "X")
@@ -1171,18 +1200,34 @@ def selftest():
     s.on_chip(23, "B")
     check("a chip joining cuts the speech: background, wait + extra", fa.last("trigger") == TRIGGER_LIST[0]
           and s.expect is None and s.flow["deadline"] == 23 + GROUP_WAIT + GROUP_EXTRA
-          and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 2 << 4))
+          and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 2 << 4, (GROUP_WAIT + GROUP_EXTRA) * 1000))
     s.on_trigger_status(23.5, None)
     check("the cut speech ending changes nothing", s.flow["type"] == "group" and s.flow["deadline"] == 23 + GROUP_WAIT + GROUP_EXTRA)
     s.on_chip(30, "B")
     check("a chip already in the group does nothing", s.flow["chips"] == ["M", "B"])
     s.on_chip(31, "C")
     check("each chip adds GROUP_EXTRA", s.flow["deadline"] == 23 + GROUP_WAIT + 2 * GROUP_EXTRA
-          and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 3 << 4))
+          and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 3 << 4, (23 + GROUP_WAIT + 2 * GROUP_EXTRA - 31) * 1000))
     s.tick(23 + GROUP_WAIT + 2 * GROUP_EXTRA)
     check("the count audio for 3", fa.last("song") == COUNT_AUDIO[3])
     audio(s, 50, 4)
     check("3 chips: no win", s.lists.winners == [] and s.lists.on_mission == ["M"])
+    SPEECH_AUDIO = None
+    lists = ChipLists(); lists.add_mission("M")
+    fa, s = new(lists=lists); audio(s, 1, 10); sent = len(fa.calls); s.on_chip(20, "M")
+    check("no speech: the group waits at once, the background not sent again, one box ring off",
+          s.flow["deadline"] == 20 + GROUP_WAIT and fa.calls[sent:] == [
+              ("boxes", (BOX_COLOR, BOX_READY_COLORS[0] | 1 << 4)),
+              ("boxes", (BOX_COLOR, BOX_READY_COLORS[0] | 1 << 4, GROUP_WAIT * 1000))])
+    s.on_chip(22, "B")
+    check("no speech: a chip joining adds GROUP_EXTRA, the boxes refill to the time left",
+          s.flow["deadline"] == 20 + GROUP_WAIT + GROUP_EXTRA
+          and fa.last("boxes") == (BOX_COLOR, BOX_READY_COLORS[0] | 2 << 4, (GROUP_WAIT + GROUP_EXTRA - 2) * 1000))
+    s.tick(20 + GROUP_WAIT + GROUP_EXTRA)
+    check("no speech: then the count", fa.last("song") == COUNT_AUDIO[2])
+    fa, s = new(lists=lists); s.on_chip(5, "M")
+    check("no speech: an on-mission chip cuts the story", fa.last("trigger") == TRIGGER_LIST[0] and s.expect is None)
+    SPEECH_AUDIO = "test_speech"
 
     # 4. the win: an on-mission chip and 3 more -> winners, count 4, the winner song, then a new phase
     lists = ChipLists(); lists.add_mission("M"); lists.add_mission("N")
@@ -1224,6 +1269,7 @@ def selftest():
     s.on_trigger_status(PHASE_SECONDS - 5, SPEECH_AUDIO)
     s.tick(PHASE_SECONDS)
     check("phase over during a group: no song yet", s.closing and fa.last("song") == SPEECH_AUDIO)
+    SPEECH_AUDIO = configured_speech
     s.on_chip(PHASE_SECONDS + 1, "B")
     check("no new chips once the phase is over", s.flow["chips"] == ["M"])
     s.on_trigger_status(PHASE_SECONDS + 3, None); s.tick(PHASE_SECONDS + 3 + GROUP_WAIT)
