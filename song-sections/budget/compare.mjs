@@ -13,40 +13,62 @@
 
      window.__ringLeds()   -> 12 rings of 144 {hue, sat, val}
 
-   The whole comparison is easiest done in the page, where both pictures exist.
-   Copy the sequence in so it can be fetched:
+   The whole comparison belongs in the page, where both pictures exist, and
+   app.js carries it: copy the sequence in so the page can fetch it,
 
      cp budget/lalitha.sequence.json www/_cmp.json      (gitignored)
 
-   then in the console, with the song loaded and Preview on: fetch /_cmp.json,
-   seek to each moment, renderRing it per ring, and diff against __ringLeds().
-   Seeking is a click on #view in PLAY MODE; do it in batches, a whole song of
-   samples does not fit in one call.
+   then in the console
+
+     await __score()            mean |dval| per pixel, whole song and per section
+     await __probe([640,645])   a few moments in detail: how much light each
+                                side is putting out, and on how many pixels
+
+   WARM THE PRESETS FIRST - __score does, and anything else measuring this way
+   has to. drawRings reads the section's preset out of a cache and does not
+   wait for it, and the cache only fills as the playhead passes through. A
+   measurement that jumps about the song therefore reads a BLACK BED in every
+   section it has not visited, and scores the rings against a picture the tool
+   never shows. That fault was in every figure this file used to quote: the
+   "0.1259" was the rings being marked down for lighting sections the tool was
+   showing as empty. Measured properly the same build scores 0.0978.
 
    SAMPLE DENSELY. A stream's flare lasts 73 ms and fires every 500, so at one
    sample every 12 s it is missed nine times in ten and the score cannot see
    the streams at all: two changes to the kick scored identically to four
    decimal places while the emitted effects plainly differed. One sample every
-   4 s, 165 over the song, is the least that measures them - and the short
+   4 s, 166 over the song, is the least that measures them - and the short
    sections still only get four samples each, so Start and Perc 1 stay noisy.
 
-   Where it stands, by that measure:
-     the bed alone   0.0179 mean |dval| per pixel  (toolbed.mjs, score.mjs)
-     the whole thing 0.1259 at 165 samples, coming down as each layer is rewritten:
-       0.2976  before any layer was looked at
-       0.2119  after the figure travelled through canvas radius, not the ring's
-       0.1640  after the pipe ring became a held band on rad, not a snake on centric
-       0.1385  after the halo followed the music instead of sweeping
-       0.1300  after the halo stopped playing where there is no music to play
-       0.1290  after the spoke found the right ring and the quarter stood still
-       0.1259  after the drum pulses were phased onto the beat grid
-                (measured at 165 samples; the figures above are at 55, so the
-                 last step is not comparable with the ones before it)
+   Where it stands, by that measure, with the presets warm:
 
-   The streams were checked rather than assumed: built without them, the error
-   at the moments where they are loudest goes UP (0.2007 to 0.2938 at 5.6 s),
-   so the evenly-spaced pulse train is worth more than nothing, even out of
-   phase with the drummer.
+     the bed alone   0.0179 mean |dval| per pixel  (toolbed.mjs, score.mjs)
+     the whole thing 0.0978 -> 0.0705, by this pass:
+       the bloom became what it is in the tool - a snake on the mirrored `arc`
+       segment, twelve petals a ring, the hump carried in the snake's own
+       mult_factor_increase and the per-ring scatter written into the head
+       the halo band got its profile: it was flat across its whole width where
+       the tool holds a core and falls away as cos squared
+       the rain stopped running through the wiring and ran down the picture
+       no section got worse; End went 0.0587 -> 0.0128, M 0.1026 -> 0.0524
+
+   What is left is nearly all in the sections with a bent clock (speedStops:
+   Lead in 2 0.123, Back base 0.111, Last2 0.107) and in C 0.126, which is
+   chainMs. Both are named limits, not oversights - there is no phase field in
+   effect_config and no way to bend the controller's clock.
+
+   Measuring one layer on its own:
+     bloomcheck.mjs   states the tool's bloomLayer in node, diffs it pixel by
+                      pixel against what is emitted, with the staging taken out
+     cuecheck.mjs     the same for one kind of cue, over the bed, with the
+                      bed-only error printed beside it - a cue is worth having
+                      only if the figure with it is lower
+   Both need the converter cut down first: ONLY, ONLYEL and ONLYCUE do that.
+
+   The one thing neither can score is `shiver`: the tool lights a quarter of
+   the picture at random and redraws the lottery forty times a second, so any
+   honest implementation disagrees with it pixel for pixel and the metric
+   prefers doing nothing. Its coverage is right by construction; leave it.
 
    toolbed.mjs states the tool's bed outright, in node, and score.mjs scores it
    per section. There is no equivalent for the layers yet; that is the next job.

@@ -1559,9 +1559,17 @@ async function ringBudget() {
         if ((row[i] || 0) <= 0) continue;
         on++; if (tints(spec.hue, i)) lit++; if (dulls(spec.sat, i)) dull++;
       }
-      spend(id, on, on * 2, 4);
-      spend(id + ' colour', lit, lit, 4);       // one sin on the hue channel
-      spend(id + ' sat', dull, dull, 4);
+      /* A bloom is a snake on `arc` now, one effect per ring per leg, and a
+         bloom whose colour or loudness walks across its section is cut into
+         four legs because a snake function is read at a place, not at a time.
+         The head is a sawtooth with the ring's own offset written into it:
+         repeat, comb2, two windows and two ramps, so eight nodes with the
+         tail and the hump. */
+      const legs = (Array.isArray(spec.hueStops) && spec.hueStops.length > 1) ||
+                   (Array.isArray(spec.growStops) && spec.growStops.length > 1) ? 4 : 1;
+      spend(id, on * legs, on * legs * 8, 4);
+      spend(id + ' colour', lit * legs, lit * legs * 8, 4);
+      spend(id + ' sat', dull * legs, dull * legs * 8, 4);
       continue;
     }
     const list = spec.notes || spec.times || spec.hits || spec.segs || spec.events || [];
@@ -2416,6 +2424,81 @@ let ringLeds = null, ringPix = null;
    It reads nothing and changes nothing; it hands back the same array the frame
    was drawn from. */
 window.__ringLeds = () => ringLeds;
+/* The whole-song comparison, run where both pictures exist.
+
+   The tool's frame at any moment is whatever drawRings leaves in ringLeds, so
+   the comparison does not need the playhead moved and does not disturb what is
+   on the screen for longer than a frame. The rings' own picture comes from the
+   sequence the converter wrote, copied to /_cmp.json (gitignored):
+
+     cp budget/lalitha.sequence.json www/_cmp.json
+
+   then in the console: await __score() - mean |dval| per pixel over the song,
+   and the same per section. Sample densely: a stream's flare lasts 73 ms and
+   fires every 500, so a sample every 12 s misses nine in ten of them. */
+let CMP = null;
+/* drawRings reads the preset out of the cache and does not wait for it: the
+   cache fills as the playhead passes through, so a measurement that jumps
+   about the song reads a BLACK bed in every section it has not visited, and
+   scores the rings against a picture the tool never shows. Every section's
+   preset is pulled in first. */
+const warmPresets = async () => {
+  const plan = planOf();
+  for (let i = 0; i < nSec(); i++) {
+    const id = (plan?.sections || []).find(x => x.i === i)?.preset ?? P.presets[i];
+    if (id) await getPreset(id);
+  }
+};
+window.__score = async (stepMs = 4000) => {
+  await ensureRings();            // the frame does not exist until the segments do
+  await warmPresets();
+  CMP ||= await (await fetch('/_cmp.json?' + Date.now())).json();
+  const mine = Array.from({ length: 12 }, () => newLeds());
+  const per = {}; let sum = 0, frames = 0;
+  for (let ms = 500; ms < (P.durationMs || 0); ms += stepMs) {
+    drawRings(ms / 1000);
+    const i = P.boundariesMs ? P.boundariesMs.findIndex((b, k) =>
+      ms >= b && ms < P.boundariesMs[k + 1]) : -1;
+    let dv = 0, n = 0;
+    for (let r = 1; r <= 12; r++) {
+      renderRing(CMP['ring' + r], ms, mine[r - 1]);
+      const tool = ringLeds[r - 1];
+      for (let k = 0; k < tool.length; k++) { dv += Math.abs(tool[k].val - mine[r - 1][k].val); n++; }
+    }
+    sum += dv / n; frames++;
+    (per[i] ||= { sum: 0, frames: 0 }).sum += dv / n;
+    per[i].frames++;
+  }
+  const out = { samples: frames, mean: +(sum / frames).toFixed(4), sections: {} };
+  for (const [i, a] of Object.entries(per))
+    out.sections[(P.labels && P.labels[i]) || i] = +(a.sum / a.frames).toFixed(4);
+  return out;
+};
+
+/* A handful of moments in detail: how much light each side is putting out and
+   on how many pixels. A score says the two pictures differ; this says whether
+   the rings are too dark, too bright, or lighting the wrong places. */
+window.__probe = async (secs) => {
+  await ensureRings();
+  await warmPresets();
+  CMP ||= await (await fetch('/_cmp.json?' + Date.now())).json();
+  const mine = Array.from({ length: 12 }, () => newLeds());
+  return secs.map(sec => {
+    drawRings(sec);
+    let tv = 0, tl = 0, mv = 0, ml = 0, dv = 0, n = 0;
+    for (let r = 1; r <= 12; r++) {
+      renderRing(CMP['ring' + r], sec * 1000, mine[r - 1]);
+      const tool = ringLeds[r - 1];
+      for (let k = 0; k < tool.length; k++) {
+        tv += tool[k].val; mv += mine[r - 1][k].val;
+        if (tool[k].val > 0.02) tl++; if (mine[r - 1][k].val > 0.02) ml++;
+        dv += Math.abs(tool[k].val - mine[r - 1][k].val); n++;
+      }
+    }
+    return { sec, toolVal: +(tv / n).toFixed(3), toolLit: tl,
+             ringsVal: +(mv / n).toFixed(3), ringsLit: ml, d: +(dv / n).toFixed(4) };
+  });
+};
 
 async function ensureRings() {
   if (!segmentsReady) segmentsReady = loadSegments().then(() => {

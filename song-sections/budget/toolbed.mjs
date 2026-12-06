@@ -34,7 +34,7 @@ const debutAtMs = (key,i) => { if(!key.startsWith('poi:')) return B[i];
   const want=key.slice(4); let at=Infinity;
   for(const q of (P.pois||[])){ if(q.ms<B[i]||q.ms>=B[i+1]) continue;
     if(String(q.label||q.kind||'')!==want) continue; if(q.ms<at) at=q.ms; } return at; };
-const gainAt = (key,i,ms) => { const row=lv[key]; if(!row) return 1;
+export const gainAt = (key,i,ms) => { const row=lv[key]; if(!row) return 1;
   let g=(row[i]??0)/100; if(g<=0) return 0;
   const loopsIn=(ms-B[i])/LOOPMS;
   if(ST.debut?.[key]===i && loopsIn<SETTLE){ const k=Math.min(1,Math.max(0,loopsIn/SETTLE));
@@ -49,6 +49,8 @@ const gainAt = (key,i,ms) => { const row=lv[key]; if(!row) return 1;
 
 const presets = {};
 const secAt = ms => { for(let i=0;i<B.length-1;i++) if(ms>=B[i]&&ms<B[i+1]) return i; return -1; };
+
+export const sectionAt = secAt;
 
 export function toolBed(ms){
   const leds = {}; for(let r=1;r<=12;r++) leds[r]=newLeds();

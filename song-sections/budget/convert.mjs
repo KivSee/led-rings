@@ -15,6 +15,13 @@ const SONG  = process.argv[2] || 'Lalitha';
    later comparison unreadable. */
 const ONLY = process.env.ONLY || '';
 const want = part => !ONLY || ONLY.split(',').includes(part);
+/* ONLY says which kinds of thing to build; ONLYEL and ONLYCUE narrow it to
+   named elements and to one kind of cue, which is what a layer has to be cut
+   down to before it can be measured against the tool on its own. */
+const ONLYEL = process.env.ONLYEL || '';
+const wantEl = id => !ONLYEL || ONLYEL.split(',').includes(id);
+const ONLYCUE = process.env.ONLYCUE || '';
+const wantCue = k => !ONLYCUE || ONLYCUE.split(',').includes(k);
 /* Where each d1 ring sits in the picture, so a gesture that crosses the
    installation can reach them one at a time instead of all at once.
 
@@ -48,6 +55,14 @@ const K=v=>({const_value:{value:v}}), lin=(s,e)=>({linear:{start:s,end:e}});
 const secAt=ms=>{for(let i=0;i<B.length-1;i++) if(ms>=B[i]&&ms<B[i+1]) return i; return -1;};
 const onIn=(k,i)=>(lv[k]?(lv[k][i]||0):0)>0;
 const add=(rings,tag,e)=>{for(const r of rings) seq[r].push(e); tally[tag]=(tally[tag]||0)+1;};
+/* One effect per ring, each ring's own, counted once: the tally is effects per
+   ring and not calls. Anything that differs ring by ring - a drum front that
+   arrives late, a bloom whose petals are pushed on - is written this way.
+   It lives up here because the elements use it; declared below them, the first
+   one to run would read it in its dead zone. */
+const addPer=(tag,fn)=>{ let any=false;
+  for(const r of RINGS){ const e=fn(r); if(e){ seq[r].push(e); any=true; } }
+  if(any) tally[tag]=(tally[tag]||0)+1; };
 
 /* --- colour ------------------------------------------------------------------
    Every hue effect the controller has is an OFFSET: hue, timed_hue, snake_hue
@@ -134,7 +149,22 @@ const playAt=(spec,key,i,ms)=>{
 // a per-section layer is one effect, so it is read at the middle of its section
 const midOf=i=>(B[i]+B[i+1])/2;
 const hueOf=(spec,i)=>Array.isArray(spec.hueStops)&&spec.hueStops.length
-  ? atStops(spec.hueStops,0.5,spec.hue??0) : spec.hue;
+  ? atStops(hueWalk(spec.hueStops),0.5,spec.hue??0) : spec.hue;
+/* The same colour read at a place in the section rather than at its middle.
+   The stops have to go through hueWalk first: written straight, [.., 1.02]
+   after 0.92 is a walk forward, but read as a bare number it is 0.02 and the
+   layer turns round and goes back the other way. */
+const hueAtU=(spec,i,u)=>Array.isArray(spec.hueStops)&&spec.hueStops.length
+  ? atStops(hueWalk(spec.hueStops),Math.min(1,Math.max(0,u)),spec.hue??0)
+  : spec.hue;
+/* The tool lifts saturation to the layer's own floor and never pulls it down:
+   q.sat = max(q.sat, sat). So a layer duller than the bed beneath it needs no
+   saturation effect at all - and mult_factor_decrease, which is what was being
+   emitted, was washing the bed out where the tool leaves it alone. Returns the
+   increase factor that lands exactly on the layer's saturation, or null. */
+const satLift=(own,i)=>{ if(own==null||bedSat[i]==null) return null;
+  if(own<=bedSat[i]+0.01) return null;
+  return Math.min(1,(own-bedSat[i])/Math.max(0.001,1-bedSat[i])); };
 
 // --- the halo's radius journey, from app.js's own maths ---------------------
 function changes(spec,a,b){
@@ -333,6 +363,7 @@ for(const s of plan.sections){
 }
 // --- elements ---------------------------------------------------------------
 for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
+  if(!wantEl(id)) continue;
   const key='element:'+id; if(!lv[key]||Math.max(...lv[key])<=0) continue;
   if(spec.effect==='halo'){
     for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
@@ -370,6 +401,34 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
       const o=toHue(hueOf(spec,i),i);
       const skirt=spec.skirt??0.34, band=Math.min(1,2*skirt);
       const breathAvg=1-(spec.breath??0.25)/2;
+      /* The band's own profile, which was being emitted flat.
+         The tool holds full strength for `core` either side of the radius it
+         wants and then falls away as cos squared out to `skirt`:
+           k = 1                                        for d <= core
+           k = cos((d-core)/(skirt-core) * pi/2)^2       out to skirt
+         A snake's mult_factor_increase is read at the pixel's place ALONG the
+         snake and not at the time - which is the whole reason this is possible
+         without a second effect - and the snake runs from r0-skirt to
+         r0+skirt, so d = skirt * |2*idx - 1|. That is symmetric about the
+         middle of the snake, which is what `half` is for: each half is the
+         same shape, one of them turned round. Inside a half, the plateau and
+         the shoulder are two windows side by side, and the shoulder's cos^2 is
+         exactly a sin over half a cycle phased to start at its crest. The
+         windows are parted by a hair because fixed_window takes both of its
+         ends, and two of them meeting on the same value would add up to twice
+         the light on that one line of pixels. */
+      const prof=amp=>{
+        const c=Math.min(0.95,(spec.core??0.11)/Math.max(0.001,skirt)), eps=1e-4;
+        const shoulder=ph=>({sin:{min:0,max:1,phase:ph,repeats:0.5}});
+        return {half:{
+          f1:{comb2:{amount1:amp,amount2:amp,
+            f1:{fixed_window:{start:1-c,end:1,cyclic:false,outside_value:0,func:K(1)}},
+            f2:{fixed_window:{start:0,end:1-c-eps,cyclic:false,outside_value:0,
+                              func:shoulder(-0.25)}}}},
+          f2:{comb2:{amount1:amp,amount2:amp,
+            f1:{fixed_window:{start:0,end:c,cyclic:false,outside_value:0,func:K(1)}},
+            f2:{fixed_window:{start:c+eps,end:1,cyclic:false,outside_value:0,
+                              func:shoulder(0.25)}}}}}}; };
       for(const sp of spans){
         const w=Math.min(B[i+1],sp.b+GAP)-sp.a; if(w<400) continue;
         const pieces=Math.max(1,Math.ceil(w/PIECE_MS));
@@ -379,26 +438,106 @@ for(const [id,spec] of (want('elements')?Object.entries(plan.elements):[])){
           const hc=cfg('rad',w0,w1);
           add(RINGS,`${id} (halo, ${L[i]})`,{effect_config:hc,
             snake_brightness:{head,tail_length:K(band),cyclic:false,
-              mult_factor_increase:K((spec.amount??0.8)*g*breathAvg)}});
+              mult_factor_increase:prof((spec.amount??0.8)*g*breathAvg)}});
           if(!colourless(o)) add(RINGS,`${id} hue`,{effect_config:hc,
             snake_hue:{head,tail_length:K(band),cyclic:false,offset_factor:K(o)}});
         }
       }
     } continue; }
-  if(spec.effect==='bloom'){ for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
-      const g=playAt(spec,key,i,midOf(i)); if(g<=0) continue;
-      const bc=cfg('all',B[i],B[i+1],{repeat_num:Math.max(1,Math.round((B[i+1]-B[i])/((spec.barSec||2)*(spec.bars||1)*1000))),repeat_start:0,repeat_end:1});
-      add(RINGS,'blooms',{effect_config:bc,
-        timed_brightness:{mult_factor_increase:{sin:{min:0,max:(spec.amount??0.5)*g,phase:-0.25,repeats:1}}}});
-      // a bloom swells over the whole ring at once, so its colour swells with
-      // it on the same sin rather than on a snake
-      const o=toHue(hueOf(spec,i),i);
-      if(!colourless(o)) add(RINGS,'bloom hue',{effect_config:bc,
-        timed_hue:{offset_factor:{sin:{min:0,max:o,phase:-0.25,repeats:1}}}});
-      // deepest where the bloom is strongest, back to the bed's own between
-      const sv=toSat(spec.sat,i);
-      if(!flatSat(sv)) add(RINGS,'bloom sat',{effect_config:bc,
-        timed_saturation:{mult_factor_decrease:{sin:{min:1,max:sv,phase:-0.25,repeats:1}}}});
+  /* Bloom: twelve flowers in every ring, not one ring swelling.
+     This was emitted as a sine over the whole ring - the right rhythm and no
+     shape whatsoever. The tool's bloom is a snake on `arc`, the MIRRORED
+     segment: relPos is min(p,12-p)/7, so pixel 0 and pixel 12 both sit at 0
+     and the segment never passes 6/7. A head running 0 to 6/7 therefore does
+     not travel round a small ring, it opens a petal outward from pixel 0 in
+     both directions at once, in all twelve small rings together.
+
+     Three things turn the sine into that:
+       - the snake lives on `arc`, cyclic, tail_length = tail * 6/7;
+       - mult_factor_increase is read at the pixel's place ALONG the snake and
+         not at the time, which is where the hump belongs: sin with repeats 1
+         and phase -0.25 is (1-cos 2pi x)/2, that is sin^2(pi x) - the tool's
+         sin(pi x) to within a hair, zero at both ends, and the only hump the
+         float vocabulary has;
+       - scatter pushes each d1 ring's head on by frac(r*0.618) of a cycle, so
+         the blooms ripple round the room instead of pulsing as one. There is
+         no phase field anywhere in effect_config, so the offset is written
+         into the head function itself, as a sawtooth that starts part-way up.
+
+     Where the controller and the tool still part: a cyclic snake wraps at 1,
+     while the tool wraps the window at 6/7, so at the moment the head passes
+     the end of `arc` the two disagree about which pixels are still in the
+     tail. It is one instant per cycle out of a whole sweep.
+
+     Hue and amplitude may walk across the section (hueStops, growStops) and
+     neither can ride a snake function, which is read at a place and not at a
+     time. So a walking bloom is cut into legs, each leg holding its own
+     colour and its own loudness, and each leg's head picks up the phase where
+     the last one left it. */
+  if(spec.effect==='bloom'){
+    const MAXREL=6/7;
+    // frac(x*n + off) * amp + base, as one float function
+    const saw=(n,off,amp,base)=>({repeat:{numberOfTimes:n,funcToRepeat:
+      off<1e-6 ? lin(base,amp+base)
+      : {comb2:{amount1:1,amount2:1,
+          f1:{fixed_window:{start:0,end:1-off,cyclic:false,outside_value:0,
+                            func:lin(off*amp+base,amp+base)}},
+          f2:{fixed_window:{start:1-off,end:1,cyclic:false,outside_value:0,
+                            func:lin(base,off*amp+base)}}}}}});
+    for(let i=0;i<16;i++){ if(!onIn(key,i)) continue;
+      const cycle=(spec.barSec||2)*(spec.bars||1)*1000;
+      const walks=(Array.isArray(spec.hueStops)&&spec.hueStops.length>1)
+                ||(Array.isArray(spec.growStops)&&spec.growStops.length>1);
+      const nLegs=walks?4:1;
+      const tail=Math.min(1,spec.tail??0.33)*MAXREL;
+      const span=(B[i+1]-B[i])/nLegs;
+      for(let j=0;j<nLegs;j++){
+        const a0=B[i]+span*j, a1=a0+span, mid=(a0+a1)/2;
+        const g=playAt(spec,key,i,mid); if(g<=0) continue;
+        const n=Math.max(0.02,span/cycle);
+        const o=toHue(hueAtU(spec,i,uIn(mid,i)),i);
+        const amt=(spec.amount??0.5)*g;
+        const sv=satLift(spec.sat,i);
+        const bc=cfg('arc',a0,a1);
+        /* The window has to wrap at 6/7, where `arc` ends, and a cyclic snake
+           wraps at 1 - so a seventh of the sweep would fall in the empty space
+           past the end of the segment and the petals would come out missing a
+           third of their light. Two NON-cyclic snakes say it exactly instead:
+           one with its head at h, which covers everything at or below the head
+           and gives (rp - (h - tail))/tail, the tool's own u; and one with its
+           head at h + 6/7, a number past the end of the segment, whose tail
+           reaches back to h + 6/7 - tail and so picks up precisely the pixels
+           the tool's wrap picks up, with the same u. Where the two meet the
+           second is at its tail, which is zero, so nothing is lit twice. */
+        const headOf=(r,base)=>{
+          const scat=(spec.scatter??0)*((((r-1)*0.618033988749895)%1));
+          return saw(n,(scat+(a0-B[i])/cycle)%1,MAXREL,base); };
+        /* The tool's light inside the window is sin(pi u): zero at both ends,
+           full in the middle. There is no sin(pi x) in the vocabulary - every
+           sin runs over whole cycles - and the obvious stand-in, one cycle
+           phased to start at its trough, is sin^2(pi u), which is the same
+           shape pulled in at the shoulders and wrong by a fifth of the layer's
+           own amplitude a quarter of the way along. A triangle carries the
+           slope at the ends that no cosine can (they all leave flat), and one
+           sin at twice the rate fills the belly it leaves: together they are
+           sin(pi u) to within 0.019 on average, 0.074 at worst. */
+        const TRI={half:{f1:lin(0,1),f2:lin(1,0)}};
+        const hump={comb2:{amount1:amt*1.0736,f1:TRI,
+                           amount2:amt*0.1897,
+                           f2:{sin:{min:0,max:1,phase:-0.25,repeats:2}}}};
+        for(const base of [0,MAXREL]){
+          const w=base?' (wrap)':'';
+          addPer('blooms'+w,r=>({effect_config:bc,
+            snake_brightness:{head:headOf(r,base),tail_length:K(tail),
+              cyclic:false,mult_factor_increase:hump}}));
+          if(!colourless(o)) addPer('bloom hue'+w,r=>({effect_config:bc,
+            snake_hue:{head:headOf(r,base),tail_length:K(tail),cyclic:false,
+              offset_factor:K(o)}}));
+          if(sv!=null) addPer('bloom sat'+w,r=>({effect_config:bc,
+            snake_saturation:{head:headOf(r,base),tail_length:K(tail),
+              cyclic:false,mult_factor_increase:K(sv)}}));
+        }
+      }
     } continue; }
   /* What the second number in an event means depends on which list it came
      from, and it cannot be guessed from its size:
@@ -642,13 +781,11 @@ for (const [id, spec] of (want('streams')?Object.entries(plan.streams||{}):[])) 
    they reach last. Those are written per ring with the window shifted to when
    the front arrives, which costs nothing: the same effect, timed differently on
    each thing. */
-const addPer=(tag,fn)=>{ let any=false;
-  for(const r of RINGS){ const e=fn(r); if(e){ seq[r].push(e); any=true; } }
-  if(any) tally[tag]=(tally[tag]||0)+1; };
 // a window as a fraction of the cue, clipped to it
 const slice=(a,dur,u0,u1)=>[a+Math.max(0,Math.min(1,u0))*dur, a+Math.max(0,Math.min(1,u1))*dur];
 
 for(const c of (want('cues')?plan.cues:[])){ const ci=secAt(c.ms); if(ci<0) continue;
+  if(!wantCue(c.effect)) continue;
   // a cue is staged under its label, and may refuse the duck - a one-shot that
   // opens a section is not background
   const cg=gainAt('poi:'+String(c.label||c.kind||''),ci,c.ms,c.noDuck); if(cg<=0) continue;
@@ -672,9 +809,32 @@ for(const c of (want('cues')?plan.cues:[])){ const ci=secAt(c.ms); if(ci<0) cont
       timed_brightness:{mult_factor_decrease:lin(1-0.5*cg,1)}});
     continue; }
 
-  if(k==='rain'){        // a sheet down the picture: it washes, then it lights
-    add(RINGS,'cue rain',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:lin(0,1),cyclic:false,mult_factor_decrease:K(1-(c.wipe??0.55)*cg)}});
-    add(RINGS,'cue rain',{effect_config:cfg('all',a,b),snake_brightness:{head:lin(0,1),tail_length:K(c.band??0.16),cyclic:false,mult_factor_increase:K((c.amount??0.9)*cg)}});
+  if(k==='rain'){
+    /* Water running down the picture. It was emitted as two snakes on `all`,
+       and `all` is the ring's own winding order: the sheet was running through
+       the wiring instead of down the room. No segment carries a direction in
+       space - measured, every one of them spreads the whole width of a d1 ring
+       inside a single relPos level - so a gesture that crosses the picture can
+       only be told ring by ring, in time, which is how cross and streak are
+       already told. Each ring gets the water when the front reaches its own
+       height: a lift while the band is over it, and the wash it leaves behind
+       for the rest of the cue. The per-column speeds and the ragged edge are
+       inside one ring's own 0.2 of the picture, so they are not told. */
+    const band=c.band??0.16, wipe=(c.wipe??0.55)*cg, mist=(c.mist??0.1)*cg;
+    const half=band/(1+2*band);
+    addPer('cue rain', r=>{                         // the band going over
+      const at=(RY[r]+band)/(1+2*band);
+      const [s0,s1]=slice(a,dur,at-half,at+half); if(s1<=s0) return null;
+      return {effect_config:cfg('all',s0,s1),
+        timed_brightness:{mult_factor_increase:flare((c.amount??0.9)*cg*0.82)}}; });
+    if(wipe>0.01) addPer('cue rain wash', r=>{      // and what it leaves
+      const at=(RY[r]+band)/(1+2*band);
+      const [s0,s1]=slice(a,dur,at+half,1); if(s1<=s0) return null;
+      return {effect_config:cfg('all',s0,s1),
+        timed_brightness:{mult_factor_decrease:K(1-wipe)}}; });
+    if(mist>0.01) add(RINGS,'cue rain mist',{       // breath on the glass, at the hit
+      effect_config:cfg('all',a,Math.min(b,a+120)),
+      timed_brightness:{mult_factor_increase:K(mist)}});
     continue; }
 
   if(k==='cross'){       // one warm wave over the picture; dir -1 sends it back
@@ -720,9 +880,18 @@ for(const c of (want('cues')?plan.cues:[])){ const ci=secAt(c.ms); if(ci<0) cont
       ? {effect_config:cfg('all',a,b),timed_hue:{offset_factor:K(o)}} : null);
     continue; }
 
-  if(k==='shiver'){      // points flickering anywhere, which is the rand segment
-    add(RINGS,'cue shiver',{effect_config:cfg('rand',a,b,{repeat_num:8,repeat_start:0,repeat_end:1}),
-      snake_brightness:{head:lin(0,1),tail_length:K(0.1),cyclic:false,mult_factor_increase:K(amt*0.8)}});
+  if(k==='shiver'){
+    /* Points flickering anywhere: the tool lights a quarter of the picture at
+       random and thins that quarter out to nothing over the cue, re-drawing
+       the lottery forty times a second. A head cannot jump about, but `rand`
+       is already a shuffle, so a window sliding along it holds a random set -
+       and the SIZE of the window is what has to be right. A tenth of the
+       picture, held, was both too little and too even. Head from 0.25 to 1.25
+       against a tail shrinking from 0.25 to 0 covers exactly 0.25 * e of the
+       pixels at every moment, which is the tool's own count. */
+    add(RINGS,'cue shiver',{effect_config:cfg('rand',a,b),
+      snake_brightness:{head:lin(0.25,1.25),tail_length:lin(0.25,0),cyclic:false,
+        mult_factor_increase:K(amt*0.8)}});
     continue; }
 
   // anything with no recipe yet: one lift over the whole picture
