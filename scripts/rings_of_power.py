@@ -362,8 +362,8 @@ def start_song(stdscr, song_name: str, start_offset_seconds: float = 0, color: s
         "color": color_value,
         "master_state": 0
     })
-    # Publish to all box leds topics (box1 through box5)
-    for box_num in range(1, 6):
+    # Publish to all box leds topics (box1 through box3)
+    for box_num in range(1, 4):
         leds_topic = f"{MQTT_RFID_TOPIC}/box{box_num}/leds"
         client.publish(leds_topic, response_payload, retain=True)
     if stdscr:
@@ -395,8 +395,8 @@ def trigger(stdscr, trigger_name: str):
             "color": color_value,
             "master_state": 2
         })
-        # Publish to all box leds topics (box1 through box5)
-        for box_num in range(1, 6):
+        # Publish to all box leds topics (box1 through box3)
+        for box_num in range(1, 4):
             leds_topic = f"{MQTT_RFID_TOPIC}/box{box_num}/leds"
             client.publish(leds_topic, response_payload, retain=True)
         if stdscr:
