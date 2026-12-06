@@ -153,3 +153,6 @@ ui/public/*.sequence.json
 
 # VS Code workspace file (personal)
 led-rings.code-workspace
+
+# Python bytecode
+__pycache__/

@@ -563,8 +563,13 @@ class LiveActions:
             log(f"song '{name}' failed: {e}")
             return False
 
-    def boxes(self, master_state, color):
-        payload = json.dumps({"color": color, "master_state": master_state})
+    def boxes(self, master_state, color, countdown_ms=None):
+        """countdown_ms: the boxes drain their lit rings over this time (box firmware with the countdown;
+        older firmware ignores it). Each message sets it: a new value refills them, None = no countdown."""
+        msg = {"color": color, "master_state": master_state}
+        if countdown_ms:
+            msg["countdown_ms"] = int(countdown_ms)
+        payload = json.dumps(msg)
         for n in range(1, NUM_BOXES + 1):
             self.mqtt.publish(f"{MQTT_RFID_TOPIC}/box{n}/leds", payload, retain=True)
 
@@ -1227,8 +1232,8 @@ class FakeActions:
         self.calls.append(("song", name))
         return name not in self.fail
 
-    def boxes(self, master_state, color):
-        self.calls.append(("boxes", (master_state, color)))
+    def boxes(self, master_state, color, countdown_ms=None):
+        self.calls.append(("boxes", (master_state, color) if not countdown_ms else (master_state, color, int(countdown_ms))))
 
     def last(self, kind):
         return next((v for k, v in reversed(self.calls) if k == kind), None)
