@@ -26,6 +26,9 @@ Chips (two lists in CHIPS_FILE: on mission, winners)
   Four chips (an on-mission chip and 3 more) = win: the on-mission chip that started the group goes on the winners
     list (off the mission list); the other 3 keep whatever status they had (new, on the mission or winner), and
     after the count audio the first chip's winner song plays.
+  Special chip (its data byte, SPECIAL_BYTE, or SPECIAL_UIDS): SPECIAL_AUDIO plays, cutting the story, the background
+    or a new chip's explanation, then the background again; ignored during a group, the count, the accepted audio or
+    another special chip's audio. It overrules the chip lists and changes none of them.
   Winner chip: its winner song plays (per chip: rendezvous hashing over WINNER_SONGS, not the song that just played).
   A winner song ends the phase; a new phase (story included) starts after it. It doesn't take the order song's
   place, and the order doesn't play the same song twice in a row.
@@ -85,6 +88,13 @@ STORY_CHANCE = 100  # % of phases that start with a story (the next one in turn)
                     # The control page sets it (saved with the settings).
 EXPLAIN_AUDIO = "mission"         # a new chip: the mission, tap the same chip again
 ACCEPTED_AUDIO = "op_stages"      # the same chip again: on the mission
+# Special chips: SPECIAL_AUDIO plays for them (a phase audio, as the mission's; then the background again). A chip is
+# special when its data block (the box sends block 4 as "data", 32 hex digits) has SPECIAL_BYTE = (index 0-15, mask,
+# value): data[index] & mask == value, e.g. (15, 0x80, 0x80) for the top bit of byte 15; None: by data, none is. And
+# the chips in SPECIAL_UIDS, whatever their data (for trying it out). Special overrules the chip lists.
+SPECIAL_AUDIO = "br26_sheep"
+SPECIAL_BYTE = None
+SPECIAL_UIDS = set()
 SPEECH_AUDIO = None               # an on-mission chip: waiting for more chips (None: no speech, the group waits at once)
 WAIT_AUDIO = "clock_ticking"      # the group waits for chips: plays once, chips don't cut it (None: silent). 25.2 s, the
                                   # longest wait ~26 s (GROUP_WAIT + 2 x GROUP_EXTRA, the 4th chip ends it): its end is silent
@@ -199,11 +209,28 @@ class ChipLists:
 #   join         a chip joins a group (detail: n of 4)      win          the 4th chip joins: a win
 #   in_group     a chip already in the group                winner_song  a winner chip: its song (detail)
 #   ignored      not taken (detail: song, gap, paused, count audio, accepted audio, phase over)
-TAP_RESULTS = ("explain", "accepted", "too_soon", "group_start", "join", "win", "in_group", "winner_song", "ignored")
+#   special      a special chip: SPECIAL_AUDIO (ignored during a group, the count, the accepted audio or another one)
+TAP_RESULTS = ("explain", "accepted", "too_soon", "group_start", "join", "win", "in_group", "winner_song", "special",
+               "ignored")
+
+
+def is_special(uid, data, special_byte=None, special_uids=()):
+    """A special chip: in special_uids, or its data (hex) matches special_byte = (index, mask, value)."""
+    if uid in special_uids:
+        return True
+    if not special_byte or not isinstance(data, str):
+        return False
+    try:
+        block = bytes.fromhex(data)
+    except ValueError:
+        return False
+    index, mask, value = special_byte
+    return index < len(block) and block[index] & mask == value
 
 
 class TapStats:
-    """The tap counters: total taps, unique chips, and taps per result, since `since` (epoch seconds). Saved to path
+    """The counters: total taps, unique chips, taps per result, and plays per song (winner plays included, and
+    counted apart in song_wins), since `since` (epoch seconds). Saved to path
     on every tap (kept over restarts) until reset from the control page. path None: in memory only."""
 
     def __init__(self, path=None, clock=time.time):
@@ -216,12 +243,21 @@ class TapStats:
                 self.taps = int(saved.get("taps", 0))
                 self.counts = {str(k): int(v) for k, v in (saved.get("counts") or {}).items()}
                 self.chips = set(str(x) for x in saved.get("chips") or [])
+                self.songs = {str(k): int(v) for k, v in (saved.get("songs") or {}).items()}
+                self.song_wins = {str(k): int(v) for k, v in (saved.get("song_wins") or {}).items()}
             except (TypeError, ValueError):
                 log(f"tap counters in {path} unreadable: starting from zero")
                 self._fresh()
 
     def _fresh(self):
         self.since, self.taps, self.counts, self.chips = self.clock(), 0, {}, set()
+        self.songs, self.song_wins = {}, {}  # plays per song (winner plays included), and its winner plays
+
+    def record_song(self, song, winner=False):
+        self.songs[song] = self.songs.get(song, 0) + 1
+        if winner:
+            self.song_wins[song] = self.song_wins.get(song, 0) + 1
+        self.save()
 
     def record(self, result, uid):
         self.taps += 1
@@ -234,7 +270,8 @@ class TapStats:
         self.save()
 
     def view(self):
-        return {"since": self.since, "taps": self.taps, "chips": len(self.chips), "counts": dict(self.counts)}
+        return {"since": self.since, "taps": self.taps, "chips": len(self.chips), "counts": dict(self.counts),
+                "songs": dict(self.songs), "song_wins": dict(self.song_wins)}
 
     def save(self):
         if not self.path:
@@ -242,24 +279,49 @@ class TapStats:
         try:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"since": self.since, "taps": self.taps, "counts": self.counts, "chips": sorted(self.chips)},
-                          f, indent=1)
+                json.dump({"since": self.since, "taps": self.taps, "counts": self.counts, "chips": sorted(self.chips),
+                           "songs": self.songs, "song_wins": self.song_wins}, f, indent=1)
             os.replace(tmp, self.path)
         except OSError as e:
             log(f"could not save the tap counters: {e}")
 
 
 class TapLog:
-    """Every chip tap, one CSV row: time (local), uid, box, status_before, result (TAP_RESULTS), detail, show_mode.
-    Appended, never reset. path None: no file."""
-    FIELDS = ("time", "uid", "box", "status_before", "result", "detail", "show_mode")
+    """Every chip tap, one CSV row: time (local), uid, box, status_before, result (TAP_RESULTS), detail, show_mode,
+    data (the chip's data block as the box read it, hex; empty if it couldn't). Appended, never reset. path None: no
+    file."""
+    FIELDS = ("time", "uid", "box", "status_before", "result", "detail", "show_mode", "data")
 
     def __init__(self, path=None, clock=time.time):
         self.path, self.clock = path, clock
+        self.checked = False
 
-    def write(self, uid, box, status_before, result, detail, mode):
+    def _upgrade(self):
+        """A file from before the data column: rewrite it with the column (empty for the old rows)."""
+        self.checked = True
+        try:
+            with open(self.path, encoding="utf-8", newline="") as f:
+                rows = list(csv.reader(f))
+        except OSError:
+            return
+        if not rows or rows[0] == list(self.FIELDS) or rows[0] != list(self.FIELDS[:-1]):
+            return
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(self.FIELDS)
+            w.writerows(r + [""] * (len(self.FIELDS) - len(r)) for r in rows[1:])
+        os.replace(tmp, self.path)
+        log(f"tap log {self.path}: data column added")
+
+    def write(self, uid, box, status_before, result, detail, mode, data=None):
         if not self.path:
             return
+        if not self.checked:
+            try:
+                self._upgrade()
+            except OSError as e:
+                log(f"could not upgrade the tap log: {e}")
         t = self.clock()
         stamp = _stamp(t) + f".{int(t % 1 * 1000):03d}"
         try:
@@ -268,7 +330,7 @@ class TapLog:
                 w = csv.writer(f)
                 if new:
                     w.writerow(self.FIELDS)
-                w.writerow((stamp, uid, box or "", status_before, result, detail, mode))
+                w.writerow((stamp, uid, box or "", status_before, result, detail, mode, data or ""))
         except OSError as e:
             log(f"could not write the tap log: {e}")
 
@@ -464,12 +526,15 @@ class MissionShow:
         if not self._play(now, story, "story"):
             self._background(now)
 
-    def _play_song(self, now, song):
+    def _play_song(self, now, song, winner=False):
+        """winner: a winner chip's song or a win's (counted apart too)."""
         self.mode = "song"
         self.flow = None
         self.closing = False
         self._boxes("off")
-        if not self._play(now, song, "song"):
+        if self._play(now, song, "song"):
+            self.stats.record_song(song, winner)
+        else:
             self._song_ended(now, song, played=False)
 
     def _song_ended(self, now, song, played=True):
@@ -493,21 +558,21 @@ class MissionShow:
             self._background(now)
 
     # -- chips --
-    def on_chip(self, now, uid, box=None):
-        """One tap = one message (the box halts the chip after reading it). Each tap goes to the tap log and the
-        counters, with what the show did with it (TAP_RESULTS)."""
+    def on_chip(self, now, uid, box=None, data=None):
+        """One tap = one message (the box halts the chip after reading it). data: the chip's data block (hex), or None.
+        Each tap goes to the tap log and the counters, with what the show did with it (TAP_RESULTS)."""
         uid = str(uid)
         status_before, mode = self.lists.status(uid), self.mode
         self.tap = None
-        self._on_chip(now, uid)
+        self._on_chip(now, uid, is_special(uid, data, SPECIAL_BYTE, SPECIAL_UIDS))
         result, detail = self.tap or ("unknown", "")
         self.stats.record(result, uid)
-        self.taplog.write(uid, box, status_before, result, detail, mode)
+        self.taplog.write(uid, box, status_before, result, detail, mode, data)
 
     def _tap(self, result, detail=""):
         self.tap = (result, detail)
 
-    def _on_chip(self, now, uid):
+    def _on_chip(self, now, uid, special=False):
         self.last_chip = (uid, now)
         if self.mode != "phase":  # (the boxes are off: the read rainbow doesn't show; paused sends nothing)
             log(f"chip {uid} ignored ({self.mode})")
@@ -519,6 +584,14 @@ class MissionShow:
             self._restore_boxes(now)
             return
         flow = self.flow
+        if special:
+            self._special(now, uid)
+            return
+        if flow and flow["type"] == "special":
+            log(f"chip {uid} ignored ({SPECIAL_AUDIO} playing)")
+            self._tap("ignored", "special audio")
+            self._restore_boxes(now)
+            return
         if flow and flow["type"] in ("count", "accepted"):
             log(f"chip {uid} ignored ({flow['type']} audio playing)")
             self._tap("ignored", f"{flow['type']} audio")
@@ -545,13 +618,32 @@ class MissionShow:
             log(f"chip {flow['chip']} dropped: chip {uid} came instead")
         self._new_flow(now, uid)
 
+    def _special(self, now, uid):
+        """A special chip: SPECIAL_AUDIO, cutting the story, the background or a new chip's explanation. Not during a
+        group, the count, the accepted audio or another special chip's audio (the mission's flow isn't cut)."""
+        flow = self.flow
+        if flow and flow["type"] in ("group", "count", "accepted", "special"):
+            what = "special audio" if flow["type"] == "special" else flow["type"]
+            log(f"special chip {uid} ignored ({what} going on)")
+            self._tap("ignored", f"special chip, {what}")
+            self._restore_boxes(now)
+            return
+        if flow and flow["type"] == "explain":
+            log(f"chip {flow['chip']} dropped: special chip {uid} came instead")
+        log(f"special chip {uid}: '{SPECIAL_AUDIO}'")
+        self._tap("special", SPECIAL_AUDIO)
+        self.flow = {"type": "special", "chip": uid}
+        self._boxes("confetti")
+        if not self._play(now, SPECIAL_AUDIO, "special"):
+            self._idle(now)
+
     def _new_flow(self, now, uid):
         status = self.lists.status(uid)
         if status == "winner":
             song = winner_song(uid, WINNER_SONGS, avoid=self.last_song)
             log(f"winner chip {uid}: '{song}'")
             self._tap("winner_song", song)
-            self._play_song(now, song)
+            self._play_song(now, song, winner=True)
         elif status == "on_mission":
             log(f"on-mission chip {uid}: a group starts")
             self._tap("group_start")
@@ -623,7 +715,7 @@ class MissionShow:
         if len(chips) >= MAX_GROUP:
             song = winner_song(chips[0], WINNER_SONGS, avoid=self.last_song)
             log(f"win: '{song}' (chip {chips[0]})")
-            self._play_song(now, song)
+            self._play_song(now, song, winner=True)
         else:
             self._idle(now)
 
@@ -644,7 +736,7 @@ class MissionShow:
             self._speech_over(now)
         elif kind == "count" and flow and flow["type"] == "count":
             self._count_over(now)
-        else:  # accepted, or an audio whose flow has gone
+        else:  # accepted, special, or an audio whose flow has gone
             self._idle(now)
 
     def _expect_ended(self, now):
@@ -926,6 +1018,11 @@ CONTROL_PAGE = """<!doctype html>
   .counts b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .counts span { color: #999; font-size: 12px; }
   .counts .main { background: #1f2e26; }
+  .songplays { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .songplays th { color: #888; font-weight: 500; font-size: 12px; text-align: right; padding: 4px 0; }
+  .songplays th:first-child, .songplays td:first-child { text-align: left; }
+  .songplays td { text-align: right; padding: 5px 0; border-top: 1px solid #2a2a2a; color: #ccc; }
+  .songplays td.zero { color: #666; }
   h2 { font-size: 14px; color: #888; font-weight: 500; margin: 0 0 8px; }
   .songs { display: grid; gap: 10px; }
   .row { background: #1c1c1c; border-radius: 10px; overflow: hidden; }
@@ -947,6 +1044,7 @@ CONTROL_PAGE = """<!doctype html>
   .row.story .song { padding-left: 14px; cursor: default; }
   .row.playing { background: #2a2a1a; }
   .tag { font-size: 12px; color: #8af; }
+  .plays { color: #888; font-size: 12px; margin-left: 8px; }
   .song.playing .tag { color: #db6; }
   #msg { min-height: 20px; color: #f88; font-size: 14px; margin-top: 12px; }
   .devices { margin-top: 18px; }
@@ -979,8 +1077,9 @@ CONTROL_PAGE = """<!doctype html>
 <details><summary><span id="winsum">Winners</span><button id="clrwin">Clear</button></summary><div class="uids" id="winuids"></div></details>
 <details><summary><span id="winssum">Wins</span></summary><div class="uids" id="winslist"></div></details>
 </div>
-<div class="taps"><div class="tapshead"><span>Chip taps</span><button id="rststats">Reset counters</button></div>
-<div id="tapsince"></div><div id="uptime"></div><div class="counts" id="counts"></div></div>
+<div class="taps"><div class="tapshead"><span>Counters</span><button id="rststats">Reset counters</button></div>
+<div id="tapsince"></div><div id="uptime"></div><div class="counts" id="counts"></div>
+<table class="songplays"><thead><tr><th>Song</th><th>Played</th><th>For a win</th></tr></thead><tbody id="songplays"></tbody></table></div>
 <h2>How long a phase (between songs) lasts, the story included. A change counts from the start of the phase going on now.</h2>
 <div class="row story" id="phase"><div class="top"><span class="song"><span><span>Phase</span><span class="pct" id="phaseval"></span></span></span></div>
 <div class="chance" id="phasebar"></div></div>
@@ -998,7 +1097,8 @@ const $ = id => document.getElementById(id);
 let st = null;
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const LABEL = { phase: 'Between songs', song: 'Playing song', gap: 'Pause after the song', paused: 'Show paused' };
-const AUDIO = { story: 'story', explain: 'mission explained', accepted: 'chip accepted', speech: 'speech', count: 'count' };
+const AUDIO = { story: 'story', explain: 'mission explained', accepted: 'chip accepted', speech: 'speech', count: 'count',
+  wait: 'waiting for chips', join: 'chip joined', special: 'special chip' };
 
 function flowText() {
   const f = st.flow;
@@ -1008,6 +1108,7 @@ function flowText() {
   if (f.type === 'accepted') return 'Chip accepted on the mission';
   if (f.type === 'group') return 'Group: ' + n + ' of 4 chips' + (f.left != null ? ', waiting for more' + left : ', speech');
   if (f.type === 'count') return n >= 4 ? 'WIN! 4 chips' : 'Group of ' + n;
+  if (f.type === 'special') return 'Special chip';
   return f.type;
 }
 
@@ -1065,18 +1166,34 @@ function span(s) {
 }
 const COUNTS = [['taps', 'taps', true], ['chips', 'different chips', true], ['explain', 'new chips'],
   ['accepted', 'accepted'], ['group_start', 'groups'], ['join', 'joined a group'], ['win', 'wins'],
-  ['winner_song', 'winner songs'], ['ignored', 'ignored']];
+  ['winner_song', 'winner songs'], ['special', 'special chips'], ['ignored', 'ignored'], ['plays', 'songs played'], ['winplays', 'of them for a win']];
 function renderTaps() {
   const t = st.stats, c = t.counts;
+  // every song in the order (and any other that played, e.g. one taken out since), most played first
+  const names = [...new Set([...st.songs, ...Object.keys(t.songs)])];
+  const pos = new Map(names.map((n, i) => [n, i]));  // ties keep the song order
+  names.sort((a, b) => (t.songs[b] || 0) - (t.songs[a] || 0) || pos.get(a) - pos.get(b));
+  $('songplays').replaceChildren(...names.map(n => {
+    const tr = document.createElement('tr');
+    [n, t.songs[n] || 0, t.song_wins[n] || 0].forEach((v, i) => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      if (i && !v) td.className = 'zero';
+      tr.append(td);
+    });
+    return tr;
+  }));
   const since = new Date(t.since * 1000);
-  $('tapsince').textContent = 'Counting since ' + since.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  $('tapsince').textContent = 'Taps and song plays since ' + since.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   $('uptime').textContent = 'Show running for ' + span(st.uptime);
   const other = (c.too_soon || 0) + (c.in_group || 0) + (c.unknown || 0);
   $('counts').replaceChildren(...COUNTS.map(([k, label, main]) => {
     const d = document.createElement('div');
     if (main) d.className = 'main';
     const b = document.createElement('b'), s = document.createElement('span');
-    b.textContent = k === 'taps' || k === 'chips' ? t[k] : (c[k] || 0) + (k === 'ignored' ? other : 0);
+    const sum = o => Object.values(o).reduce((x, y) => x + y, 0);
+    b.textContent = k === 'taps' || k === 'chips' ? t[k] : k === 'plays' ? sum(t.songs) : k === 'winplays' ? sum(t.song_wins)
+      : (c[k] || 0) + (k === 'ignored' ? other : 0);
     s.textContent = label;
     if (k === 'ignored') d.title = 'not taken: during a song or a pause, while audio plays, the same chip again too soon or already in the group';
     d.append(b, s);
@@ -1137,9 +1254,12 @@ function render() {
     const off = chance === 0;
     b.className = 'song' + (name === st.next_song ? ' next' : '') + (playing ? ' playing' : '');
     const tag = name === st.next_song ? (st.next_picked ? 'next (picked)' : 'next') : playing ? 'playing' : '';
-    b.innerHTML = '<span><span></span><span class="pct"></span></span><span class="tag"></span>';
-    b.firstChild.firstChild.textContent = name;
-    b.firstChild.lastChild.textContent = off ? 'off' : chance + ' %';
+    b.innerHTML = '<span><span></span><span class="pct"></span><span class="plays"></span></span><span class="tag"></span>';
+    const label = b.firstChild.children;
+    label[0].textContent = name;
+    label[1].textContent = off ? 'off' : chance + ' %';
+    const plays = st.stats.songs[name] || 0, wins = st.stats.song_wins[name] || 0;
+    label[2].textContent = 'played ' + plays + (wins ? ' (' + wins + ' win)' : '');
     b.lastChild.textContent = tag;
     b.onclick = () => send('/api/next', { song: name });
     const steps = st.chance_steps.includes(chance) ? st.chance_steps : [...st.chance_steps, chance].sort((x, y) => x - y);
@@ -1294,7 +1414,7 @@ const remove = (which, label) => () => {
 $('rmmis').onclick = remove('on_mission', 'mission');
 $('rmwin').onclick = remove('winners', 'winners');
 $('rststats').onclick = () => {
-  if (confirm('Reset the tap counters to zero? (The tap log file keeps every tap.)')) send('/api/reset-stats');
+  if (confirm('Reset the tap and song play counters to zero? (The tap log and the win list keep everything.)')) send('/api/reset-stats');
 };
 poll();
 setInterval(poll, 1000);
@@ -1404,7 +1524,7 @@ def run_live():
         elif msg.topic in (rs.MQTT_BRIGHTNESS_TOPIC, rs.MQTT_MANUAL_BRIGHTNESS_TOPIC):
             brightness.on_message(msg.topic, data, time.monotonic())
         elif msg.topic.endswith("/chip") and isinstance(data, dict) and data.get("UID"):
-            events.put(("chip", (data["UID"], msg.topic.split("/")[-2])))  # .../<box>/chip
+            events.put(("chip", (data["UID"], msg.topic.split("/")[-2], data.get("data"))))  # .../<box>/chip
         else:
             devices.on_message(msg.topic, data, time.monotonic())
 
@@ -1596,7 +1716,7 @@ def selftest():
     check("the cut story's end doesn't count", s.expect_kind == "explain")
 
     # 3. an on-mission chip: speech, more chips cut it and add time, then the count audio
-    global SPEECH_AUDIO, JOIN_AUDIO
+    global SPEECH_AUDIO, JOIN_AUDIO, SPECIAL_BYTE, SPECIAL_UIDS
     configured_speech, SPEECH_AUDIO = SPEECH_AUDIO, "test_speech"
     lists = ChipLists(); lists.add_mission("M")
     fa, s = new(lists=lists); audio(s, 1, 10)
@@ -1913,6 +2033,69 @@ def selftest():
     s.tick(20 + GROUP_WAIT + GROUP_EXTRA + 1)
     check("a group of 2 isn't a win", s.winlog.wins == [])
     SPEECH_AUDIO = "test_speech"
+
+    # 15b. song plays in the counters, winner songs included
+    stats_path2 = os.path.join(tmp, "stats2.json")
+    lists = ChipLists(); lists.win(["W"])
+    fa, s = new(lists=lists, stats=TapStats(stats_path2)); audio(s, 1, 10)
+    s.tick(PHASE_SECONDS)
+    check("an order song is counted", s.stats.songs == {FIRST: 1} and s.stats.song_wins == {})
+    t = audio(s, PHASE_SECONDS, 100); s.tick(t + SONG_GAP_SECONDS); audio(s, t + SONG_GAP_SECONDS, 10)
+    s.on_chip(t + 20, "W")
+    w = winner_song("W", WINNER_SONGS, avoid=FIRST)
+    check("a winner song is counted, and as a win", s.stats.songs.get(w) == (2 if w == FIRST else 1)
+          and s.stats.song_wins == {w: 1})
+    check("song plays kept over a restart", TapStats(stats_path2).view()["songs"] == s.stats.songs
+          and TapStats(stats_path2).view()["song_wins"] == {w: 1})
+    fa2 = FakeActions(); fa2.fail.add(FIRST); s2 = MissionShow(fa2, 0); audio(s2, 1, 10); s2.tick(PHASE_SECONDS)
+    check("a song that fails to start isn't counted", FIRST not in s2.stats.songs)
+    s.reset_stats(t + 30)
+    check("reset clears the song plays", s.stats.songs == {} and s.stats.song_wins == {})
+
+    # 15c. special chips
+    check("special by byte: index, mask, value", is_special("X", "00" * 15 + "81", (15, 0x80, 0x80))
+          and not is_special("X", "00" * 16, (15, 0x80, 0x80)) and not is_special("X", "zz", (15, 0x80, 0x80))
+          and not is_special("X", None, (15, 0x80, 0x80)) and not is_special("X", "0080", (15, 0x80, 0x80)))
+    check("special by uid; no byte set: none by data", is_special("S", None, None, {"S"})
+          and not is_special("X", "ff" * 16, None, {"S"}))
+    SPECIAL_UIDS = {"S"}
+    lists = ChipLists(); lists.add_mission("M"); lists.win(["W"])
+    taps_path3 = os.path.join(tmp, "taps3.csv")
+    fa, s = new(lists=lists, taplog=TapLog(taps_path3)); audio(s, 1, 10)
+    s.on_chip(20, "S", "box2", "ab" * 16)
+    check("a special chip: its audio, boxes confetti", fa.last("song") == SPECIAL_AUDIO and s.flow["type"] == "special"
+          and s.expect_kind == "special" and fa.last("boxes") == (BOX_PATTERN, BOX_READY_COLORS[0]))
+    check("special: counted, no list changed", s.stats.counts.get("special") == 1 and s.lists.status("S") == "new")
+    s.on_chip(25, "M")
+    check("a chip during the special audio: ignored", s.flow["type"] == "special" and fa.last("song") == SPECIAL_AUDIO)
+    audio(s, 20, 30)
+    check("special audio over: the background", s.flow is None and fa.last("trigger") == TRIGGER_LIST[0])
+    with open(taps_path3, encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
+    check("tap log: the data column", rows[0][-1] == "data" and rows[1][-1] == "ab" * 16 and rows[2][-1] == "")
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "N")
+    s.on_chip(25, "S")
+    check("special cuts a new chip's explanation", s.flow["type"] == "special" and fa.last("song") == SPECIAL_AUDIO)
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "M"); s.on_chip(21, "S")
+    check("special during a group: ignored, the group goes on", s.flow["type"] == "group" and s.flow["chips"] == ["M"]
+          and s.tap[0] == "ignored")
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "W", data=None)
+    check("a winner chip that isn't special: its song", s.mode == "song")
+    SPECIAL_UIDS = set(); SPECIAL_BYTE = (0, 0xFF, 0x42)
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "W", data="42" + "00" * 15)
+    check("special by data overrules the winner list", s.flow["type"] == "special" and s.mode == "phase")
+    SPECIAL_BYTE = None
+    fa, s = new(lists=lists, start_with_song=True); s.on_chip(5, "S")
+    check("special during a song: ignored", s.mode == "song")
+    # an old tap log (no data column) gets the column
+    old_path = os.path.join(tmp, "old_taps.csv")
+    with open(old_path, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows([TapLog.FIELDS[:-1], ["t", "U", "box1", "new", "explain", "", "phase"]])
+    TapLog(old_path).write("V", "box1", "new", "explain", "", "phase", "cd" * 16)
+    with open(old_path, encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
+    check("old tap log upgraded", rows == [list(TapLog.FIELDS), ["t", "U", "box1", "new", "explain", "", "phase", ""],
+                                          rows[2]] and rows[2][1] == "V" and rows[2][-1] == "cd" * 16)
 
     # 16. the phase time from the control page
     fa, s = new(phase_seconds=60); audio(s, 1, 10)
