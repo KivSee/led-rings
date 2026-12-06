@@ -157,10 +157,10 @@ export const OPTIONS = Array.from({ length: OPTION_COUNT }, (_, i) => {
   };
 });
 
-/** Option i over the whole reading (`end` seconds long). */
-export const optionEffects = (i: number, end = END) => {
+/** Option i over the whole reading (`end` seconds long), or from `from` to `end`. */
+export const optionEffects = (i: number, end = END, from = 0) => {
   const o = OPTIONS[i];
-  all.forEach(ring => elements([ring], () => beats(0, end, () => {
+  all.forEach(ring => elements([ring], () => beats(from, end, () => {
     const p = PHASINGS[o.phasing].place(ring);
     COLORINGS[o.coloring].color(ring);
     DECORATIONS[o.decoration].deco(p);
