@@ -163,7 +163,7 @@ const inequal = async () => {
       });
     })
 
-    beats(149.333333, 168, () => {
+    beats(150, 168, () => {
       elements(all, () => {
         segment(segment_all, () => {
           phase(0.06, () => {
@@ -1256,7 +1256,7 @@ const inequal = async () => {
     beats(114, 128, () => {
       elements([1], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1264,7 +1264,7 @@ const inequal = async () => {
     beats(110, 128, () => {
       elements([2], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1272,7 +1272,7 @@ const inequal = async () => {
     beats(106, 128, () => {
       elements([3], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1280,7 +1280,7 @@ const inequal = async () => {
     beats(102, 128, () => {
       elements([4], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1288,7 +1288,7 @@ const inequal = async () => {
     beats(98, 128, () => {
       elements([5], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1296,7 +1296,7 @@ const inequal = async () => {
     beats(98, 128, () => {
       elements([6], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1304,7 +1304,7 @@ const inequal = async () => {
     beats(102, 128, () => {
       elements([7], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1312,7 +1312,7 @@ const inequal = async () => {
     beats(106, 128, () => {
       elements([8], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1320,7 +1320,7 @@ const inequal = async () => {
     beats(110, 128, () => {
       elements([9], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1328,7 +1328,7 @@ const inequal = async () => {
     beats(114, 128, () => {
       elements([10], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1336,7 +1336,7 @@ const inequal = async () => {
     beats(118, 128, () => {
       elements([11], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
         });
       });
     })
@@ -1344,7 +1344,23 @@ const inequal = async () => {
     beats(118, 128, () => {
       elements([12], () => {
         segment(segment_all, () => {
-          fade({ start: 0.6, end: 1 })
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: 0.3 } } } })
+        });
+      });
+    })
+
+    beats(102, 128, () => {
+      elements([4], () => {
+        segment(segment_b1, () => {
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: -0.39 } } } })
+        });
+      });
+    })
+
+    beats(114, 128, () => {
+      elements([10], () => {
+        segment(segment_b1, () => {
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: -0.39 } } } })
         });
       });
     })
@@ -1553,7 +1569,7 @@ const inequal = async () => {
       });
     })
 
-    beats(149.333333, 168, () => {
+    beats(150, 168, () => {
       elements(all, () => {
         segment(segment_all, () => {
           addEffect({ position_hue: { offset_factor: { linear: { start: 0, end: 0.04 } } } })
@@ -1614,7 +1630,17 @@ const inequal = async () => {
 
     sectionLayer(anim, 181.333333, 216, {"kind":"rotation","order":[12,1,2,3,4,5,6,7,8,9,10,11],"colors":[{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235}],"hues":[0.743,0.493,0.997,0.743,0.997,0.493,0.743,0.493,0.997,0.493,0.743,0.997],"firstSwap":183,"every":2,"segment":{"mapping":"arc","tail":0.25,"shift":{"0.743":0.25,"0.493":0.25,"0.997":-0.504}}}, 'modifiers');
 
-    beats(183.333333, 216, () => {
+    beats(183.333333, 192, () => {
+      cycle(0.666667, () => {
+        elements(all, () => {
+          segment(segment_all, () => {
+            addEffect({ timed_hue: { offset_factor: { linear: { start: 0.015, end: 0 } } } })
+          });
+        });
+      });
+    })
+
+    beats(208, 216, () => {
       cycle(0.666667, () => {
         elements(all, () => {
           segment(segment_all, () => {
@@ -1934,7 +1960,7 @@ const inequal = async () => {
       });
     })
 
-    beats(149.333333, 152, () => {
+    beats(150, 152, () => {
       elements(all, () => {
         segment(segment_all, () => {
           phase(1, () => {
@@ -1988,7 +2014,7 @@ const inequal = async () => {
       });
     })
 
-    beats(149.333333, 152, () => {
+    beats(150, 152, () => {
       elements(all, () => {
         segment(segment_b1, () => {
           addEffect({ timed_brightness: { mult_factor_increase: { const_value: { value: 1 } } } })
@@ -1996,7 +2022,7 @@ const inequal = async () => {
       });
     })
 
-    beats(149.333333, 152, () => {
+    beats(150, 152, () => {
       elements(all, () => {
         segment(segment_all, () => {
           addEffect({ timed_brightness: { mult_factor_decrease: { sin: { min: 0, max: 2, phase: 0.75, repeats: 0.25 } } } })
@@ -2035,7 +2061,7 @@ const inequal = async () => {
       });
     })
 
-    beats(149.333333, 183.333333, () => {
+    beats(150, 183.333333, () => {
       elements(all, () => {
         segment(segment_all, () => {
           addEffect({ timed_brightness: { mult_factor_decrease: { const_value: { value: 0.7 } } } })
@@ -2073,7 +2099,7 @@ const inequal = async () => {
       });
     })
 
-    beats(183.333333, 216, () => {
+    beats(183.333333, 192, () => {
       cycleBeats(1.333333, 0, 0.666667, () => {
         elements(all, () => {
           segment(segment_arc, () => {
@@ -2083,7 +2109,27 @@ const inequal = async () => {
       });
     })
 
-    beats(183.333333, 216, () => {
+    beats(208.666667, 216, () => {
+      cycleBeats(1.333333, 0, 0.666667, () => {
+        elements(all, () => {
+          segment(segment_arc, () => {
+            addEffect({ position_brightness: { mult_factor_decrease: { half: { f1: { const_value: { value: 1 } }, f2: { const_value: { value: 0.5 } } } } } })
+          });
+        });
+      });
+    })
+
+    beats(183.333333, 192, () => {
+      cycleBeats(1.333333, 0.666667, 1.333333, () => {
+        elements(all, () => {
+          segment(segment_arc, () => {
+            addEffect({ position_brightness: { mult_factor_decrease: { half: { f1: { const_value: { value: 0.5 } }, f2: { const_value: { value: 1 } } } } } })
+          });
+        });
+      });
+    })
+
+    beats(208.666667, 216, () => {
       cycleBeats(1.333333, 0.666667, 1.333333, () => {
         elements(all, () => {
           segment(segment_arc, () => {
@@ -2157,9 +2203,9 @@ const inequal = async () => {
     })
   });
 
-  labSection(anim, 280, 392, {"palette":"night","mix":[],"barsEach":8,"transition":"blend-bar","shape":{"buildUp":false,"fadeOut":false,"peak":false,"peakOffset":0,"base":1,"pace":0,"overlays":[{"id":"ov-glitter","from":344,"to":384},{"id":"ov-bar-wash","from":312,"to":344,"tint":"next"},{"id":"ov-glint","from":312,"to":344}],"parts":[{"from":280,"to":312,"buildUp":true,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":312,"to":344,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":344,"to":384,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":384,"to":392,"buildUp":false,"fadeOut":true,"peak":false,"pace":0,"base":1}]},"shuffleColors":true,"blocks":[{"from":280,"to":296,"texture":"chase-now","mapping":"updown","timing":{"variation":3},"transition":"strobe"},{"from":296,"to":312,"texture":"chase-now","mapping":"updown","timing":{"variation":7},"transition":"spin"},{"from":312,"to":328,"texture":"helix","mapping":"ind","timing":{"speed":"fast"},"transition":"rainbow"},{"from":328,"to":344,"texture":"ping-pong","mapping":"rad","timing":{"speed":"slow","hit":"twice","variation":6},"transition":"streak-in"},{"from":344,"to":360,"texture":"triangle-spin","mapping":"0–11","timing":{"speed":"fast","variation":6},"transition":"flash"},{"from":360,"to":376,"texture":"mv-waterfall","mapping":"rad","transition":"rainbow"},{"from":376,"to":392,"texture":"scanner","mapping":"updown","transition":"spin"}]});
-  labSection(anim, 392, 514, {"palette":"into-finale","mix":[{"texture":"fin-weave-pulse","mapping":"centric"}],"barsEach":4,"transition":"blend-2","shape":{"buildUp":false,"fadeOut":false,"peak":false,"peakOffset":0,"base":0.85,"pace":0,"overlays":[{"id":"ov-glint","from":472,"to":504},{"id":"ov-fin-vocal","from":408,"to":504},{"id":"ov-glitter","to":408},{"id":"ov-glitter","from":504},{"id":"ov-fin-tint-wash","from":408,"to":440,"tint":"pastel"},{"id":"ov-bar-wash","from":440,"to":472,"tint":"rainbow"},{"id":"ov-fin-burst","from":472,"to":504}],"parts":[{"from":392,"to":408,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":0.85,"fadeIn":true},{"from":408,"to":440,"buildUp":true,"fadeOut":false,"peak":false,"pace":0,"base":0.85},{"from":440,"to":472,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":472,"to":504,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":504,"to":514,"buildUp":false,"fadeOut":true,"peak":false,"pace":0,"base":0.85}]},"shuffleColors":true,"blocks":[{"from":392,"to":408,"texture":"fin-core-rim","mapping":"rad","transition":"flash"},{"from":408,"to":440,"texture":"fin-iris","mapping":"rad","palette":"rainbow-6","transition":"flash"},{"from":440,"to":472,"texture":"fin-supernova","mapping":"rad","timing":{"speed":"slow"},"palette":"rainbow-hot","transition":"rainbow"},{"from":472,"to":504,"texture":"fin-crossfire","mapping":"updown × rad","timing":{"speed":"slow"},"palette":"rainbow","transition":"cut"},{"from":504,"to":514,"texture":"fin-cascade","mapping":"rad × centric","palette":"finale-bloom","transition":"streak-in"}]});
-  labSection(anim, 216, 280, {"palette":"rebuild","mix":[{"texture":"stars-tinted","mapping":"rand"},{"texture":"stars-burst","mapping":"rand"},{"texture":"comet","mapping":"arc"},{"texture":"galaxy","mapping":"centric"},{"texture":"nebula","mapping":"rad"},{"texture":"horizon","mapping":"rad"},{"texture":"rad-stripes","mapping":"rad"},{"texture":"drip","mapping":"updown"}],"barsEach":2,"transition":"streak","shape":{"buildUp":true,"fadeOut":true,"peak":true,"peakOffset":2},"shuffleColors":true});
+  labSection(anim, 280, 392, {"palette":"night","mix":[],"barsEach":8,"transition":"blend-bar","shape":{"buildUp":false,"fadeOut":false,"peak":false,"peakOffset":0,"base":1,"pace":0,"overlays":[{"id":"ov-glitter","from":344,"to":384},{"id":"ov-bar-wash","from":312,"to":344,"tint":"next"},{"id":"ov-glint","from":312,"to":344}],"parts":[{"from":280,"to":312,"buildUp":true,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":312,"to":344,"buildUp":false,"fadeOut":false,"peak":true,"pace":0,"base":0.7},{"from":344,"to":384,"buildUp":false,"fadeOut":false,"peak":true,"pace":0.5,"base":0.45},{"from":384,"to":392,"buildUp":false,"fadeOut":true,"peak":false,"pace":0,"base":1}]},"shuffleColors":true,"blocks":[{"from":280,"to":296,"texture":"chase-now","mapping":"updown","timing":{"variation":3},"transition":"strobe"},{"from":296,"to":312,"texture":"chase-now","mapping":"updown","timing":{"variation":7},"transition":"spin"},{"from":312,"to":328,"texture":"helix","mapping":"ind","timing":{"speed":"fast"},"transition":"rainbow"},{"from":328,"to":344,"texture":"ping-pong","mapping":"rad","timing":{"speed":"slow","hit":"twice","variation":6},"transition":"streak-in"},{"from":344,"to":360,"texture":"triangle-spin","mapping":"0–11","timing":{"speed":"fast","variation":6},"transition":"flash"},{"from":360,"to":376,"texture":"mv-waterfall","mapping":"rad","transition":"rainbow"},{"from":376,"to":392,"texture":"scanner","mapping":"updown","transition":"spin"}]});
+  labSection(anim, 392, 514, {"palette":"into-finale","mix":[{"texture":"fin-weave-pulse","mapping":"centric"}],"barsEach":4,"transition":"blend-2","shape":{"buildUp":false,"fadeOut":false,"peak":false,"peakOffset":0,"base":0.85,"pace":0,"overlays":[{"id":"ov-glint","from":472,"to":504},{"id":"ov-fin-vocal","from":408,"to":504},{"id":"ov-glitter","to":408},{"id":"ov-glitter","from":504},{"id":"ov-fin-tint-wash","from":408,"to":440,"tint":"pastel"},{"id":"ov-fin-burst","from":472,"to":504}],"parts":[{"from":392,"to":408,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":0.85,"fadeIn":true},{"from":408,"to":440,"buildUp":true,"fadeOut":false,"peak":false,"pace":0,"base":0.85},{"from":440,"to":472,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":472,"to":504,"buildUp":false,"fadeOut":false,"peak":false,"pace":0,"base":1},{"from":504,"to":514,"buildUp":false,"fadeOut":true,"peak":false,"pace":0,"base":0.85}]},"shuffleColors":true,"blocks":[{"from":392,"to":408,"texture":"fin-core-rim","mapping":"rad","transition":"flash"},{"from":408,"to":440,"texture":"fin-iris","mapping":"rad","palette":"rainbow-6","transition":"flash"},{"from":440,"to":472,"texture":"fin-bg-glow","mapping":"all","timing":{"speed":"fast"},"palette":"ring-rainbow","transition":"rainbow"},{"from":472,"to":504,"texture":"fin-crossfire","mapping":"updown × rad","timing":{"speed":"slow"},"palette":"ring-rainbow","transition":"cut"},{"from":504,"to":514,"texture":"fin-cascade","mapping":"rad × centric","palette":"rainbow-hot","transition":"streak-in"}]});
+  labSection(anim, 216, 280, {"palette":"rebuild","mix":[{"texture":"stars-tinted","mapping":"rand"},{"texture":"stars-burst","mapping":"rand"},{"texture":"galaxy","mapping":"centric"},{"texture":"comet","mapping":"arc"},{"texture":"b2-stars","mapping":"b2"},{"texture":"horizon","mapping":"rad"},{"texture":"rad-stripes","mapping":"rad"},{"texture":"drip","mapping":"updown"}],"barsEach":2,"transition":"streak","shape":{"buildUp":true,"fadeOut":true,"peak":true,"peakOffset":2,"base":0.45},"shuffleColors":true});
   anim.mirrorToLilum([1, 4, 5, 7, 10]);
   anim.playOnce();
   console.log("sending sequence");

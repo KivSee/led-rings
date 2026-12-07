@@ -52,8 +52,8 @@ Example: `http://localhost:5173/lab.html?song=inequal&name=chase&from=280&to=392
 - Section map: intro 0–48 · B1 48–96 · Rebuild 96–144 · Drift 149.33–183.33 · drum rotation from 181.33 ·
   Shimmer 183.33–216 · starry middle 216–280 (lab section) · Chase 280–392 (lab section: Night sky, 7 four-bar
   blocks, build-up 280–312, fade-out 384–392; the "Chase · more motion" options were made for 360–376, which plays
-  Rolling waterfall) · finale 392–514 (lab section, outro included; rainbow palettes per block from 408, a rainbow
-  Bar wash on the drop 440–472); dark to the end (520).
+  Rolling waterfall) · finale 392–514 (lab section, outro included; rainbow palettes per block from 408, the drop
+  440–472 plays Background glow, background 2's motion); dark to the end (520).
 - finale (option set `finale`, lab `lab.html?song=inequal&name=finale`): inner sections breakdown 392–408 (no bass,
   fades in on a color bed), rise 408–440, drop 440–472 (bass back at 440), 472–504, outro 504–514 (last hit at 504,
   the music decays to −25 dB by 512; stepped fade 506–514). It replaced Sapir's Finale Arc, Finale Hue Sweep, Outro

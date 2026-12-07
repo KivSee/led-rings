@@ -1560,7 +1560,7 @@
       "id": "p2b-ramp",
       "startTime": 98,
       "endTime": 128,
-      "label": "Rebuild Ramp",
+      "label": "Rebuild Pair Color",
       "color": "#d63fe9",
       "hasExplicitColor": false,
       "rings": [
@@ -1586,10 +1586,63 @@
       "effects": [
         {
           "id": "p2b-ramp-fx",
-          "effectKey": "fade",
+          "effectKey": "timed_hue",
           "params": {
-            "start": 0.6,
-            "end": 1
+            "offset_factor": {
+              "const_value": {
+                "value": 0.3
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2b-paircolor-b1-4",
+      "startTime": 102,
+      "endTime": 128,
+      "label": "Rebuild Pair Color B1 (4)",
+      "color": "#d63fe9",
+      "hasExplicitColor": false,
+      "rings": [
+        4
+      ],
+      "mapping": "b1",
+      "effects": [
+        {
+          "id": "p2b-paircolor-b1-4-fx",
+          "effectKey": "timed_hue",
+          "params": {
+            "offset_factor": {
+              "const_value": {
+                "value": -0.39
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2b-paircolor-b1-10",
+      "startTime": 114,
+      "endTime": 128,
+      "label": "Rebuild Pair Color B1 (10)",
+      "color": "#d63fe9",
+      "hasExplicitColor": false,
+      "rings": [
+        10
+      ],
+      "mapping": "b1",
+      "effects": [
+        {
+          "id": "p2b-paircolor-b1-10-fx",
+          "effectKey": "timed_hue",
+          "params": {
+            "offset_factor": {
+              "const_value": {
+                "value": -0.39
+              }
+            }
           }
         }
       ]
@@ -1966,7 +2019,7 @@
     },
     {
       "id": "drift-color",
-      "startTime": 149.333333,
+      "startTime": 150,
       "endTime": 168,
       "label": "Drift Colors",
       "color": "#00ffff",
@@ -2102,7 +2155,7 @@
     },
     {
       "id": "drift-still",
-      "startTime": 149.333333,
+      "startTime": 150,
       "endTime": 152,
       "label": "Drift Still",
       "color": "#808080",
@@ -2136,7 +2189,7 @@
     },
     {
       "id": "drift-still-b1",
-      "startTime": 149.333333,
+      "startTime": 150,
       "endTime": 152,
       "label": "Drift Still B1",
       "color": "#808080",
@@ -2173,7 +2226,7 @@
     },
     {
       "id": "p2b-spinin",
-      "startTime": 149.333333,
+      "startTime": 150,
       "endTime": 152,
       "label": "Spin Fade In (ease)",
       "color": "#808080",
@@ -2512,7 +2565,7 @@
     },
     {
       "id": "drift-dim",
-      "startTime": 149.333333,
+      "startTime": 150,
       "endTime": 183.333333,
       "label": "Drift Dim 70%",
       "color": "#808080",
@@ -2870,7 +2923,7 @@
     {
       "id": "shimmer-hue",
       "startTime": 183.333333,
-      "endTime": 216,
+      "endTime": 192,
       "label": "Shimmer Hue Steps",
       "color": "#808080",
       "hasExplicitColor": false,
@@ -2898,6 +2951,49 @@
       "effects": [
         {
           "id": "shimmer-hue-fx0",
+          "effectKey": "timed_hue",
+          "params": {
+            "offset_factor": {
+              "linear": {
+                "start": 0.015,
+                "end": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "shimmer-hue-late",
+      "startTime": 208,
+      "endTime": 216,
+      "label": "Shimmer Hue Steps",
+      "color": "#808080",
+      "hasExplicitColor": false,
+      "rings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "mapping": "all",
+      "cycles": [
+        {
+          "type": "cycle",
+          "beatsInCycle": 0.666667
+        }
+      ],
+      "effects": [
+        {
+          "id": "shimmer-hue-fx0-late",
           "effectKey": "timed_hue",
           "params": {
             "offset_factor": {
@@ -3126,7 +3222,7 @@
     {
       "id": "shimmer-arc-a",
       "startTime": 183.333333,
-      "endTime": 216,
+      "endTime": 192,
       "label": "Shimmer Arc Halves (A)",
       "color": "#808080",
       "hasExplicitColor": false,
@@ -3178,9 +3274,63 @@
       ]
     },
     {
+      "id": "shimmer-arc-a-late",
+      "startTime": 208.666667,
+      "endTime": 216,
+      "label": "Shimmer Arc Halves (A)",
+      "color": "#808080",
+      "hasExplicitColor": false,
+      "afterMotion": true,
+      "rings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "mapping": "arc",
+      "cycles": [
+        {
+          "type": "cycleBeats",
+          "beatsInCycle": 1.333333,
+          "startBeat": 0,
+          "endBeat": 0.666667
+        }
+      ],
+      "effects": [
+        {
+          "id": "shimmer-arc-a-fx0-late",
+          "effectKey": "position_brightness",
+          "params": {
+            "mult_factor_decrease": {
+              "half": {
+                "f1": {
+                  "const_value": {
+                    "value": 1
+                  }
+                },
+                "f2": {
+                  "const_value": {
+                    "value": 0.5
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "shimmer-arc-b",
       "startTime": 183.333333,
-      "endTime": 216,
+      "endTime": 192,
       "label": "Shimmer Arc Halves (B)",
       "color": "#808080",
       "hasExplicitColor": false,
@@ -3211,6 +3361,60 @@
       "effects": [
         {
           "id": "shimmer-arc-b-fx0",
+          "effectKey": "position_brightness",
+          "params": {
+            "mult_factor_decrease": {
+              "half": {
+                "f1": {
+                  "const_value": {
+                    "value": 0.5
+                  }
+                },
+                "f2": {
+                  "const_value": {
+                    "value": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "shimmer-arc-b-late",
+      "startTime": 208.666667,
+      "endTime": 216,
+      "label": "Shimmer Arc Halves (B)",
+      "color": "#808080",
+      "hasExplicitColor": false,
+      "afterMotion": true,
+      "rings": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "mapping": "arc",
+      "cycles": [
+        {
+          "type": "cycleBeats",
+          "beatsInCycle": 1.333333,
+          "startBeat": 0.666667,
+          "endBeat": 1.333333
+        }
+      ],
+      "effects": [
+        {
+          "id": "shimmer-arc-b-fx0-late",
           "effectKey": "position_brightness",
           "params": {
             "mult_factor_decrease": {
@@ -3983,18 +4187,18 @@
               "to": 344,
               "buildUp": false,
               "fadeOut": false,
-              "peak": false,
+              "peak": true,
               "pace": 0,
-              "base": 1
+              "base": 0.7
             },
             {
               "from": 344,
               "to": 384,
               "buildUp": false,
               "fadeOut": false,
-              "peak": false,
-              "pace": 0,
-              "base": 1
+              "peak": true,
+              "pace": 0.5,
+              "base": 0.45
             },
             {
               "from": 384,
@@ -4143,12 +4347,6 @@
               "tint": "pastel"
             },
             {
-              "id": "ov-bar-wash",
-              "from": 440,
-              "to": 472,
-              "tint": "rainbow"
-            },
-            {
               "id": "ov-fin-burst",
               "from": 472,
               "to": 504
@@ -4223,12 +4421,12 @@
           {
             "from": 440,
             "to": 472,
-            "texture": "fin-supernova",
-            "mapping": "rad",
+            "texture": "fin-bg-glow",
+            "mapping": "all",
             "timing": {
-              "speed": "slow"
+              "speed": "fast"
             },
-            "palette": "rainbow-hot",
+            "palette": "ring-rainbow",
             "transition": "rainbow"
           },
           {
@@ -4239,7 +4437,7 @@
             "timing": {
               "speed": "slow"
             },
-            "palette": "rainbow",
+            "palette": "ring-rainbow",
             "transition": "cut"
           },
           {
@@ -4247,7 +4445,7 @@
             "to": 514,
             "texture": "fin-cascade",
             "mapping": "rad × centric",
-            "palette": "finale-bloom",
+            "palette": "rainbow-hot",
             "transition": "streak-in"
           }
         ]
@@ -4286,16 +4484,16 @@
             "mapping": "rand"
           },
           {
-            "texture": "comet",
-            "mapping": "arc"
-          },
-          {
             "texture": "galaxy",
             "mapping": "centric"
           },
           {
-            "texture": "nebula",
-            "mapping": "rad"
+            "texture": "comet",
+            "mapping": "arc"
+          },
+          {
+            "texture": "b2-stars",
+            "mapping": "b2"
           },
           {
             "texture": "horizon",
@@ -4316,7 +4514,8 @@
           "buildUp": true,
           "fadeOut": true,
           "peak": true,
-          "peakOffset": 2
+          "peakOffset": 2,
+          "base": 0.45
         },
         "shuffleColors": true
       },
