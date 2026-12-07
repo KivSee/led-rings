@@ -20,8 +20,10 @@ export type Sequence = Record<string, ThingSequence>
 
 /** A palette. `wheel`: the colors go round the big circle in order (12 colors: one per ring, a rainbow round the
  *  installation) instead of the irregular 4-color layout, a ring's next and third colors are a third and two thirds
- *  of the way round the palette, and a color shuffle turns the wheel a quarter round. */
-export interface Palette { id: string; name: string; source: string; colors: HSV[]; wheel?: boolean }
+ *  of the way round the palette, and a color shuffle turns the wheel a quarter round. `ringRainbow`: every ring goes
+ *  once round the color wheel, small ring by small ring, from its palette color (as background 2's "Rainbow in every
+ *  ring"), over everything the options draw. */
+export interface Palette { id: string; name: string; source: string; colors: HSV[]; wheel?: boolean; ringRainbow?: boolean }
 /** How far a ring's next color is from its own in the palette (and the third from the next). */
 const paletteStep = (p: { colors: HSV[]; wheel?: boolean }) => (p.wheel ? Math.max(1, Math.round(p.colors.length / 3)) : 1)
 /** n hues evenly round the color wheel from `from`, at one saturation and value. */
@@ -182,6 +184,8 @@ export const PALETTES: Palette[] = [
     colors: [hsv(0.86, 1, 1), hsv(0.75, 1, 1), hsv(0.62, 1, 1), hsv(0.5, 1, 1), hsv(0.36, 1, 1), hsv(0.13, 1, 1), hsv(0.06, 1, 1), hsv(0.95, 1, 1)] },
   { id: 'rainbow-pastel', name: 'Pastel rainbow', source: 'the full rainbow, softened (saturation 0.55)', wheel: true,
     colors: hueWheel(12, 0.55, 1) },
+  { id: 'ring-rainbow', name: 'Rainbow in every ring', source: 'background 2: every ring goes once round the color wheel, small ring by small ring, pastel (saturation 0.75)', ringRainbow: true,
+    colors: hueWheel(3, 0.75, 1, 0.6) },
   { id: 'prism', name: 'Prism', source: 'four far-apart rainbow colors scattered (no two neighbours alike): red, green, blue, gold',
     colors: [hsv(0, 1, 1), hsv(0.36, 1, 1), hsv(0.64, 1, 1), hsv(0.13, 1, 1)] },
 ]
@@ -1194,6 +1198,23 @@ export const TEXTURES: Texture[] = [
       t.fx('b1', { timed_brightness: { mult_factor_increase: t.inc(t.wave(0, 0.4, 2 * BAR, 0.25)) } }),
     ] },
 
+  // background 2's calm motion (src/background-options.ts), for the "Rainbow in every ring" palette
+  { id: 'fin-bg-glow', set: 'finale', name: 'Background glow', family: 'Finale · background 2', inspiration: 'background2 (Rainbow in every ring options)',
+    description: 'The calm motion of background 2: soft glows rise and fall along snakes on the mapping (arc: blooms, centric: 2 spinners, all: a comet, ind: a chase round the ring, rad: ripples), the left and right halves mirrored and timed from the bottom up; the odd rings shaded in gear teeth, the even ones mottled. Made for the Rainbow in every ring palette.',
+    mappings: ['arc', 'centric', 'all', 'ind', 'rad'],
+    build: t => {
+      // background 2 at 60 BPM ran 1.6 times as fast as its gallery: a gallery second is about a beat here
+      const [turn, tail, peak, count] = ({ arc: [5, 0.5, 0.6, 1], centric: [4, 0.3, 0.7, 2], all: [10, 0.15, 0.8, 1], ind: [5, 0.4, 0.7, 1], rad: [4, 0.5, 0.6, 1] } as Record<string, number[]>)[t.mapping] ?? [5, 0.5, 0.6, 1]
+      const height = (1 - t.y) / 2, back = t.x < 0, phase = r6(0.5 * (1 - height))
+      const glow = (p: number): FloatFn => ({ sin: { min: 0, max: p, phase: -0.25, repeats: 1 } })
+      const out: EffectJson[] = [t.ring % 2
+        ? t.fx('ind', { position_brightness: { mult_factor_decrease: t.dec({ sin: { min: 0.35, max: 1, phase: back ? -0.25 : 0.25, repeats: 5.5 } }) } })
+        : t.fx('rand', { position_brightness: { mult_factor_decrease: t.dec({ sin: { min: 0.35, max: 1, phase: 0, repeats: 7 } }) } })]
+      for (let k = 0; k < count; k++)
+        out.push(t.fx(t.mapping, { snake_brightness: { head: t.head(turn, r6(phase + k / count), back), tail_length: cnst(tail), cyclic: true, mult_factor_increase: t.inc(glow(peak)) } }))
+      return out
+    } },
+
   // woven snakes: one snake per mapping, crossing
   { id: 'fin-woven', set: 'finale', name: 'Woven snakes', family: 'Finale · woven snakes', inspiration: 'shemesh ind + centric snakes',
     description: 'A long glow sweeps round on the first mapping every 2 bars while short white-tipped snakes run the other way on the second, twice a bar; where they cross it flares.',
@@ -1286,7 +1307,7 @@ export const TEXTURES: Texture[] = [
       ...stars(t, 'rand', BAR, ph(t.i, 0.37), 0.06, 0.9),
     ] },
   { id: 'fin-iris', set: 'finale', name: 'Iris', family: 'Finale · zones', inspiration: 'shemesh rad snakes (masks)',
-    description: 'An iris opens and closes along the mapping every 2 bars: outside it dark, inside a color helix turning.',
+    description: 'An iris opens and closes along the mapping every 2 bars: outside it dark, inside a color helix turning. It opens over two thirds of the mapping at most, so a third of each ring always stays in the shade.',
     mappings: ['rad', 'updown', 'arc'],
     build: t => {
       const out: EffectJson[] = []
@@ -1297,8 +1318,8 @@ export const TEXTURES: Texture[] = [
           t.fx('centric', { snake_brightness: { head, tail_length: cnst(0.3), cyclic: true, mult_factor_increase: t.inc(lin(0.2, 0.9)) } }),
         )
       }
-      // the shade: from the edge (1.2) in to between 0.85 and 0.25 of the mapping
-      out.push(t.fx(t.mapping, { snake_brightness: { head: cnst(1.2), tail_length: t.wave(0.35, 0.95, 2 * BAR, 0.75), cyclic: false, mult_factor_decrease: t.dec(cnst(0.1)) } }))
+      // the shade: from the edge (1.2) in to between 2/3 and 0.25 of the mapping (the iris opens two thirds at most)
+      out.push(t.fx(t.mapping, { snake_brightness: { head: cnst(1.2), tail_length: t.wave(r4(0.2 + 1 / 3), 0.95, 2 * BAR, 0.75), cyclic: false, mult_factor_decrease: t.dec(cnst(0.1)) } }))
       return out
     } },
   { id: 'fin-spotlight', set: 'finale', name: 'Spotlight', family: 'Finale · zones', inspiration: 'Chase Ind Steps, as a mask',
@@ -1566,6 +1587,8 @@ export function compose(ctx: LabContext, placements: Placement[], shape: Shape, 
       return { c: pc[idx % n], next: pc[(idx + paletteStep(pal)) % n] }
     }
     const fx: EffectJson[] = []
+    // a ring-rainbow palette's hue turn round the ring, laid over the options and overlays (below)
+    const ringRainbow: EffectJson[] = []
     // the base color, per color period, also cut where the palette playing or the base level changes
     for (let n = 0; n < periods; n++) {
       const from = S + n * period, to = Math.min(E, from + period)
@@ -1574,6 +1597,8 @@ export function compose(ctx: LabContext, placements: Placement[], shape: Shape, 
         if (b < to && paletteAt(b) === paletteAt(segFrom) && baseAt(b) === baseAt(segFrom)) continue
         const { c } = colorAt(segFrom)
         fx.push(effect(ctx, 'all', segFrom, b, { const_color: { color: { ...c, val: r4(c.val * baseAt(segFrom)) } } }))
+        // small ring r sits at r/11 on ind: a twelfth of the wheel per small ring
+        if (paletteAt(segFrom).ringRainbow) ringRainbow.push(effect(ctx, 'ind', segFrom, b, { position_hue: { offset_factor: lin(0, r4(11 / 12)) } }))
         segFrom = b
       }
     }
@@ -1629,6 +1654,7 @@ export function compose(ctx: LabContext, placements: Placement[], shape: Shape, 
       const from = Math.max(S, o.from ?? S), to = Math.min(E, o.to ?? E)
       if (texture && to > from) addPlacement({ texture, mapping: o.mapping ?? texture.mappings[0], from, to, amount: () => 1, tint: o.tint })
     }
+    fx.push(...ringRainbow)
     for (const p of placements) if (p.texture.family === 'transition') addPlacement(p)
     // the peak: a slight brightening rising over the last beat of each bar, dropping on the downbeat
     // the peaks: a slight brightening rising over the beat before every peak, dropping right after it
