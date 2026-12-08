@@ -89,16 +89,11 @@ STORY_CHANCE = 100  # % of phases that start with a story (the next one in turn)
                     # The control page sets it (saved with the settings).
 EXPLAIN_AUDIO = "mission"         # a new chip: the mission, tap the same chip again
 ACCEPTED_AUDIO = "op_stages"      # the same chip again: on the mission
-# Special chips (SPECIAL_UIDS): SPECIAL_AUDIO plays for them (a phase audio, as the mission's; then the background
-# again). They never get the mission, but they join a group like any chip. Special overrules the chip lists.
-# UIDs as the box sends them (lowercase hex, e.g. "a1b2c3d4"); case, spaces and colons don't matter.
-SPECIAL_AUDIO = "br26_sheep"
-SPECIAL_UIDS = {
-    "58:9A:F0:03", "90:CD:65:70", "90:1C:63:70", "FB:8B:F7:3C", "64:C2:65:70", "87:52:62:70",
-    "9D:FC:F0:03", "76:E8:62:70", "45:E5:61:70", "97:D2:F0:03", "E8:A1:F6:3C", "53:BB:62:70",
-    "83:42:62:70", "0E:6F:62:70", "5C:3D:62:70", "FA:99:F0:03", "FE:15:F0:03", "A8:C7:F6:3C",
-    "2A:A7:62:70", "F3:15:62:70", "A5:ED:62:70", "8E:83:62:70",
-}
+# Special chips (SPECIAL_UIDS, the list in rings_show.py): SPECIAL_AUDIO plays for them (a phase audio, as the
+# mission's; then the background again). They never get the mission, but they join a group like any chip. Special
+# overrules the chip lists.
+SPECIAL_AUDIO = rs.SPECIAL_AUDIO
+SPECIAL_UIDS = rs.SPECIAL_UIDS
 # the control page's audio buttons (between songs; each plays as a story)
 PAGE_AUDIOS = STORY_AUDIO + [EXPLAIN_AUDIO, ACCEPTED_AUDIO, SPECIAL_AUDIO]
 SPEECH_AUDIO = "join"            # an on-mission chip back: before the wait (None: no speech, the group waits at once)
@@ -221,134 +216,20 @@ TAP_RESULTS = ("explain", "accepted", "too_soon", "group_start", "join", "win", 
                "ignored")
 
 
-def uid_key(uid):
-    """A UID as the box sends it: lowercase hex, no spaces or colons."""
-    return "".join(c for c in str(uid).lower() if c not in " :-")
+uid_key, is_special, _stamp = rs.uid_key, rs.is_special, rs._stamp
+TapStats = rs.TapStats  # the counters (the mission's flow plays, winner songs, count apart in song_wins)
 
 
-def is_special(uid, special_uids=()):
-    """A special chip: its UID is in special_uids (any case, spaces or colons)."""
-    return uid_key(uid) in {uid_key(u) for u in special_uids}
-
-
-class TapStats:
-    """The counters: total taps, unique chips, taps per result, and plays per song (winner plays included, and
-    counted apart in song_wins), since `since` (epoch seconds). Saved to path
-    on every tap (kept over restarts) until reset from the control page. path None: in memory only."""
-
-    def __init__(self, path=None, clock=time.time):
-        self.path, self.clock = path, clock
-        self._fresh()
-        saved = rs._read_json(path) if path else None
-        if isinstance(saved, dict):
-            try:
-                self.since = float(saved.get("since", self.since))
-                self.taps = int(saved.get("taps", 0))
-                self.counts = {str(k): int(v) for k, v in (saved.get("counts") or {}).items()}
-                self.chips = set(str(x) for x in saved.get("chips") or [])
-                self.songs = {str(k): int(v) for k, v in (saved.get("songs") or {}).items()}
-                self.song_wins = {str(k): int(v) for k, v in (saved.get("song_wins") or {}).items()}
-                self.special_taps = int(saved.get("special_taps", 0))
-                self.special_chips = set(str(x) for x in saved.get("special_chips") or [])
-            except (TypeError, ValueError):
-                log(f"tap counters in {path} unreadable: starting from zero")
-                self._fresh()
-
-    def _fresh(self):
-        self.since, self.taps, self.counts, self.chips = self.clock(), 0, {}, set()
-        self.songs, self.song_wins = {}, {}  # plays per song (winner plays included), and its winner plays
-        self.special_taps, self.special_chips = 0, set()  # taps by special chips (any result), and which ones
-
-    def record_song(self, song, winner=False):
-        self.songs[song] = self.songs.get(song, 0) + 1
-        if winner:
-            self.song_wins[song] = self.song_wins.get(song, 0) + 1
-        self.save()
-
-    def record(self, result, uid, special=False):
-        self.taps += 1
-        self.counts[result] = self.counts.get(result, 0) + 1
-        self.chips.add(uid)
-        if special:
-            self.special_taps += 1
-            self.special_chips.add(uid)
-        self.save()
-
-    def reset(self):
-        self._fresh()
-        self.save()
-
-    def view(self):
-        return {"since": self.since, "taps": self.taps, "chips": len(self.chips), "counts": dict(self.counts),
-                "songs": dict(self.songs), "song_wins": dict(self.song_wins), "special_taps": self.special_taps,
-                "special_chips": len(self.special_chips)}
-
-    def save(self):
-        if not self.path:
-            return
-        try:
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"since": self.since, "taps": self.taps, "counts": self.counts, "chips": sorted(self.chips),
-                           "songs": self.songs, "song_wins": self.song_wins, "special_taps": self.special_taps,
-                           "special_chips": sorted(self.special_chips)}, f, indent=1)
-            os.replace(tmp, self.path)
-        except OSError as e:
-            log(f"could not save the tap counters: {e}")
-
-
-class TapLog:
-    """Every chip tap, one CSV row: time (local), uid, box, status_before, result (TAP_RESULTS), detail, show_mode,
+class TapLog(rs.CsvLog):
+    """Every chip tap, one CSV row: time (local, ms), uid, box, status_before, result (TAP_RESULTS), detail, show_mode,
     data (the chip's data block as the box read it, hex; empty if it couldn't), special (1 for a chip on the special
     list). Appended, never reset. path None: no file."""
     FIELDS = ("time", "uid", "box", "status_before", "result", "detail", "show_mode", "data", "special")
 
-    def __init__(self, path=None, clock=time.time):
-        self.path, self.clock = path, clock
-        self.checked = False
-
-    def _upgrade(self):
-        """A file from before the last columns (data, special): rewrite it with them (empty for the old rows)."""
-        self.checked = True
-        try:
-            with open(self.path, encoding="utf-8", newline="") as f:
-                rows = list(csv.reader(f))
-        except OSError:
-            return
-        if not rows or len(rows[0]) >= len(self.FIELDS) or rows[0] != list(self.FIELDS[:len(rows[0])]):
-            return
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(self.FIELDS)
-            w.writerows(r + [""] * (len(self.FIELDS) - len(r)) for r in rows[1:])
-        os.replace(tmp, self.path)
-        log(f"tap log {self.path}: columns {', '.join(self.FIELDS[len(rows[0]):])} added")
-
     def write(self, uid, box, status_before, result, detail, mode, data=None, special=False):
-        if not self.path:
-            return
-        if not self.checked:
-            try:
-                self._upgrade()
-            except OSError as e:
-                log(f"could not upgrade the tap log: {e}")
         t = self.clock()
-        stamp = _stamp(t) + f".{int(t % 1 * 1000):03d}"
-        try:
-            new = not os.path.exists(self.path) or os.path.getsize(self.path) == 0
-            with open(self.path, "a", encoding="utf-8", newline="") as f:
-                w = csv.writer(f)
-                if new:
-                    w.writerow(self.FIELDS)
-                w.writerow((stamp, uid, box or "", status_before, result, detail, mode, data or "",
-                            "1" if special else ""))
-        except OSError as e:
-            log(f"could not write the tap log: {e}")
-
-
-def _stamp(t):
-    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+        self._append((_stamp(t) + f".{int(t % 1 * 1000):03d}", uid, box or "", status_before, result, detail, mode,
+                      data or "", "1" if special else ""))
 
 
 class WinLog:
