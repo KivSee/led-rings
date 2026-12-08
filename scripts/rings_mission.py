@@ -99,7 +99,9 @@ SPECIAL_UIDS = {
     "83:42:62:70", "0E:6F:62:70", "5C:3D:62:70", "FA:99:F0:03", "FE:15:F0:03", "A8:C7:F6:3C",
     "2A:A7:62:70", "F3:15:62:70", "A5:ED:62:70", "8E:83:62:70",
 }
-SPEECH_AUDIO = "join"             # an on-mission chip back: before the wait (None: no speech, the group waits at once)
+# the control page's audio buttons (between songs; each plays as a story)
+PAGE_AUDIOS = STORY_AUDIO + [EXPLAIN_AUDIO, ACCEPTED_AUDIO, SPECIAL_AUDIO]
+SPEECH_AUDIO = "join"            # an on-mission chip back: before the wait (None: no speech, the group waits at once)
 WAIT_AUDIO = "clock_ticking"      # the group waits for chips: plays once, chips don't cut it (None: silent). 25.2 s, the
                                   # longest wait ~26 s (GROUP_WAIT + 2 x GROUP_EXTRA, the 4th chip ends it): its end is silent
 JOIN_AUDIO = None                 # a chip joins the group: cuts WAIT_AUDIO, plays once, then WAIT_AUDIO again (None: none)
@@ -742,7 +744,7 @@ class MissionShow:
             self._background(now)  # ended (or never started) before the wait: the rest of it is silent
         elif kind == "join" and waiting:
             self._wait_audio(now)
-        elif kind == "story":
+        elif kind in ("story", "page"):
             self._background(now)  # (the phase end is tick's: a story playing then is cut by the song)
         elif kind == "explain" and flow and flow["type"] == "explain":
             self._explain_over(now)
@@ -808,6 +810,25 @@ class MissionShow:
         log(f"play now: '{song}' (control page)")
         self._play_song(now, song)
         return True, f"playing {song}"
+
+    def play_audio(self, name, now):
+        """Play one of PAGE_AUDIOS now (control page), between songs only. It plays as a story: it ends a chip flow
+        going on, a chip cuts it, and when it ends the background comes back (or the song, if the phase is over)."""
+        if not isinstance(name, str) or name not in PAGE_AUDIOS:
+            return False, f"not an audio: {name}"
+        if self.mode != "phase":
+            return False, {"song": "a song is playing", "gap": "the pause after a song",
+                           "paused": "the show is paused"}.get(self.mode, self.mode)
+        if self.flow:
+            log(f"{self.flow['type']} flow ended: '{name}' from the control page")
+        self.flow = None
+        self.closing = False
+        self._boxes("ready")
+        log(f"play '{name}' (control page)")
+        if not self._play(now, name, "page"):
+            self._idle(now)
+            return False, f"{name} did not start"
+        return True, f"playing {name}"
 
     def stop(self, now):
         if self.mode == "paused":
@@ -959,6 +980,7 @@ class MissionShow:
             "story_chance": self.story_chance,
             "phase_seconds": self.phase_seconds,
             "phase_steps": list(PHASE_STEPS),
+            "page_audios": list(PAGE_AUDIOS),
             "last_chip": None if self.last_chip is None else {
                 "uid": self.last_chip[0], "ago": max(0.0, now - self.last_chip[1]),
                 "status": self.lists.status(self.last_chip[0])},
@@ -1050,6 +1072,10 @@ CONTROL_PAGE = """<!doctype html>
   .chance button { flex: 1; padding: 7px 0; background: #262626; color: #999; font-size: 13px; border-radius: 6px; }
   .chance button.sel { background: #264; color: #cfd; font-weight: 600; }
   .chance button.zero.sel { background: #533; color: #fbb; }
+  .row.audiorow { margin-bottom: 14px; }
+  .chance.audios { display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 8px; }
+  .chance.audios button { padding: 7px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chance.audios button:disabled { opacity: .4; }
   .row.off .song > span:first-child > span:first-child { color: #777; text-decoration: line-through; }
   .pct { color: #8c8; font-size: 12px; margin-left: 8px; }
   .row.off .pct { color: #c77; }
@@ -1076,6 +1102,8 @@ CONTROL_PAGE = """<!doctype html>
 <div class="status" id="status"><div class="mode" id="mode">connecting...</div><div class="now" id="now"></div>
 <div class="sub" id="sub"></div><div class="flow" id="flow"></div></div>
 <div class="controls"><button id="play" disabled>Play now</button><button id="stop" disabled>Stop</button><button id="pause">Pause</button></div>
+<div class="row audiorow" id="audios" title="Play now, between songs: it plays as a story, then the background">
+<div class="chance audios" id="audiobar"></div></div>
 <div class="levels">
 <div class="level" id="brightness"><label for="bri">Brightness</label>
 <input type="range" id="bri" min="0" max="100" step="1" value="0" disabled><span class="val" id="brival"></span>
@@ -1112,7 +1140,7 @@ let st = null;
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const LABEL = { phase: 'Between songs', song: 'Playing song', gap: 'Pause after the song', paused: 'Show paused' };
 const AUDIO = { story: 'story', explain: 'mission explained', accepted: 'chip accepted', speech: 'speech', count: 'count',
-  wait: 'waiting for chips', join: 'chip joined', special: 'special chip' };
+  wait: 'waiting for chips', join: 'chip joined', special: 'special chip', page: 'from this page' };
 
 function flowText() {
   const f = st.flow;
@@ -1158,6 +1186,18 @@ function renderPhase() {
     s.setAttribute('aria-label', 'phase ' + fmt(v) + ' minutes');
     s.onclick = () => { if (v !== p) send('/api/phase-time', { seconds: v }); };
     return s;
+  }));
+}
+
+function renderAudios() {
+  const between = st.mode === 'phase';
+  $('audiobar').replaceChildren(...st.page_audios.map(name => {
+    const b = document.createElement('button');
+    b.className = st.audio === name ? 'sel' : '';
+    b.textContent = name;
+    b.disabled = !between;
+    b.onclick = () => send('/api/play-audio', { name });
+    return b;
   }));
 }
 
@@ -1242,6 +1282,7 @@ function render() {
   $('pause').textContent = st.paused ? 'Resume' : 'Pause';
   $('pause').classList.toggle('resume', st.paused);
   renderLevels();
+  renderAudios();
   renderPhase();
   renderStory();
   renderLastChip();
@@ -1443,7 +1484,7 @@ ROUTES = {  # POST path -> (command, takes the body)
     "/api/order": ("set_order", True), "/api/volume": ("set_volume", True), "/api/brightness": ("set_brightness", True),
     "/api/clear-lists": ("clear_lists", True), "/api/story-chance": ("set_story_chance", True),
     "/api/remove-chip": ("remove_chip", True), "/api/reset-stats": ("reset_stats", False),
-    "/api/phase-time": ("set_phase_seconds", True),
+    "/api/phase-time": ("set_phase_seconds", True), "/api/play-audio": ("play_audio", True),
 }
 
 
@@ -1505,6 +1546,8 @@ def run_command(show, volume, brightness, name, arg, now):
         return show.set_phase_seconds(arg.get("seconds"), now)
     if name == "set_order":
         return show.set_order(arg.get("order"))
+    if name == "play_audio":
+        return show.play_audio(arg.get("name"), now)
     if name == "set_volume":
         return volume.set(arg.get("percent"), arg.get("muted"))
     if name == "set_brightness":
@@ -2166,6 +2209,30 @@ def selftest():
           and s.mode == "paused")
     s.resume(10)
     check("resume: a phase of the new time", s.mode == "phase" and s.phase_end == 100)
+
+    # 17. audios from the control page
+    check("page audios: the stories, mission, op_stages, br26_sheep", PAGE_AUDIOS == STORY_AUDIO
+          + [EXPLAIN_AUDIO, ACCEPTED_AUDIO, SPECIAL_AUDIO] and ROUTES["/api/play-audio"] == ("play_audio", True))
+    fa, s = new(); audio(s, 1, 10)
+    ok, _ = run_command(s, vol, br, "play_audio", {"name": SPECIAL_AUDIO}, 20)
+    check("play an audio: it plays as 'page'", ok and fa.last("song") == SPECIAL_AUDIO and s.expect_kind == "page"
+          and s.state(21)["audio"] == SPECIAL_AUDIO)
+    audio(s, 20, 30)
+    check("its end: the background", s.expect is None and fa.last("trigger") == TRIGGER_LIST[0] and s.mode == "phase")
+    check("not a page audio: refused", not s.play_audio("win", 31)[0] and not s.play_audio(None, 31)[0])
+    lists = ChipLists(); lists.add_mission("M")
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "M")
+    ok, _ = s.play_audio(STORY_AUDIO[1], 21)
+    check("it ends a group going on", ok and s.flow is None and fa.last("song") == STORY_AUDIO[1])
+    s.on_chip(22, "N")
+    check("a chip cuts it", s.flow["type"] == "explain" and fa.last("song") == EXPLAIN_AUDIO)
+    fa, s = new(start_with_song=True)
+    check("not during a song", not s.play_audio(EXPLAIN_AUDIO, 5)[0] and s.mode == "song")
+    fa, s = new(paused=True)
+    check("not when paused", not s.play_audio(EXPLAIN_AUDIO, 5)[0] and s.mode == "paused")
+    fa, s = new(); audio(s, 1, 10); s.tick(PHASE_SECONDS - 1)
+    s.play_audio(ACCEPTED_AUDIO, PHASE_SECONDS - 1); s.tick(PHASE_SECONDS + 1)
+    check("the phase end cuts it with the song (as a story)", s.mode == "song")
 
     print(f"\n{len(fails)} failed" if fails else "\nall passed")
     return 1 if fails else 0
