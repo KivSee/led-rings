@@ -744,6 +744,8 @@ class MissionShow:
             self._background(now)  # ended (or never started) before the wait: the rest of it is silent
         elif kind == "join" and waiting:
             self._wait_audio(now)
+        elif kind == "page" and self.closing:
+            self._idle(now)  # the phase ended while it played: the song now
         elif kind in ("story", "page"):
             self._background(now)  # (the phase end is tick's: a story playing then is cut by the song)
         elif kind == "explain" and flow and flow["type"] == "explain":
@@ -794,7 +796,10 @@ class MissionShow:
             self._count(now)
             return
         if not self.closing and now >= self.phase_end:
-            if self.flow is None:
+            if self.expect_kind == "page":  # an audio from the control page plays to its end
+                self.closing = True
+                log(f"phase over: the song comes after '{self.expect}' (control page)")
+            elif self.flow is None:
                 self._play_song(now, self._next_order_song())
             else:
                 self.closing = True
@@ -812,8 +817,9 @@ class MissionShow:
         return True, f"playing {song}"
 
     def play_audio(self, name, now):
-        """Play one of PAGE_AUDIOS now (control page), between songs only. It plays as a story: it ends a chip flow
-        going on, a chip cuts it, and when it ends the background comes back (or the song, if the phase is over)."""
+        """Play one of PAGE_AUDIOS now (control page), between songs only. It ends a chip flow going on, a chip cuts
+        it (while the phase goes on), and when it ends the background comes back. If the phase time runs out while it
+        plays, it plays to its end (chips are ignored then) and the song comes after it."""
         if not isinstance(name, str) or name not in PAGE_AUDIOS:
             return False, f"not an audio: {name}"
         if self.mode != "phase":
@@ -1102,7 +1108,7 @@ CONTROL_PAGE = """<!doctype html>
 <div class="status" id="status"><div class="mode" id="mode">connecting...</div><div class="now" id="now"></div>
 <div class="sub" id="sub"></div><div class="flow" id="flow"></div></div>
 <div class="controls"><button id="play" disabled>Play now</button><button id="stop" disabled>Stop</button><button id="pause">Pause</button></div>
-<div class="row audiorow" id="audios" title="Play now, between songs: it plays as a story, then the background">
+<div class="row audiorow" id="audios" title="Play now, between songs: it plays to its end (the song waits for it), then the background">
 <div class="chance audios" id="audiobar"></div></div>
 <div class="levels">
 <div class="level" id="brightness"><label for="bri">Brightness</label>
@@ -2232,7 +2238,19 @@ def selftest():
     check("not when paused", not s.play_audio(EXPLAIN_AUDIO, 5)[0] and s.mode == "paused")
     fa, s = new(); audio(s, 1, 10); s.tick(PHASE_SECONDS - 1)
     s.play_audio(ACCEPTED_AUDIO, PHASE_SECONDS - 1); s.tick(PHASE_SECONDS + 1)
-    check("the phase end cuts it with the song (as a story)", s.mode == "song")
+    check("the phase ends while it plays: it isn't cut", s.mode == "phase" and s.closing
+          and fa.last("song") == ACCEPTED_AUDIO)
+    s.on_chip(PHASE_SECONDS + 2, "N")
+    check("a chip then: ignored, the audio goes on", s.flow is None and fa.last("song") == ACCEPTED_AUDIO)
+    audio(s, PHASE_SECONDS + 3, PHASE_SECONDS + 40)
+    check("its end: the song", s.mode == "song")
+    lists = ChipLists(); lists.add_mission("M")
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(PHASE_SECONDS - 2, "M"); s.tick(PHASE_SECONDS + 1)
+    ok, _ = s.play_audio(SPECIAL_AUDIO, PHASE_SECONDS + 2); s.tick(PHASE_SECONDS + 3)
+    check("pressed after the phase time (a group kept it open): it plays to its end", ok and s.flow is None
+          and s.mode == "phase" and s.closing and fa.last("song") == SPECIAL_AUDIO)
+    audio(s, PHASE_SECONDS + 4, PHASE_SECONDS + 80)
+    check("then the song", s.mode == "song")
 
     print(f"\n{len(fails)} failed" if fails else "\nall passed")
     return 1 if fails else 0
