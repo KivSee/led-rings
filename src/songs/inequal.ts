@@ -191,7 +191,7 @@ const inequal = async () => {
       });
     })
 
-    sectionLayer(anim, 181.333333, 216, {"kind":"rotation","order":[12,1,2,3,4,5,6,7,8,9,10,11],"colors":[{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235}],"hues":[0.743,0.493,0.997,0.743,0.997,0.493,0.743,0.493,0.997,0.493,0.743,0.997],"firstSwap":183,"every":2,"segment":{"mapping":"arc","tail":0.25,"shift":{"0.743":0.25,"0.493":0.25,"0.997":-0.504}}}, 'color');
+    sectionLayer(anim, 181.333333, 216, {"kind":"rotation","order":[12,1,2,3,4,5,6,7,8,9,10,11],"colors":[{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235},{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235}],"hues":[0.743,0.493,0.997,0.743,0.997,0.493,0.743,0.493,0.997,0.493,0.743,0.997],"firstSwap":183,"every":2,"segment":{"mapping":"arc","tail":0.25,"shift":{"0.743":0.25,"0.493":0.25,"0.997":-0.504}}}, 'color');
 
     beats(188, 216, () => {
       cycle(1, () => {
@@ -1623,12 +1623,52 @@ const inequal = async () => {
     beats(184, 192, () => {
       elements(all, () => {
         segment(segment_all, () => {
-          addEffect({ timed_saturation: { mult_factor_decrease: { linear: { start: 0, end: 1 } } } })
+          addEffect({ timed_saturation: { mult_factor_decrease: { const_value: { value: 0.85 } } } })
         });
       });
     })
 
-    sectionLayer(anim, 181.333333, 216, {"kind":"rotation","order":[12,1,2,3,4,5,6,7,8,9,10,11],"colors":[{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235},{"hue":0.4927,"sat":0.717,"val":0.6235},{"hue":0.7427,"sat":0.717,"val":0.6235},{"hue":0.9927,"sat":0.717,"val":0.6235}],"hues":[0.743,0.493,0.997,0.743,0.997,0.493,0.743,0.493,0.997,0.493,0.743,0.997],"firstSwap":183,"every":2,"segment":{"mapping":"arc","tail":0.25,"shift":{"0.743":0.25,"0.493":0.25,"0.997":-0.504}}}, 'modifiers');
+    beats(192, 200, () => {
+      elements(all, () => {
+        segment(segment_all, () => {
+          addEffect({ timed_saturation: { mult_factor_decrease: { const_value: { value: 0.88 } } } })
+        });
+      });
+    })
+
+    beats(200, 208, () => {
+      elements(all, () => {
+        segment(segment_all, () => {
+          addEffect({ timed_saturation: { mult_factor_decrease: { const_value: { value: 0.93 } } } })
+        });
+      });
+    })
+
+    beats(192, 200, () => {
+      elements(all, () => {
+        segment(segment_all, () => {
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: -0.04 } } } })
+        });
+      });
+    })
+
+    beats(200, 208, () => {
+      elements(all, () => {
+        segment(segment_all, () => {
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: -0.08 } } } })
+        });
+      });
+    })
+
+    beats(208, 216, () => {
+      elements(all, () => {
+        segment(segment_all, () => {
+          addEffect({ timed_hue: { offset_factor: { const_value: { value: -0.12 } } } })
+        });
+      });
+    })
+
+    sectionLayer(anim, 181.333333, 216, {"kind":"rotation","order":[12,1,2,3,4,5,6,7,8,9,10,11],"colors":[{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235},{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235},{"hue":0.4927,"sat":1,"val":0.6235},{"hue":0.7427,"sat":1,"val":0.6235},{"hue":0.9927,"sat":1,"val":0.6235}],"hues":[0.743,0.493,0.997,0.743,0.997,0.493,0.743,0.493,0.997,0.493,0.743,0.997],"firstSwap":183,"every":2,"segment":{"mapping":"arc","tail":0.25,"shift":{"0.743":0.25,"0.493":0.25,"0.997":-0.504}}}, 'modifiers');
 
     beats(183.333333, 192, () => {
       cycle(0.666667, () => {
@@ -1655,36 +1695,6 @@ const inequal = async () => {
         elements(all, () => {
           segment(segment_centric, () => {
             brightness({ value: 0.5 })
-          });
-        });
-      });
-    })
-
-    beats(183.333333, 186.666667, () => {
-      cycle(0.333333, () => {
-        elements(all, () => {
-          segment(segment_centric, () => {
-            addEffect({ snake_hue: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.3 } }, cyclic: true, offset_factor: { const_value: { value: 0.02 } } } })
-          });
-        });
-      });
-    })
-
-    beats(186.666667, 190, () => {
-      cycle(0.666667, () => {
-        elements(all, () => {
-          segment(segment_centric, () => {
-            addEffect({ snake_hue: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.3 } }, cyclic: true, offset_factor: { const_value: { value: 0.02 } } } })
-          });
-        });
-      });
-    })
-
-    beats(190, 216, () => {
-      cycle(1, () => {
-        elements(all, () => {
-          segment(segment_centric, () => {
-            addEffect({ snake_hue: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.3 } }, cyclic: true, offset_factor: { const_value: { value: 0.02 } } } })
           });
         });
       });
@@ -2070,7 +2080,7 @@ const inequal = async () => {
     })
 
     beats(183.333333, 186.666667, () => {
-      cycle(0.666667, () => {
+      cycle(1.333333, () => {
         elements(all, () => {
           segment(segment_all, () => {
             addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.2 } }, cyclic: false, mult_factor_increase: { linear: { start: 0, end: 0.8 } } } })
@@ -2080,7 +2090,7 @@ const inequal = async () => {
     })
 
     beats(186.666667, 190, () => {
-      cycle(0.833333, () => {
+      cycle(1.666667, () => {
         elements(all, () => {
           segment(segment_all, () => {
             addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.2 } }, cyclic: false, mult_factor_increase: { linear: { start: 0, end: 0.8 } } } })
@@ -2090,7 +2100,7 @@ const inequal = async () => {
     })
 
     beats(190, 216, () => {
-      cycle(1, () => {
+      cycle(2, () => {
         elements(all, () => {
           segment(segment_all, () => {
             addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.2 } }, cyclic: false, mult_factor_increase: { linear: { start: 0, end: 0.8 } } } })
@@ -2134,36 +2144,6 @@ const inequal = async () => {
         elements(all, () => {
           segment(segment_arc, () => {
             addEffect({ position_brightness: { mult_factor_decrease: { half: { f1: { const_value: { value: 0.5 } }, f2: { const_value: { value: 1 } } } } } })
-          });
-        });
-      });
-    })
-
-    beats(183.333333, 186.666667, () => {
-      cycle(0.666667, () => {
-        elements(all, () => {
-          segment(segment_arc, () => {
-            addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.35 } }, cyclic: true, mult_factor_increase: { linear: { start: 0, end: 1 } } } })
-          });
-        });
-      });
-    })
-
-    beats(186.666667, 190, () => {
-      cycle(0.833333, () => {
-        elements(all, () => {
-          segment(segment_arc, () => {
-            addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.35 } }, cyclic: true, mult_factor_increase: { linear: { start: 0, end: 1 } } } })
-          });
-        });
-      });
-    })
-
-    beats(190, 216, () => {
-      cycle(1, () => {
-        elements(all, () => {
-          segment(segment_arc, () => {
-            addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.35 } }, cyclic: true, mult_factor_increase: { linear: { start: 0, end: 1 } } } })
           });
         });
       });
@@ -2185,7 +2165,6 @@ const inequal = async () => {
         elements(all, () => {
           segment(segment_rand, () => {
             addEffect({ snake_brightness: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.25 } }, cyclic: true, mult_factor_increase: { linear: { start: 0, end: 1 } } } })
-            addEffect({ snake_saturation: { head: { linear: { start: 0, end: 1 } }, tail_length: { const_value: { value: 0.25 } }, cyclic: true, mult_factor_decrease: { linear: { start: 1, end: 0.3 } } } })
           });
         });
       });
