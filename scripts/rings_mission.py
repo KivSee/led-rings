@@ -246,6 +246,8 @@ class TapStats:
                 self.chips = set(str(x) for x in saved.get("chips") or [])
                 self.songs = {str(k): int(v) for k, v in (saved.get("songs") or {}).items()}
                 self.song_wins = {str(k): int(v) for k, v in (saved.get("song_wins") or {}).items()}
+                self.special_taps = int(saved.get("special_taps", 0))
+                self.special_chips = set(str(x) for x in saved.get("special_chips") or [])
             except (TypeError, ValueError):
                 log(f"tap counters in {path} unreadable: starting from zero")
                 self._fresh()
@@ -253,6 +255,7 @@ class TapStats:
     def _fresh(self):
         self.since, self.taps, self.counts, self.chips = self.clock(), 0, {}, set()
         self.songs, self.song_wins = {}, {}  # plays per song (winner plays included), and its winner plays
+        self.special_taps, self.special_chips = 0, set()  # taps by special chips (any result), and which ones
 
     def record_song(self, song, winner=False):
         self.songs[song] = self.songs.get(song, 0) + 1
@@ -260,10 +263,13 @@ class TapStats:
             self.song_wins[song] = self.song_wins.get(song, 0) + 1
         self.save()
 
-    def record(self, result, uid):
+    def record(self, result, uid, special=False):
         self.taps += 1
         self.counts[result] = self.counts.get(result, 0) + 1
         self.chips.add(uid)
+        if special:
+            self.special_taps += 1
+            self.special_chips.add(uid)
         self.save()
 
     def reset(self):
@@ -272,7 +278,8 @@ class TapStats:
 
     def view(self):
         return {"since": self.since, "taps": self.taps, "chips": len(self.chips), "counts": dict(self.counts),
-                "songs": dict(self.songs), "song_wins": dict(self.song_wins)}
+                "songs": dict(self.songs), "song_wins": dict(self.song_wins), "special_taps": self.special_taps,
+                "special_chips": len(self.special_chips)}
 
     def save(self):
         if not self.path:
@@ -281,7 +288,8 @@ class TapStats:
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"since": self.since, "taps": self.taps, "counts": self.counts, "chips": sorted(self.chips),
-                           "songs": self.songs, "song_wins": self.song_wins}, f, indent=1)
+                           "songs": self.songs, "song_wins": self.song_wins, "special_taps": self.special_taps,
+                           "special_chips": sorted(self.special_chips)}, f, indent=1)
             os.replace(tmp, self.path)
         except OSError as e:
             log(f"could not save the tap counters: {e}")
@@ -289,23 +297,23 @@ class TapStats:
 
 class TapLog:
     """Every chip tap, one CSV row: time (local), uid, box, status_before, result (TAP_RESULTS), detail, show_mode,
-    data (the chip's data block as the box read it, hex; empty if it couldn't). Appended, never reset. path None: no
-    file."""
-    FIELDS = ("time", "uid", "box", "status_before", "result", "detail", "show_mode", "data")
+    data (the chip's data block as the box read it, hex; empty if it couldn't), special (1 for a chip on the special
+    list). Appended, never reset. path None: no file."""
+    FIELDS = ("time", "uid", "box", "status_before", "result", "detail", "show_mode", "data", "special")
 
     def __init__(self, path=None, clock=time.time):
         self.path, self.clock = path, clock
         self.checked = False
 
     def _upgrade(self):
-        """A file from before the data column: rewrite it with the column (empty for the old rows)."""
+        """A file from before the last columns (data, special): rewrite it with them (empty for the old rows)."""
         self.checked = True
         try:
             with open(self.path, encoding="utf-8", newline="") as f:
                 rows = list(csv.reader(f))
         except OSError:
             return
-        if not rows or rows[0] == list(self.FIELDS) or rows[0] != list(self.FIELDS[:-1]):
+        if not rows or len(rows[0]) >= len(self.FIELDS) or rows[0] != list(self.FIELDS[:len(rows[0])]):
             return
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8", newline="") as f:
@@ -313,9 +321,9 @@ class TapLog:
             w.writerow(self.FIELDS)
             w.writerows(r + [""] * (len(self.FIELDS) - len(r)) for r in rows[1:])
         os.replace(tmp, self.path)
-        log(f"tap log {self.path}: data column added")
+        log(f"tap log {self.path}: columns {', '.join(self.FIELDS[len(rows[0]):])} added")
 
-    def write(self, uid, box, status_before, result, detail, mode, data=None):
+    def write(self, uid, box, status_before, result, detail, mode, data=None, special=False):
         if not self.path:
             return
         if not self.checked:
@@ -331,7 +339,8 @@ class TapLog:
                 w = csv.writer(f)
                 if new:
                     w.writerow(self.FIELDS)
-                w.writerow((stamp, uid, box or "", status_before, result, detail, mode, data or ""))
+                w.writerow((stamp, uid, box or "", status_before, result, detail, mode, data or "",
+                            "1" if special else ""))
         except OSError as e:
             log(f"could not write the tap log: {e}")
 
@@ -565,10 +574,11 @@ class MissionShow:
         uid = str(uid)
         status_before, mode = self.lists.status(uid), self.mode
         self.tap = None
-        self._on_chip(now, uid, is_special(uid, SPECIAL_UIDS))
+        special = is_special(uid, SPECIAL_UIDS)
+        self._on_chip(now, uid, special)
         result, detail = self.tap or ("unknown", "")
-        self.stats.record(result, uid)
-        self.taplog.write(uid, box, status_before, result, detail, mode, data)
+        self.stats.record(result, uid, special)
+        self.taplog.write(uid, box, status_before, result, detail, mode, data, special)
 
     def _tap(self, result, detail=""):
         self.tap = (result, detail)
@@ -1170,7 +1180,8 @@ function span(s) {
 }
 const COUNTS = [['taps', 'taps', true], ['chips', 'different chips', true], ['explain', 'new chips'],
   ['accepted', 'accepted'], ['group_start', 'groups'], ['join', 'joined a group'], ['win', 'wins'],
-  ['winner_song', 'winner songs'], ['special', 'special chips'], ['ignored', 'ignored'], ['plays', 'songs played'], ['winplays', 'of them for a win']];
+  ['winner_song', 'winner songs'], ['special_taps', 'special chip taps'], ['special_chips', 'different special chips'],
+  ['special', 'special audio played'], ['ignored', 'ignored'], ['plays', 'songs played'], ['winplays', 'of them for a win']];
 function renderTaps() {
   const t = st.stats, c = t.counts;
   // every song in the order (and any other that played, e.g. one taken out since), most played first
@@ -1196,7 +1207,7 @@ function renderTaps() {
     if (main) d.className = 'main';
     const b = document.createElement('b'), s = document.createElement('span');
     const sum = o => Object.values(o).reduce((x, y) => x + y, 0);
-    b.textContent = k === 'taps' || k === 'chips' ? t[k] : k === 'plays' ? sum(t.songs) : k === 'winplays' ? sum(t.song_wins)
+    b.textContent = ['taps', 'chips', 'special_taps', 'special_chips'].includes(k) ? (t[k] || 0) : k === 'plays' ? sum(t.songs) : k === 'winplays' ? sum(t.song_wins)
       : (c[k] || 0) + (k === 'ignored' ? other : 0);
     s.textContent = label;
     if (k === 'ignored') d.title = 'not taken: during a song or a pause, while audio plays, the same chip again too soon or already in the group';
@@ -2074,7 +2085,8 @@ def selftest():
     check("special audio over: the background", s.flow is None and fa.last("trigger") == TRIGGER_LIST[0])
     with open(taps_path3, encoding="utf-8", newline="") as f:
         rows = list(csv.reader(f))
-    check("tap log: the data column", rows[0][-1] == "data" and rows[1][-1] == "ab" * 16 and rows[2][-1] == "")
+    check("tap log: the data and special columns", rows[0][-2:] == ["data", "special"]
+          and rows[1][-2:] == ["ab" * 16, "1"] and rows[2][-2:] == ["", ""])
     fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "N")
     s.on_chip(25, "S")
     check("special cuts a new chip's explanation", s.flow["type"] == "special" and fa.last("song") == SPECIAL_AUDIO)
@@ -2083,6 +2095,15 @@ def selftest():
           and s.flow["chips"] == ["M", "S"] and s.tap[0] == "join" and fa.last("song") != SPECIAL_AUDIO)
     s.on_chip(22, "S")
     check("special already in the group: in_group", s.flow["chips"] == ["M", "S"] and s.tap[0] == "in_group")
+    v = s.stats.view()
+    check("special taps counted whatever the result; special chips once", v["special_taps"] == 2
+          and v["special_chips"] == 1 and v["counts"].get("join") == 1 and v["chips"] == 2)
+    stats_path4 = os.path.join(tmp, "stats4.json")
+    st4 = TapStats(stats_path4); st4.record("special", "S", True); st4.record("join", "S", True)
+    st4b = TapStats(stats_path4)
+    check("special counters kept over a restart", st4b.special_taps == 2 and st4b.special_chips == {"S"})
+    st4b.reset()
+    check("reset clears the special counters", st4b.view()["special_taps"] == 0 and st4b.view()["special_chips"] == 0)
     SPECIAL_UIDS = {"S", "S2", "S3"}
     lists2 = ChipLists(); lists2.add_mission("M")
     fa, s = new(lists=lists2); audio(s, 1, 10); s.on_chip(20, "M")
@@ -2103,15 +2124,18 @@ def selftest():
     fa, s = new(lists=lists, start_with_song=True); s.on_chip(5, "S")
     check("special during a song: ignored", s.mode == "song")
     SPECIAL_UIDS = set()
-    # an old tap log (no data column) gets the column
-    old_path = os.path.join(tmp, "old_taps.csv")
-    with open(old_path, "w", encoding="utf-8", newline="") as f:
-        csv.writer(f).writerows([TapLog.FIELDS[:-1], ["t", "U", "box1", "new", "explain", "", "phase"]])
-    TapLog(old_path).write("V", "box1", "new", "explain", "", "phase", "cd" * 16)
-    with open(old_path, encoding="utf-8", newline="") as f:
-        rows = list(csv.reader(f))
-    check("old tap log upgraded", rows == [list(TapLog.FIELDS), ["t", "U", "box1", "new", "explain", "", "phase", ""],
-                                          rows[2]] and rows[2][1] == "V" and rows[2][-1] == "cd" * 16)
+    # an old tap log (no data column, or no special column) gets the columns
+    old_row = ["t", "U", "box1", "new", "explain", "", "phase"]
+    for n, label in ((7, "no data column"), (8, "no special column")):
+        old_path = os.path.join(tmp, f"old_taps{n}.csv")
+        with open(old_path, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f).writerows([TapLog.FIELDS[:n], (old_row + ["ef" * 16])[:n]])
+        TapLog(old_path).write("V", "box1", "new", "explain", "", "phase", "cd" * 16, True)
+        with open(old_path, encoding="utf-8", newline="") as f:
+            rows = list(csv.reader(f))
+        check(f"old tap log upgraded ({label})", rows[0] == list(TapLog.FIELDS)
+              and rows[1] == (old_row + ["ef" * 16])[:n] + [""] * (len(TapLog.FIELDS) - n)
+              and rows[2][1] == "V" and rows[2][-2:] == ["cd" * 16, "1"] and len(rows) == 3)
 
     # 16. the phase time from the control page
     fa, s = new(phase_seconds=60); audio(s, 1, 10)
