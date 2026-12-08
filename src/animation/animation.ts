@@ -68,12 +68,23 @@ export interface Section {
     fadeOutBeats: number;
 }
 
+/** A moment in the music to show on the player's timeline, e.g. a drum hit: its lane ("drum"), beat, and how
+ *  strong it is (0-1). */
+export interface Mark {
+    lane: string;
+    beat: number;
+    strength: number;
+}
+
 export class Animation {
 
     private effects: EffectWithElements[] = [];
 
     /** The song's named sections, in the order they were declared with section(). */
     public sections: Section[] = [];
+
+    /** Moments in the music shown on the player's timeline, declared with marks(). */
+    public marks: Mark[] = [];
 
     /** Melody transcription shown alongside the sequence in the player. */
     public midiNotes: MidiNote[] = [];

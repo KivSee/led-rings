@@ -1,0 +1,12 @@
+[
+  {
+    "option": 61,
+    "name": "odd, then even · climbing jumps · opposite",
+    "desc": "every other ring on 62, the others on 63. each part jumps further: the shift grows part by part. Shift 0.5 round the color wheel (opposite)."
+  },
+  {
+    "option": 100,
+    "name": "dots, then rest · bend · opposite",
+    "desc": "every third pixel (b1) on 62, the other pixels (b2) on 63. the hue bends round over the part, like a pitch bend. Shift 0.5 round the color wheel (opposite)."
+  }
+]

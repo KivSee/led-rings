@@ -1,0 +1,42 @@
+[
+  {
+    "option": 20,
+    "name": "spins · scattered · glow",
+    "desc": "a snake spinning round every small ring (centric); every ring at its own point of the lap; a lap every 4 beats, then 2, 1, 1/2 and 1/4; the scene glows dim and the snakes light it up."
+  },
+  {
+    "option": 41,
+    "name": "sweeps · together · mask",
+    "desc": "a sweep across every small ring in the same direction in space (updown); every ring in step; a lap every 4 beats, then 2, 1, 1/2 and 1/4; only the snakes are lit, the rest of the scene dark."
+  },
+  {
+    "option": 46,
+    "name": "sweeps · mirrored · glow",
+    "desc": "a sweep across every small ring in the same direction in space (updown); the left half the mirror of the right (turning the other way), mirror pairs in step; a lap every 4 beats, then 2, 1, 1/2 and 1/4; the scene glows dim and the snakes light it up."
+  },
+  {
+    "option": 71,
+    "name": "rays + spins · together · mask",
+    "desc": "two snakes at once: rays out of every big ring and a spin round every small ring; every ring in step; a lap every 4 beats, then 2, 1, 1/2 and 1/4; only the snakes are lit, the rest of the scene dark."
+  },
+  {
+    "option": 77,
+    "name": "rays + spins · neighbours opposite · mask",
+    "desc": "two snakes at once: rays out of every big ring and a spin round every small ring; every other ring turning the other way; a lap every 4 beats, then 2, 1, 1/2 and 1/4; only the snakes are lit, the rest of the scene dark."
+  },
+  {
+    "option": 89,
+    "name": "round the ring + spins · scattered · mask",
+    "desc": "two snakes at once: one round every big ring and one round every small ring; every ring at its own point of the lap; a lap every 4 beats, then 2, 1, 1/2 and 1/4; only the snakes are lit, the rest of the scene dark."
+  },
+  {
+    "option": 91,
+    "name": "rays + round the ring · together · mask",
+    "desc": "two snakes at once: rays out of every big ring and one going round it; every ring in step; a lap every 4 beats, then 2, 1, 1/2 and 1/4; only the snakes are lit, the rest of the scene dark."
+  },
+  {
+    "option": 105,
+    "name": "sweeps + blooms · mirrored · mask",
+    "desc": "two snakes at once: a sweep in one direction and a bloom inside every small ring; the left half the mirror of the right (turning the other way), mirror pairs in step; a lap every 4 beats, then 2, 1, 1/2 and 1/4; only the snakes are lit, the rest of the scene dark."
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "option": 76,
+    "name": "fire · mandala",
+    "desc": "fire: red, orange, yellow, white-gold. rad: A on every big ring's inner side (facing the middle) blending to B on its outer side, dimmer toward the rim."
+  },
+  {
+    "option": 78,
+    "name": "fire · bands",
+    "desc": "fire: red, orange, yellow, white-gold. rad in 4 solid bands from the inside out: A, C, D, B."
+  },
+  {
+    "option": 93,
+    "name": "tropical · bands",
+    "desc": "tropical: magenta, lime, cyan, orange. rad in 4 solid bands from the inside out: A, C, D, B."
+  },
+  {
+    "option": 105,
+    "name": "tropical · accent rings",
+    "desc": "tropical: magenta, lime, cyan, orange. the mandala in A to B, every third ring (12, 3, 6, 9) in C to D."
+  },
+  {
+    "option": 165,
+    "name": "neon · accent rings",
+    "desc": "neon: hot pink, electric blue, green, violet. the mandala in A to B, every third ring (12, 3, 6, 9) in C to D."
+  }
+]
