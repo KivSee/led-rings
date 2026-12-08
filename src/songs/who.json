@@ -1,0 +1,12 @@
+{
+  "song": {
+    "name": "who",
+    "lengthSeconds": 168.07,
+    "bpm": 146,
+    "startOffsetMs": 1726,
+    "runStartTimeSeconds": 0,
+    "animationType": "song",
+    "audioFilePath": "who.wav"
+  },
+  "timeframes": []
+}

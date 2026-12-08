@@ -188,6 +188,9 @@ export const PALETTES: Palette[] = [
     colors: hueWheel(3, 0.75, 1, 0.6) },
   { id: 'prism', name: 'Prism', source: 'four far-apart rainbow colors scattered (no two neighbours alike): red, green, blue, gold',
     colors: [hsv(0, 1, 1), hsv(0.36, 1, 1), hsv(0.64, 1, 1), hsv(0.13, 1, 1)] },
+  // who: a leaf mandala, warm in the middle, green at the rim, on black
+  { id: 'leaf-mandala', name: 'Leaf mandala', source: 'who: red-orange core, leaf green rim, butter gold, lime',
+    colors: [hsv(0.035, 1, 1), hsv(0.28, 1, 0.8), hsv(0.11, 1, 1), hsv(0.19, 1, 0.9)] },
 ]
 
 // rings clockwise from the top, and an irregular color layout over them (no two neighbours alike)

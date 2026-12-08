@@ -63,6 +63,12 @@ export const section = (name: string, span: { start: number; end: number; fadeIn
     beats(start - fadeIn, end + fadeOut, cb);
 }
 
+/** Moments in the music to show on the player's timeline in lane `lane` (e.g. "drum"): [beat, strength 0-1]. They
+ *  add no effects. */
+export const marks = (lane: string, hits: [number, number?][]) => {
+    als.getStore().animation.marks.push(...hits.map(([beat, strength = 1]) => ({ lane, beat, strength })));
+}
+
 export const cycle = (beatsInCycle: number, cb: Function) => {
     return cycleBeats(beatsInCycle, 0, beatsInCycle, cb);
 }
