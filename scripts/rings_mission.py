@@ -26,9 +26,10 @@ Chips (two lists in CHIPS_FILE: on mission, winners)
   Four chips (an on-mission chip and 3 more) = win: the on-mission chip that started the group goes on the winners
     list (off the mission list); the other 3 keep whatever status they had (new, on the mission or winner), and
     after the count audio the first chip's winner song plays.
-  Special chip (its data byte, SPECIAL_BYTE, or SPECIAL_UIDS): SPECIAL_AUDIO plays, cutting the story, the background
-    or a new chip's explanation, then the background again; ignored during a group, the count, the accepted audio or
-    another special chip's audio. It overrules the chip lists and changes none of them.
+  Special chip (SPECIAL_UIDS): SPECIAL_AUDIO plays, cutting the story, the background or a new chip's explanation,
+    then the background again. It never gets the mission (can't start a group), but joins a group like any chip;
+    ignored during the count, the accepted audio or another special chip's audio. It overrules the chip lists and
+    changes none of them.
   Winner chip: its winner song plays (per chip: rendezvous hashing over WINNER_SONGS, not the song that just played).
   A winner song ends the phase; a new phase (story included) starts after it. It doesn't take the order song's
   place, and the order doesn't play the same song twice in a row.
@@ -88,13 +89,16 @@ STORY_CHANCE = 100  # % of phases that start with a story (the next one in turn)
                     # The control page sets it (saved with the settings).
 EXPLAIN_AUDIO = "mission"         # a new chip: the mission, tap the same chip again
 ACCEPTED_AUDIO = "op_stages"      # the same chip again: on the mission
-# Special chips: SPECIAL_AUDIO plays for them (a phase audio, as the mission's; then the background again). A chip is
-# special when its data block (the box sends block 4 as "data", 32 hex digits) has SPECIAL_BYTE = (index 0-15, mask,
-# value): data[index] & mask == value, e.g. (15, 0x80, 0x80) for the top bit of byte 15; None: by data, none is. And
-# the chips in SPECIAL_UIDS, whatever their data (for trying it out). Special overrules the chip lists.
+# Special chips (SPECIAL_UIDS): SPECIAL_AUDIO plays for them (a phase audio, as the mission's; then the background
+# again). They never get the mission, but they join a group like any chip. Special overrules the chip lists.
+# UIDs as the box sends them (lowercase hex, e.g. "a1b2c3d4"); case, spaces and colons don't matter.
 SPECIAL_AUDIO = "br26_sheep"
-SPECIAL_BYTE = None
-SPECIAL_UIDS = set()
+SPECIAL_UIDS = {
+    "58:9A:F0:03", "90:CD:65:70", "90:1C:63:70", "FB:8B:F7:3C", "64:C2:65:70", "87:52:62:70",
+    "9D:FC:F0:03", "76:E8:62:70", "45:E5:61:70", "97:D2:F0:03", "E8:A1:F6:3C", "53:BB:62:70",
+    "83:42:62:70", "0E:6F:62:70", "5C:3D:62:70", "FA:99:F0:03", "FE:15:F0:03", "A8:C7:F6:3C",
+    "2A:A7:62:70", "F3:15:62:70", "A5:ED:62:70", "8E:83:62:70",
+}
 SPEECH_AUDIO = None               # an on-mission chip: waiting for more chips (None: no speech, the group waits at once)
 WAIT_AUDIO = "clock_ticking"      # the group waits for chips: plays once, chips don't cut it (None: silent). 25.2 s, the
                                   # longest wait ~26 s (GROUP_WAIT + 2 x GROUP_EXTRA, the 4th chip ends it): its end is silent
@@ -209,23 +213,20 @@ class ChipLists:
 #   join         a chip joins a group (detail: n of 4)      win          the 4th chip joins: a win
 #   in_group     a chip already in the group                winner_song  a winner chip: its song (detail)
 #   ignored      not taken (detail: song, gap, paused, count audio, accepted audio, phase over)
-#   special      a special chip: SPECIAL_AUDIO (ignored during a group, the count, the accepted audio or another one)
+#   special      a special chip: SPECIAL_AUDIO (in a group it joins; ignored during the count, the accepted audio or
+#                another special chip's audio)
 TAP_RESULTS = ("explain", "accepted", "too_soon", "group_start", "join", "win", "in_group", "winner_song", "special",
                "ignored")
 
 
-def is_special(uid, data, special_byte=None, special_uids=()):
-    """A special chip: in special_uids, or its data (hex) matches special_byte = (index, mask, value)."""
-    if uid in special_uids:
-        return True
-    if not special_byte or not isinstance(data, str):
-        return False
-    try:
-        block = bytes.fromhex(data)
-    except ValueError:
-        return False
-    index, mask, value = special_byte
-    return index < len(block) and block[index] & mask == value
+def uid_key(uid):
+    """A UID as the box sends it: lowercase hex, no spaces or colons."""
+    return "".join(c for c in str(uid).lower() if c not in " :-")
+
+
+def is_special(uid, special_uids=()):
+    """A special chip: its UID is in special_uids (any case, spaces or colons)."""
+    return uid_key(uid) in {uid_key(u) for u in special_uids}
 
 
 class TapStats:
@@ -564,7 +565,7 @@ class MissionShow:
         uid = str(uid)
         status_before, mode = self.lists.status(uid), self.mode
         self.tap = None
-        self._on_chip(now, uid, is_special(uid, data, SPECIAL_BYTE, SPECIAL_UIDS))
+        self._on_chip(now, uid, is_special(uid, SPECIAL_UIDS))
         result, detail = self.tap or ("unknown", "")
         self.stats.record(result, uid)
         self.taplog.write(uid, box, status_before, result, detail, mode, data)
@@ -619,10 +620,13 @@ class MissionShow:
         self._new_flow(now, uid)
 
     def _special(self, now, uid):
-        """A special chip: SPECIAL_AUDIO, cutting the story, the background or a new chip's explanation. Not during a
-        group, the count, the accepted audio or another special chip's audio (the mission's flow isn't cut)."""
+        """A special chip: SPECIAL_AUDIO, cutting the story, the background or a new chip's explanation. In a group it
+        joins like any chip. Ignored during the count, the accepted audio or another special chip's audio."""
         flow = self.flow
-        if flow and flow["type"] in ("group", "count", "accepted", "special"):
+        if flow and flow["type"] == "group":
+            self._join_group(now, uid)
+            return
+        if flow and flow["type"] in ("count", "accepted", "special"):
             what = "special audio" if flow["type"] == "special" else flow["type"]
             log(f"special chip {uid} ignored ({what} going on)")
             self._tap("ignored", f"special chip, {what}")
@@ -1716,7 +1720,7 @@ def selftest():
     check("the cut story's end doesn't count", s.expect_kind == "explain")
 
     # 3. an on-mission chip: speech, more chips cut it and add time, then the count audio
-    global SPEECH_AUDIO, JOIN_AUDIO, SPECIAL_BYTE, SPECIAL_UIDS
+    global SPEECH_AUDIO, JOIN_AUDIO, SPECIAL_UIDS
     configured_speech, SPEECH_AUDIO = SPEECH_AUDIO, "test_speech"
     lists = ChipLists(); lists.add_mission("M")
     fa, s = new(lists=lists); audio(s, 1, 10)
@@ -2053,11 +2057,9 @@ def selftest():
     check("reset clears the song plays", s.stats.songs == {} and s.stats.song_wins == {})
 
     # 15c. special chips
-    check("special by byte: index, mask, value", is_special("X", "00" * 15 + "81", (15, 0x80, 0x80))
-          and not is_special("X", "00" * 16, (15, 0x80, 0x80)) and not is_special("X", "zz", (15, 0x80, 0x80))
-          and not is_special("X", None, (15, 0x80, 0x80)) and not is_special("X", "0080", (15, 0x80, 0x80)))
-    check("special by uid; no byte set: none by data", is_special("S", None, None, {"S"})
-          and not is_special("X", "ff" * 16, None, {"S"}))
+    check("special by uid: case, spaces and colons don't matter", is_special("a1b2c3d4", {"A1:B2:C3:D4"})
+          and is_special("A1B2C3D4", {"a1 b2 c3 d4"}) and not is_special("a1b2c3d5", {"a1b2c3d4"})
+          and not is_special("a1b2c3d4", set()))
     SPECIAL_UIDS = {"S"}
     lists = ChipLists(); lists.add_mission("M"); lists.win(["W"])
     taps_path3 = os.path.join(tmp, "taps3.csv")
@@ -2077,16 +2079,30 @@ def selftest():
     s.on_chip(25, "S")
     check("special cuts a new chip's explanation", s.flow["type"] == "special" and fa.last("song") == SPECIAL_AUDIO)
     fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "M"); s.on_chip(21, "S")
-    check("special during a group: ignored, the group goes on", s.flow["type"] == "group" and s.flow["chips"] == ["M"]
-          and s.tap[0] == "ignored")
+    check("special during a group: joins it, no special audio", s.flow["type"] == "group"
+          and s.flow["chips"] == ["M", "S"] and s.tap[0] == "join" and fa.last("song") != SPECIAL_AUDIO)
+    s.on_chip(22, "S")
+    check("special already in the group: in_group", s.flow["chips"] == ["M", "S"] and s.tap[0] == "in_group")
+    SPECIAL_UIDS = {"S", "S2", "S3"}
+    lists2 = ChipLists(); lists2.add_mission("M")
+    fa, s = new(lists=lists2); audio(s, 1, 10); s.on_chip(20, "M")
+    for t2, u in ((21, "S"), (22, "S2"), (23, "S3")):
+        s.on_chip(t2, u)
+    check("a group with 3 special chips wins; only the leader goes on the winners", s.flow["type"] == "count"
+          and lists2.winners == ["M"] and all(lists2.status(u) == "new" for u in ("S", "S2", "S3")))
+    lists2 = ChipLists(); lists2.add_mission("S")
+    fa, s = new(lists=lists2); audio(s, 1, 10); s.on_chip(20, "S")
+    check("a special chip on the mission list doesn't start a group: its audio", s.flow["type"] == "special")
+    SPECIAL_UIDS = {"S"}
     fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "W", data=None)
     check("a winner chip that isn't special: its song", s.mode == "song")
-    SPECIAL_UIDS = set(); SPECIAL_BYTE = (0, 0xFF, 0x42)
-    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "W", data="42" + "00" * 15)
-    check("special by data overrules the winner list", s.flow["type"] == "special" and s.mode == "phase")
-    SPECIAL_BYTE = None
+    SPECIAL_UIDS = {"W"}
+    fa, s = new(lists=lists); audio(s, 1, 10); s.on_chip(20, "W")
+    check("special overrules the winner list", s.flow["type"] == "special" and s.mode == "phase")
+    SPECIAL_UIDS = {"S"}
     fa, s = new(lists=lists, start_with_song=True); s.on_chip(5, "S")
     check("special during a song: ignored", s.mode == "song")
+    SPECIAL_UIDS = set()
     # an old tap log (no data column) gets the column
     old_path = os.path.join(tmp, "old_taps.csv")
     with open(old_path, "w", encoding="utf-8", newline="") as f:
