@@ -19,7 +19,7 @@ import { optionEffects as storyOption } from "./agent_story1-options";
 //   between them (as background.ts does), each story from another set or another part of one.
 // - mission, op_stages: like agent_story1/2, steady options from that gallery (src/songs/agent_story1-options.ts).
 //   mission is one option; op_stages (the stages of the operation) changes option 4 times.
-// - one_agent, two_agents, three_agents, clock_ticking, kivsee: dark, as agent1 (every ring gets a part with no effects; a thing without a
+// - one_agent, two_agents, three_agents, clock_ticking, kivsee, join: dark, as agent1 (every ring gets a part with no effects; a thing without a
 //   part gets a 404 when it fetches the sequence, which the pendants show as their green idle dot).
 // - br26_sheep (a special chip): like the stories, background2 options one after another.
 // - win: the same gallery, but energetic: vivid options with white tops, at twice the speed, a new one every ~7 s.
@@ -32,11 +32,13 @@ const LENGTH_MS: { [name: string]: number } = {
   // the group's wait for chips: clock_ticking plays once while it waits. kivsee is for JOIN_AUDIO (a sound on each
   // chip that joins; off for now, and its file isn't on the Pi): 10 s of dark covers a short sound
   clock_ticking: 25200, kivsee: 10000,
+  // an on-mission chip back: join (SPEECH_AUDIO, join.mp3, 48 kHz stereo) plays before clock_ticking
+  join: 10920,
   // a special chip's audio (SPECIAL_AUDIO): br26_sheep.wav, 48 kHz stereo made from the .mp3 (24 kHz mono, which the
   // DAC doesn't take)
   br26_sheep: 68542,
 };
-const DARK = ["one_agent", "two_agents", "three_agents", "clock_ticking", "kivsee"];
+const DARK = ["one_agent", "two_agents", "three_agents", "clock_ticking", "kivsee", "join"];
 const LILUM_RINGS = [1, 4, 5, 7, 10]; // as agent_story1/2: these rings are also shown on the lilum pendants
 
 const picks = (file: string): number[] =>

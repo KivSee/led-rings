@@ -99,7 +99,7 @@ SPECIAL_UIDS = {
     "83:42:62:70", "0E:6F:62:70", "5C:3D:62:70", "FA:99:F0:03", "FE:15:F0:03", "A8:C7:F6:3C",
     "2A:A7:62:70", "F3:15:62:70", "A5:ED:62:70", "8E:83:62:70",
 }
-SPEECH_AUDIO = None               # an on-mission chip: waiting for more chips (None: no speech, the group waits at once)
+SPEECH_AUDIO = "join"             # an on-mission chip back: before the wait (None: no speech, the group waits at once)
 WAIT_AUDIO = "clock_ticking"      # the group waits for chips: plays once, chips don't cut it (None: silent). 25.2 s, the
                                   # longest wait ~26 s (GROUP_WAIT + 2 x GROUP_EXTRA, the 4th chip ends it): its end is silent
 JOIN_AUDIO = None                 # a chip joins the group: cuts WAIT_AUDIO, plays once, then WAIT_AUDIO again (None: none)
