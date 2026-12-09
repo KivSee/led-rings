@@ -3,9 +3,9 @@ import { PIXELS_PER_RING, renderRing, type HSV, type Sequence } from '../player/
 // Background Gallery: every option of a set looping on its own card, drawn the way the ring controllers draw it.
 // ?set=1 (the default) is src/background-options.ts (built into public/background-options.json), ?set=<n> the
 // background set src/background<n>-options.ts (public/background<n>-options.json), and ?set=<song> a song's options
-// (src/songs/<song>-options.ts, public/<song>-options.json), which come with the song's audio: then every card plays in
+// (src/songs/options/<song>-options.ts, public/<song>-options.json), which come with the song's audio: then every card plays in
 // time with it. Starred options are saved for Claude through the dev server (POST /api/background-picks?set=, to
-// src/background-picks.json, src/background<n>-picks.json or src/songs/<song>-picks.json).
+// src/background-picks.json, src/background<n>-picks.json or src/songs/options/<song>-picks.json).
 
 const SET = new URLSearchParams(location.search).get('set') ?? '1'
 const IS_SONG = !/^\d+$/.test(SET)

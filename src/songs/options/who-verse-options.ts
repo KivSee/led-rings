@@ -7,15 +7,15 @@
 // a mapping (the segment or two the snakes run along), a ring phase (how the 12 rings are timed and turned against
 // each other) and a style (mask: only the snakes lit; glow: the snakes lighting up a dim scene), over the song's
 // coloring.
-// Run it (npx ts-node src/songs/who-verse-options.ts) to write ui/public/who_verse-options.json.
+// Run it (npx ts-node src/songs/options/who-verse-options.ts) to write ui/public/who_verse-options.json.
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { Animation } from "../animation/animation";
-import { beats, cycle } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { addEffect } from "../effects/effect";
-import { DEFAULT_COLORING, paintColoring } from "./who-colorings";
+import { Animation } from "../../animation/animation";
+import { beats, cycle } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { addEffect } from "../../effects/effect";
+import { DEFAULT_COLORING, paintColoring } from "../who-colorings";
 
 const SET = "who_verse";
 // As in who.ts.
@@ -119,7 +119,7 @@ export const verseOption = (name: string) => {
 };
 
 if (require.main === module) {
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(__dirname, "..", "..", "..");
   // The base: who.ts without its verse (WHO_VERSE=none).
   const basePath = path.join(root, "ui", "public", "who.base-verse.sequence.json");
   execFileSync("npx", ["ts-node", "--transpile-only", "src/export-sequence.ts", "src/songs/who.ts", basePath],

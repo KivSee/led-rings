@@ -25,11 +25,12 @@ Chips (two lists in CHIPS_FILE: on mission, winners)
     At the end, or at once with the 4th chip, the count audio plays: COUNT_AUDIO[1-4] (not cut by chips).
   Four chips (an on-mission chip and 3 more) = win: the on-mission chip that started the group goes on the winners
     list (off the mission list); the other 3 keep whatever status they had (new, on the mission or winner), and
-    after the count audio the first chip's winner song plays.
+    after the count audio WIN_SONG plays (the leader's own winner song is for its next taps), then the next phase.
   Special chip (SPECIAL_UIDS): SPECIAL_AUDIO plays, cutting the story, the background or a new chip's explanation,
     then the background again. It never gets the mission (can't start a group), but joins a group like any chip;
     ignored during the count, the accepted audio or another special chip's audio. It overrules the chip lists and
     changes none of them.
+  WIN_SONG is in the song order too, but never a winner chip's song.
   Winner chip: its winner song plays (per chip: rendezvous hashing over WINNER_SONGS, not the song that just played).
   A winner song ends the phase; a new phase (story included) starts after it. It doesn't take the order song's
   place, and the order doesn't play the same song twice in a row.
@@ -72,8 +73,10 @@ import rings_show as rs  # noqa: E402  the shared I/O: trigger service, MQTT box
 # --- show configuration -------------------------------------------------------
 
 TRIGGER_LIST = ["background", "background2", "background3"]
-SONG_ORDER = ["el_jaguar", "loop", "aladdin", "alor", "inequal", "jamaican_bam_bam", "buttons", "shemesh", "children"]
-WINNER_SONGS = list(SONG_ORDER)   # the songs winner chips get, per chip
+SONG_ORDER = ["el_jaguar", "loop", "aladdin", "alor", "inequal", "jamaican_bam_bam", "buttons", "shemesh", "children",
+              "mi_imalel"]
+WIN_SONG = "mi_imalel"  # a win plays it (None: the leader chip's winner song); never a chip's winner song
+WINNER_SONGS = [s for s in SONG_ORDER if s != WIN_SONG]   # the songs winner chips get, per chip
 CHANCE_STEPS = (0, 10, 25, 50, 75, 100)
 ORDER_ROLL_PASSES = 20
 PHASE_SECONDS = 2 * 60         # the default; set on the control page (saved with the settings)
@@ -277,8 +280,9 @@ class MissionShow:
 
     def __init__(self, actions, now, lists=None, start_with_song=False, chances=None, order=None, rng=None,
                  paused=False, story_chance=STORY_CHANCE, stats=None, taplog=None, winlog=None,
-                 phase_seconds=PHASE_SECONDS):
+                 phase_seconds=PHASE_SECONDS, boxes_alive=None):
         self.a = actions
+        self.boxes_alive = boxes_alive or (lambda: True)  # no box online: no story (nobody can take the mission)
         self.phase_seconds = phase_seconds
         self.phase_start = None
         self.started = now
@@ -409,6 +413,10 @@ class MissionShow:
         self.flow = None
         self._boxes("ready")
         log(f"phase: {self.phase_seconds}s, background '{self.trigger_name()}'")
+        if not self.boxes_alive():
+            log("no story this phase: no box is online")
+            self._background(now)
+            return
         # (rolled only between 0 and 100 %, so 100 % takes nothing from the random numbers the song order uses)
         if self.story_chance <= 0 or (self.story_chance < 100 and self.rng.random() * 100 >= self.story_chance):
             log(f"no story this phase ({self.story_chance} % chance)")
@@ -610,7 +618,7 @@ class MissionShow:
     def _count_over(self, now):
         chips = self.flow["chips"]
         if len(chips) >= MAX_GROUP:
-            song = winner_song(chips[0], WINNER_SONGS, avoid=self.last_song)
+            song = WIN_SONG or winner_song(chips[0], WINNER_SONGS, avoid=self.last_song)
             log(f"win: '{song}' (chip {chips[0]})")
             self._play_song(now, song, winner=True)
         else:
@@ -865,6 +873,7 @@ class MissionShow:
             "chances": dict(self.chances),
             "chance_steps": list(CHANCE_STEPS),
             "story_chance": self.story_chance,
+            "boxes_alive": bool(self.boxes_alive()),
             "phase_seconds": self.phase_seconds,
             "phase_steps": list(PHASE_STEPS),
             "page_audios": list(PAGE_AUDIOS),
@@ -1044,6 +1053,7 @@ function flowText() {
 // 'a story and ' / 'maybe a story (25 %) and ' / '' (the story chance, for the status lines)
 function storyWord() {
   const c = st.story_chance;
+  if (!st.boxes_alive) return '';  // no box online: no story
   return c >= 100 ? 'a story and ' : c <= 0 ? '' : 'maybe a story (' + c + ' %) and ';
 }
 
@@ -1505,7 +1515,7 @@ def run_live():
     show = MissionShow(rs.LiveActions(client), time.monotonic(), lists=lists, start_with_song=True, chances=chances,
                        order=order, paused=saved.get("paused", False), story_chance=story_chance,
                        stats=TapStats(STATS_FILE), taplog=TapLog(TAPS_FILE), winlog=WinLog(WINS_FILE),
-                       phase_seconds=phase_seconds)
+                       phase_seconds=phase_seconds, boxes_alive=devices.any_box_alive)
     log(f"mission show running: phase {phase_seconds}s, {len(lists.on_mission)} chips on mission, "
         f"{len(lists.winners)} winners, {show.stats.taps} taps counted; tap log {TAPS_FILE}")
     log("songs (order, chance): " + ", ".join(f"{s} {chances[s]}%" for s in order) + f"; story {story_chance}%")
@@ -1758,12 +1768,15 @@ def selftest():
           s.lists.winners == ["M"] and s.lists.on_mission == ["N"]
           and s.lists.status("new1") == "new" and s.lists.status("new2") == "new")
     audio(s, 23, 6)
-    check("after the win audio: the first chip's winner song", fa.last("song") == winner_song("M", WINNER_SONGS)
-          and s.mode == "song")
-    won = fa.last("song")
-    t = audio(s, 30, 100); s.tick(t + SONG_GAP_SECONDS)
-    check("after the winner song: a new phase with a story", s.mode == "phase" and s.expect_kind == "story")
-    check("the order song is still the next one", s.state(t)["next_song"] == (FIRST if won != FIRST else SECOND))
+    check("after the win audio: the win song, not the chip's winner song", fa.last("song") == WIN_SONG
+          and s.mode == "song" and winner_song("M", WINNER_SONGS) not in songs(fa))
+    check("the win song is in the order but never a chip's winner song", WIN_SONG in SONG_ORDER
+          and WIN_SONG not in WINNER_SONGS)
+    t = audio(s, 30, 160); s.tick(t + SONG_GAP_SECONDS)
+    check("after the win song: a new phase with a story", s.mode == "phase" and s.expect_kind == "story")
+    check("the order song is still the next one", s.state(t)["next_song"] == FIRST)
+    s.tick(t + SONG_GAP_SECONDS + 1); audio(s, t + 4, 10); s.on_chip(t + 30, "M")
+    check("the leader chip's next tap: its own winner song", fa.last("song") == winner_song("M", WINNER_SONGS))
 
     # 5. a winner chip plays its song; not the same song twice in a row
     lists = ChipLists(); lists.win(["W"])
@@ -1886,6 +1899,21 @@ def selftest():
           and s.state(0)["story_chance"] == 25)
     check("story chance command refuses 150 and true", not run_command(s, vol, br, "set_story_chance", {"chance": 150}, 0)[0]
           and not run_command(s, vol, br, "set_story_chance", {"chance": True}, 0)[0] and s.story_chance == 25)
+
+    online = [False]
+    fa, s = new(story_chance=100, boxes_alive=lambda: online[0])
+    check("no box online: the phase starts on the background, no story", s.expect is None
+          and not any(c[0] == "song" for c in fa.calls) and fa.last("trigger") == TRIGGER_LIST[0])
+    online[0] = True
+    s._start_phase(200)
+    check("a box back online: the next phase has the story, the first in turn", fa.last("song") == STORY_AUDIO[0])
+    dv = rs.Devices()
+    check("no box message yet: no box alive", not dv.any_box_alive())
+    dv.on_message("thing/ring2/status", {"alive": True, "fw": 134}, 0)
+    dv.on_message(f"{rs.MQTT_RFID_TOPIC}/box2/monitor", {"alive": False}, 0)
+    check("rings alive, a box off: no box alive", not dv.any_box_alive())
+    dv.on_message(f"{rs.MQTT_RFID_TOPIC}/box3/monitor", {"alive": True}, 0)
+    check("one box alive: a box alive", dv.any_box_alive())
 
     # 12. the last chip, and taking it off a list
     lists = ChipLists(); lists.add_mission("M"); lists.win(["W"])

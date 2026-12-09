@@ -5,14 +5,14 @@
 // fades, slowly, until its own next hit, while the rest sits at a floor; the floor (or the peaks) rise so the energy
 // climbs to the hit on 60, where everything is back at full.
 // An option is a grouping (who flashes on each hit) and a style (how it flashes).
-// Run it (npx ts-node src/songs/who-hit-options.ts) to write ui/public/who_hit-options.json.
+// Run it (npx ts-node src/songs/options/who-hit-options.ts) to write ui/public/who_hit-options.json.
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { Animation } from "../animation/animation";
-import { beats } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { addEffect } from "../effects/effect";
+import { Animation } from "../../animation/animation";
+import { beats } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { addEffect } from "../../effects/effect";
 
 const SET = "who_hit";
 // As in who.ts.
@@ -131,7 +131,7 @@ export const drumEffects = (g: Grouping, s: Style) => {
 };
 
 if (require.main === module) {
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(__dirname, "..", "..", "..");
   // The base: who.ts without its hit drum (WHO_HIT_DRUM=none).
   const basePath = path.join(root, "ui", "public", "who.base-hit.sequence.json");
   execFileSync("npx", ["ts-node", "src/export-sequence.ts", "src/songs/who.ts", basePath], { cwd: root, env: { ...process.env, WHO_HIT_DRUM: "none" } });

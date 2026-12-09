@@ -4,11 +4,11 @@
 // (4, stepping clockwise) on the eighths of bar 14. Bar 15's 16 sixteenths get a pattern each option: spins, blades,
 // comets, scissors, flickers, scatters. Every flash is a burst: up to full (the dark halves of its rings lit too),
 // fading until that ring's next hit, over a floor that rises toward the hit on 60; "burst+" pushes bar 15 harder.
-// Run it (npx ts-node src/songs/who-hit2-options.ts) to write ui/public/who_hit2-options.json.
+// Run it (npx ts-node src/songs/options/who-hit2-options.ts) to write ui/public/who_hit2-options.json.
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { Animation } from "../animation/animation";
+import { Animation } from "../../animation/animation";
 import { cycleOf, drumEffects, EVERY_THIRD, PROPELLER, rise, type Grouping, type Style } from "./who-hit-options";
 
 const SET = "who_hit2";
@@ -77,7 +77,7 @@ export const hitDrumOption = (name: string) => {
 };
 
 if (require.main === module) {
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(__dirname, "..", "..", "..");
   const basePath = path.join(root, "ui", "public", "who.base-hit2.sequence.json");
   // The base: who.ts without its hit drum (WHO_HIT_DRUM=none).
   execFileSync("npx", ["ts-node", "src/export-sequence.ts", "src/songs/who.ts", basePath], { cwd: root, env: { ...process.env, WHO_HIT_DRUM: "none" } });

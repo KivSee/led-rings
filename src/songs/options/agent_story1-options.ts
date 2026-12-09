@@ -9,16 +9,16 @@
 // over a colorful coloring (rainbows round the big ring, inside every ring, along rad, round the small rings, in a
 // spiral, by height; vivid trios, halves and pairs) and a still decoration, with a phase pattern across the 12 rings (together, mirror, once round,
 // twice round, quartets, or neighbours counter-turning).
-// Run it (npx ts-node src/songs/agent_story1-options.ts) to write ui/public/agent_story1-options.json.
+// Run it (npx ts-node src/songs/options/agent_story1-options.ts) to write ui/public/agent_story1-options.json.
 import * as fs from "fs";
 import * as path from "path";
-import { Animation } from "../animation/animation";
-import { beats } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { all } from "../objects/ring-elements";
-import { constColor } from "../effects/coloring";
-import { addEffect } from "../effects/effect";
-import { DECORATIONS, VAL, cycleAt, glow, height, lap, side, type RingPlace } from "../background-options";
+import { Animation } from "../../animation/animation";
+import { beats } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { all } from "../../objects/ring-elements";
+import { constColor } from "../../effects/coloring";
+import { addEffect } from "../../effects/effect";
+import { DECORATIONS, VAL, cycleAt, glow, height, lap, side, type RingPlace } from "../../background-options";
 
 // At 60 BPM a beat is a second.
 const NAME = "agent_story1", BPM = 60, LENGTH = 23.59, END = 24;
@@ -177,7 +177,7 @@ export const optionSequence = (i: number) => {
 };
 
 if (require.main === module) {
-  const out = path.join(__dirname, "..", "..", "ui", "public", `${NAME}-options.json`);
+  const out = path.join(__dirname, "..", "..", "..", "ui", "public", `${NAME}-options.json`);
   const options = OPTIONS.map((o, i) => ({ name: o.name, category: o.category, tags: o.tags, desc: o.desc, sequence: optionSequence(i) }));
   fs.writeFileSync(out, JSON.stringify({ loopSeconds: LENGTH, audio: `${NAME}.wav`, options }));
   const mixes = new Set(OPTIONS.map(o => [o.phasing, o.light, o.color, o.top, o.coloring, o.decoration].join()));

@@ -4,14 +4,14 @@
 // (which rings or pixels shift, in parts: one part per beat, or two per beat), a shape (how the hue moves within a
 // part: a jump, climbing jumps, a bend, a bend and back, a scratch wobble, a stutter) and an amount (how far round the
 // color wheel). After 64 every hue is back.
-// Run it (npx ts-node src/songs/who-scratch-options.ts) to write ui/public/who_scratch-options.json.
+// Run it (npx ts-node src/songs/options/who-scratch-options.ts) to write ui/public/who_scratch-options.json.
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { Animation } from "../animation/animation";
-import { beats } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { addEffect } from "../effects/effect";
+import { Animation } from "../../animation/animation";
+import { beats } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { addEffect } from "../../effects/effect";
 
 const SET = "who_scratch";
 // As in who.ts.
@@ -91,7 +91,7 @@ export const scratchOption = (name: string) => {
 };
 
 if (require.main === module) {
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(__dirname, "..", "..", "..");
   // The base: who.ts without its scratch (WHO_SCRATCH=none).
   const basePath = path.join(root, "ui", "public", "who.base-scratch.sequence.json");
   execFileSync("npx", ["ts-node", "--transpile-only", "src/export-sequence.ts", "src/songs/who.ts", basePath],

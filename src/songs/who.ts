@@ -4,9 +4,9 @@ import { Animation } from "../animation/animation";
 import { addEffect } from "../effects/effect";
 import { elements, segment } from "../objects/elements";
 import { beats, marks, section } from "../time/time";
-import { hitDrumOption } from "./who-hit2-options";
-import { scratchOption } from "./who-scratch-options";
-import { verseMix } from "./who-verse2-options";
+import { hitDrumOption } from "./options/who-hit2-options";
+import { scratchOption } from "./options/who-scratch-options";
+import { verseMix } from "./options/who-verse2-options";
 import { DEFAULT_COLORING, paintColoring } from "./who-colorings";
 
 // who (Mi Yimalel remix): 146 BPM, 4-beat bars, beat 0 = the first hit at 1726 ms into the audio (ui/public/who.wav).

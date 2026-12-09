@@ -4,14 +4,14 @@
 // gold or sky blue, or lifting the light), so the colors stay; it is a mapping, a kind, a phase across the rings and a speed.
 // aladdin.ts draws the picked one (patternEffects); the gallery's base is aladdin.ts exported without it
 // (ALADDIN_BEATS36=none).
-// Run it (npx ts-node src/songs/aladdin-beats36-options.ts) to write ui/public/aladdin_beats36-options.json.
+// Run it (npx ts-node src/songs/options/aladdin-beats36-options.ts) to write ui/public/aladdin_beats36-options.json.
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { Animation } from "../animation/animation";
-import { beats, cycle } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { addEffect } from "../effects/effect";
+import { Animation } from "../../animation/animation";
+import { beats, cycle } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { addEffect } from "../../effects/effect";
 
 const SET = "aladdin_beats36";
 // As in aladdin.ts.
@@ -94,7 +94,7 @@ export const patternEffects = (i: number) => {
 };
 
 if (require.main === module) {
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(__dirname, "..", "..", "..");
   // The base: aladdin.ts without the pattern.
   const basePath = path.join(root, "ui", "public", "aladdin.no-beats36.sequence.json");
   execFileSync("npx", ["ts-node", "src/export-sequence.ts", "src/songs/aladdin.ts", basePath], { cwd: root, env: { ...process.env, ALADDIN_BEATS36: "none" } });

@@ -3,8 +3,8 @@ import { sendSequence } from "../services/sequence";
 import { startSong, trigger } from "../services/trigger";
 import { Animation } from "../animation/animation";
 import { beats, cycle, cycleBeats, section } from "../time/time";
-import { optionEffects as bars5Effects } from "./aladdin-bars5-snakes";
-import { patternEffects as beats36Pattern } from "./aladdin-beats36-options";
+import { optionEffects as bars5Effects } from "./options/aladdin-bars5-snakes";
+import { patternEffects as beats36Pattern } from "./options/aladdin-beats36-options";
 import { phase } from "../phase/phase";
 import { constColor, noColor } from "../effects/coloring";
 import { addEffect } from "../effects/effect";
@@ -89,7 +89,7 @@ const aladdin = async () => {
     })
 
     // Bars 5-8 (beats 16-30), picked in the gallery (ui/background-gallery.html?set=aladdin_bars5,
-    // src/songs/aladdin-bars5-options.ts): option 89, in desert colors. Part 1 (16-22): the mirror pairs from the top
+    // src/songs/options/aladdin-bars5-options.ts): option 89, in desert colors. Part 1 (16-22): the mirror pairs from the top
     // down, terracotta, in rings along rad; the stop (22-24): fading out; part 2 (24-30): the pairs from the bottom up,
     // golden sand, the rings along rad turned once round the big ring. Over it, while the rings are lit (ui/background-gallery.html?set=
     // aladdin_bars5_snake): a soft shadow spiralling on updown, mirrored left and right, a lap every 3 beats.
@@ -1212,7 +1212,7 @@ const aladdin = async () => {
 
     // Beats 36-39, over the colors (the even rings orange, the odd ones pale blue, then the red dots), last so it
     // only changes them a little: the pattern picked in the gallery (ui/background-gallery.html?set=aladdin_beats36,
-    // src/songs/aladdin-beats36-options.ts). ALADDIN_BEATS36=none leaves it out (the gallery's base).
+    // src/songs/options/aladdin-beats36-options.ts). ALADDIN_BEATS36=none leaves it out (the gallery's base).
     if (process.env.ALADDIN_BEATS36 !== "none") beats36Pattern(BEATS36_PICKED);
   });
 

@@ -3,15 +3,15 @@
 // Mixes: switch (one pick until bar 25, another from bar 25 on, where the laps get down to a beat), odd / even (two
 // picks at once on alternate rings), left / right (two picks on the halves of the circle) and layered (two picks on
 // top of each other on every ring), and the picks on their own.
-// Run it (npx ts-node src/songs/who-verse2-options.ts) to write ui/public/who_verse2-options.json.
+// Run it (npx ts-node src/songs/options/who-verse2-options.ts) to write ui/public/who_verse2-options.json.
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { Animation } from "../animation/animation";
-import { beats } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { addEffect } from "../effects/effect";
-import { DEFAULT_COLORING, paintColoring } from "./who-colorings";
+import { Animation } from "../../animation/animation";
+import { beats } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { addEffect } from "../../effects/effect";
+import { DEFAULT_COLORING, paintColoring } from "../who-colorings";
 import { ALL, FROM, OPTIONS as ROUND1, TO, floorOf, snakeLayer } from "./who-verse-options";
 
 const SET = "who_verse2";
@@ -87,7 +87,7 @@ export const verseMix = (name: string) => {
 };
 
 if (require.main === module) {
-  const root = path.join(__dirname, "..", "..");
+  const root = path.join(__dirname, "..", "..", "..");
   // The base: who.ts without its verse (WHO_VERSE=none).
   const basePath = path.join(root, "ui", "public", "who.base-verse2.sequence.json");
   execFileSync("npx", ["ts-node", "--transpile-only", "src/export-sequence.ts", "src/songs/who.ts", basePath],

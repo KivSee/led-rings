@@ -3,15 +3,15 @@
 // rings along rad, fading out in the stop) with a gentle, slow snake over it while the rings are lit in each part. The
 // rings are at full brightness, so the snake shades rather than lights: a soft shadow, a slight hue drift or a pale
 // shimmer, on a mapping, a lap every 3 or 6 beats, phased across the rings. The first card is the song as it is now.
-// Run it (npx ts-node src/songs/aladdin-bars5-snakes.ts) to write ui/public/aladdin_bars5_snake-options.json.
+// Run it (npx ts-node src/songs/options/aladdin-bars5-snakes.ts) to write ui/public/aladdin_bars5_snake-options.json.
 import * as fs from "fs";
 import * as path from "path";
-import { Animation } from "../animation/animation";
-import { beats, cycle } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { all } from "../objects/ring-elements";
-import { addEffect } from "../effects/effect";
-import { height, lap, side } from "../background-options";
+import { Animation } from "../../animation/animation";
+import { beats, cycle } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { all } from "../../objects/ring-elements";
+import { addEffect } from "../../effects/effect";
+import { height, lap, side } from "../../background-options";
 import { OPTIONS as COLORINGS, PART1, PART2, PART2_END, REVEALS, STOP, TO, FROM, optionEffects as coloringEffects, type Hue } from "./aladdin-bars5-options";
 
 const SET = "aladdin_bars5_snake";
@@ -84,12 +84,12 @@ const sequenceOf = (cb: () => void) => {
 
 if (require.main === module) {
   const toSec = (beat: number) => OFFSET_MS / 1000 + (beat * 60) / BPM;
-  const now = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "ui", "public", "aladdin.sequence.json"), "utf8")).sequence;
+  const now = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "ui", "public", "aladdin.sequence.json"), "utf8")).sequence;
   const options = [
     { name: "As it is now", category: "As it is now", tags: [], desc: "the song as it is now: the picked coloring, no snake", sequence: now },
     ...OPTIONS.map((o, i) => ({ name: o.name, category: o.category, tags: o.tags, desc: o.desc, sequence: sequenceOf(() => optionEffects(i)) })),
   ];
-  const out = path.join(__dirname, "..", "..", "ui", "public", `${SET}-options.json`);
+  const out = path.join(__dirname, "..", "..", "..", "ui", "public", `${SET}-options.json`);
   fs.writeFileSync(out, JSON.stringify({ loopSeconds: LENGTH, audio: "aladdin.wav", from: toSec(FROM), to: toSec(TO), options }));
   console.log(`Saved ${out}: ${options.length} options, playing ${toSec(FROM).toFixed(2)}-${toSec(TO).toFixed(2)} s`);
 }

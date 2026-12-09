@@ -903,6 +903,11 @@ class Devices:
             elif topic.startswith(MQTT_RFID_TOPIC + "/") and parts[-1] == "monitor":
                 self.things.setdefault(parts[-2], {"kind": "box"})["alive"] = bool(data.get("alive"))
 
+    def any_box_alive(self):
+        """True when at least one RFID box says it is alive (retained monitor topic; unknown counts as not)."""
+        with self.lock:
+            return any(d["kind"] == "box" and d.get("alive") is True for d in self.things.values())
+
     def view(self, now):
         """[{name, kind, state: on / off / quiet / unknown, fw, trig}], rings first, by number.
         quiet: says it is alive but its 5 s debug report stopped (DEVICE_QUIET_SECONDS)."""

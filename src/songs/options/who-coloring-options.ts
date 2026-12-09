@@ -2,13 +2,13 @@
 // (ui/background-gallery.html?set=who_coloring), which loops the song so far (beats 0-64: intro, build, hit) with
 // every coloring side by side, in time with the song; filter by palette or by layout. Each card is who.ts exported
 // with WHO_COLORING=<the coloring>, so the motion and the drums play on top as in the song.
-// Run it (npx ts-node src/songs/who-coloring-options.ts) to write ui/public/who_coloring-options.json.
+// Run it (npx ts-node src/songs/options/who-coloring-options.ts) to write ui/public/who_coloring-options.json.
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
-import { COLORINGS, DEFAULT_COLORING } from "./who-colorings";
+import { COLORINGS, DEFAULT_COLORING } from "../who-colorings";
 
 const SET = "who_coloring";
 // As in who.ts.
@@ -16,7 +16,7 @@ const BPM = 146, LENGTH = 168.07, OFFSET_MS = 1726;
 const PLAY_FROM = 0, PLAY_TO = 64;
 const PARALLEL = 8;
 
-const root = path.join(__dirname, "..", "..");
+const root = path.join(__dirname, "..", "..", "..");
 const run = promisify(execFile);
 const toSec = (beat: number) => OFFSET_MS / 1000 + (beat * 60) / BPM;
 

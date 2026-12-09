@@ -11,13 +11,13 @@ import { withSpeed } from "../background-options";
 import { optionEffects as background1 } from "../background-options";
 import { optionEffects as background2 } from "../background2-options";
 import { optionEffects as background3 } from "../background3-options";
-import { optionEffects as storyOption } from "./agent_story1-options";
+import { optionEffects as storyOption } from "./options/agent_story1-options";
 
 // The mission show's audios (scripts/rings_mission.py). Each plays through the trigger service as a song, so each
 // needs a sequence. The lengths are those of the audio files in ~/Music on the Pi (story1-4, mission, op_stages: the .mp3 mixes with music, 2.5 s intro and 3 s outro; the rest .wav), in ms. At 60 BPM a beat is a second.
 // - story1-4: like the backgrounds. Options starred in a background gallery, one after another with a short dip
 //   between them (as background.ts does), each story from another set or another part of one.
-// - mission, op_stages: like agent_story1/2, steady options from that gallery (src/songs/agent_story1-options.ts).
+// - mission, op_stages: like agent_story1/2, steady options from that gallery (src/songs/options/agent_story1-options.ts).
 //   mission is one option; op_stages (the stages of the operation) changes option 4 times.
 // - one_agent, two_agents, three_agents, clock_ticking, kivsee, join: dark, as agent1 (every ring gets a part with no effects; a thing without a
 //   part gets a 404 when it fetches the sequence, which the pendants show as their green idle dot).
