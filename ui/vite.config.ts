@@ -42,12 +42,12 @@ function quietSongSaves(): Plugin {
 /**
  * GET /api/gallery?part=<key>&op=meta, &op=build&indices=<i,j,…>&speed=&hit=&variation=, or
  * &op=overlay&indices=<overlays>&roles=<AAAB>&mix=<the part's picks, JSON>&used=<overlays used per block, JSON>: the option gallery's
- * data (ui/gallery.html). A worker running src/songs/shemesh-gallery-options.ts --serve builds the sequences on
+ * data (ui/gallery.html). A worker running src/songs/options/shemesh-gallery-options.ts --serve builds the sequences on
  * request; it is restarted when that file changes, so edits show on the next reload.
  */
 function galleryApi(): Plugin {
   const root = path.resolve(__dirname, '..')
-  const script = path.join(root, 'src/songs/shemesh-gallery-options.ts')
+  const script = path.join(root, 'src/songs/options/shemesh-gallery-options.ts')
   let worker: ChildProcess | null = null
   let workerMtime = 0
   let nextId = 1
@@ -83,7 +83,7 @@ function galleryApi(): Plugin {
     return w
   }
   // The candidates picked in the gallery, per part: saved for shemesh.ts.
-  const mixFile = path.join(root, 'src/songs/shemesh-gallery-mix.json')
+  const mixFile = path.join(root, 'src/songs/options/shemesh-gallery-mix.json')
   return {
     name: 'gallery-api',
     configureServer(server) {
@@ -106,12 +106,12 @@ function galleryApi(): Plugin {
       })
       // POST /api/background-picks?set=<n>, body: the options starred in the background gallery
       // (ui/background-gallery.html?set=<n>), saved for src/background.ts (set 1) or src/background<n>.ts; for a song's
-      // options (?set=<song>), to src/songs/<song>-picks.json.
+      // options (?set=<song>), to src/songs/options/<song>-picks.json.
       server.middlewares.use('/api/background-picks', (req, res) => {
         const set = new URL(req.url ?? '', 'http://localhost').searchParams.get('set') ?? '1'
         const file = /^\d+$/.test(set)
           ? (set === '1' ? 'src/background-picks.json' : `src/background${set}-picks.json`)
-          : /^[a-z0-9_]+$/.test(set) ? `src/songs/${set}-picks.json` : 'src/background-picks.json'
+          : /^[a-z0-9_]+$/.test(set) ? `src/songs/options/${set}-picks.json` : 'src/background-picks.json'
         let body = ''
         req.on('data', chunk => { body += chunk })
         req.on('end', () => {

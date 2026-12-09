@@ -4,16 +4,16 @@
 // part 2 (24-30). Each option splits the rings between the parts (a reveal: the part's rings come in over its 6
 // beats), colors them (one color for each part, from Aladdin's colors), moves them on the beat, and goes quiet in the
 // stop (black, holding dim and still, or fading out).
-// Run it (npx ts-node src/songs/aladdin-bars5-options.ts) to write ui/public/aladdin_bars5-options.json.
+// Run it (npx ts-node src/songs/options/aladdin-bars5-options.ts) to write ui/public/aladdin_bars5-options.json.
 import * as fs from "fs";
 import * as path from "path";
-import { Animation } from "../animation/animation";
-import { beats, cycle } from "../time/time";
-import { elements, segment } from "../objects/elements";
-import { all } from "../objects/ring-elements";
-import { constColor } from "../effects/coloring";
-import { addEffect } from "../effects/effect";
-import { height, lap, side } from "../background-options";
+import { Animation } from "../../animation/animation";
+import { beats, cycle } from "../../time/time";
+import { elements, segment } from "../../objects/elements";
+import { all } from "../../objects/ring-elements";
+import { constColor } from "../../effects/coloring";
+import { addEffect } from "../../effects/effect";
+import { height, lap, side } from "../../background-options";
 
 const SET = "aladdin_bars5";
 // As in aladdin.ts.
@@ -174,12 +174,12 @@ const sequenceOf = (cb: () => void) => {
 if (require.main === module) {
   // The part's time in the song, for the gallery to loop the audio over.
   const toSec = (beat: number) => OFFSET_MS / 1000 + (beat * 60) / BPM;
-  const now = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "ui", "public", "aladdin.sequence.json"), "utf8")).sequence;
+  const now = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "ui", "public", "aladdin.sequence.json"), "utf8")).sequence;
   const options = [
     { name: "As it is now", category: "As it is now", tags: [], desc: "the song as it is now (ui/public/aladdin.sequence.json)", sequence: now },
     ...OPTIONS.map((o, i) => ({ name: o.name, category: o.category, tags: o.tags, desc: o.desc, sequence: sequenceOf(() => optionEffects(i)) })),
   ];
-  const out = path.join(__dirname, "..", "..", "ui", "public", `${SET}-options.json`);
+  const out = path.join(__dirname, "..", "..", "..", "ui", "public", `${SET}-options.json`);
   fs.writeFileSync(out, JSON.stringify({ loopSeconds: LENGTH, audio: "aladdin.wav", from: toSec(FROM), to: toSec(TO), options }));
   console.log(`Saved ${out}: ${options.length} options, playing ${toSec(FROM).toFixed(2)}-${toSec(TO).toFixed(2)} s`);
 }

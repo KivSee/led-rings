@@ -5,17 +5,17 @@
 // a hit timing and a variation, when the gallery asks for it: the Vite dev server runs this file with --serve and
 // sends it requests (ui/vite.config.ts, /api/gallery). In chorus 3 every full option ends with the chorus' beat and
 // bar accents, as in the song.
-// Usage: npx ts-node src/songs/shemesh-gallery-options.ts (prints the parts and options; --serve for the gallery)
+// Usage: npx ts-node src/songs/options/shemesh-gallery-options.ts (prints the parts and options; --serve for the gallery)
 import * as fs from "fs";
 import * as path from "path";
-import { Animation } from "../animation/animation";
-import { beats, cycle, cycleBeats } from "../time/time";
-import { constColor } from "../effects/coloring";
-import { addEffect } from "../effects/effect";
-import { elements, segment } from "../objects/elements";
-import { all } from "../objects/ring-elements";
+import { Animation } from "../../animation/animation";
+import { beats, cycle, cycleBeats } from "../../time/time";
+import { constColor } from "../../effects/coloring";
+import { addEffect } from "../../effects/effect";
+import { elements, segment } from "../../objects/elements";
+import { all } from "../../objects/ring-elements";
 
-const song = JSON.parse(fs.readFileSync(path.join(__dirname, "shemesh.json"), "utf8")).song;
+const song = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "shemesh.json"), "utf8")).song;
 
 // The parts of the song with a gallery: the beats they span, the audio played around them, and their 4-bar blocks,
 // each of which can take a different option (a shorter last one).

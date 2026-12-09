@@ -3,7 +3,7 @@ import { PIXELS_PER_RING, renderRing, type HSV, type Sequence } from '../player/
 // Option Gallery: many options for a part of a song (each a full sequence over the part), grouped in categories and
 // played side by side in sync with the song's audio, so one can be picked for each block of the part. Every option
 // comes at a few speeds, hit timings (when the beat-level hits fall) and variations; the dev server builds the
-// sequences on request (/api/gallery, src/songs/shemesh-gallery-options.ts). "Your mix" plays the blocks with the
+// sequences on request (/api/gallery, src/songs/options/shemesh-gallery-options.ts). "Your mix" plays the blocks with the
 // candidates chosen for them, and the song as it is now (its exported sequence) for the others.
 // Open at /gallery.html?part=<key> (chorus3, party5) while `yarn ui` is running.
 
@@ -331,7 +331,7 @@ function saveSpeeds() {
 function showBlocks() {
   save('blocks', blockPick)
   save('overlays', ovBlocks)
-  // Also to the project (src/songs/shemesh-gallery-mix.json), for shemesh.ts: the picks by option name, and the
+  // Also to the project (src/songs/options/shemesh-gallery-mix.json), for shemesh.ts: the picks by option name, and the
   // overlay.
   const mix: Record<string, unknown> = mixOf()
   if (anyOverlays()) mix.overlay = {
