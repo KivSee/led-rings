@@ -4870,6 +4870,38 @@
    {
     "effect_config": {
      "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
      "end_time": 77327,
      "segments": "arc"
     },
@@ -4927,6 +4959,138 @@
       "linear": {
        "start": 1.0,
        "end": 0.2
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
       }
      }
     }
@@ -14007,6 +14171,170 @@
    },
    {
     "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "start_time": 80615,
      "end_time": 83903,
      "segments": "updown"
@@ -22749,6 +23077,38 @@
    {
     "effect_config": {
      "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
      "end_time": 77327,
      "segments": "arc"
     },
@@ -22806,6 +23166,138 @@
       "linear": {
        "start": 1.0,
        "end": 0.2
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
       }
      }
     }
@@ -32384,6 +32876,170 @@
    },
    {
     "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "start_time": 80615,
      "end_time": 83903,
      "segments": "updown"
@@ -40949,6 +41605,170 @@
         "linear": {
          "start": 1,
          "end": 0.45
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
         }
        }
       }
@@ -50048,6 +50868,170 @@
         "linear": {
          "start": 1,
          "end": 0.45
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
         }
        }
       }
@@ -59397,6 +60381,170 @@
    },
    {
     "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "start_time": 80615,
      "end_time": 83903,
      "segments": "updown"
@@ -67988,6 +69136,170 @@
         "linear": {
          "start": 1,
          "end": 0.45
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
         }
        }
       }
@@ -76665,6 +77977,38 @@
    {
     "effect_config": {
      "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
      "end_time": 77327,
      "segments": "arc"
     },
@@ -76722,6 +78066,138 @@
       "linear": {
        "start": 1.0,
        "end": 0.2
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
       }
      }
     }
@@ -85334,6 +86810,170 @@
         "linear": {
          "start": 1,
          "end": 0.45
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
         }
        }
       }
@@ -95020,6 +96660,38 @@
    {
     "effect_config": {
      "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
      "end_time": 77327,
      "segments": "arc"
     },
@@ -95077,6 +96749,138 @@
       "linear": {
        "start": 1.0,
        "end": 0.2
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
+        }
+       }
       }
      }
     }
@@ -103421,6 +105225,170 @@
         "linear": {
          "start": 1,
          "end": 0.45
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 74040,
+     "end_time": 83903,
+     "segments": "ind"
+    },
+    "snake_hue": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 11.998783454987835,
+       "funcToRepeat": {
+        "linear": {
+         "start": 0.0,
+         "end": 1.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     },
+     "cyclic": true,
+     "offset_factor": {
+      "linear": {
+       "start": 0.0,
+       "end": 0.12
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_brightness": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_increase": {
+      "linear": {
+       "start": 0.0,
+       "end": 1.0
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 77327,
+     "end_time": 83903,
+     "segments": "rand"
+    },
+    "snake_saturation": {
+     "head": {
+      "linear": {
+       "start": 0.0,
+       "end": 32.0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.08
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "linear": {
+       "start": 1.0,
+       "end": 0.3
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "start_time": 80615,
+     "end_time": 83903,
+     "segments": "rad"
+    },
+    "snake_brightness": {
+     "head": {
+      "repeat": {
+       "numberOfTimes": 4.0,
+       "funcToRepeat": {
+        "linear": {
+         "start": 1.0,
+         "end": 0.0
+        }
+       }
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.4
+      }
+     },
+     "cyclic": true,
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "half": {
+           "f1": {
+            "linear": {
+             "start": 1.0,
+             "end": 0.0
+            }
+           },
+           "f2": {
+            "const_value": {
+             "value": 0.0
+            }
+           }
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.0
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "half": {
+           "f1": {
+            "const_value": {
+             "value": 0.0
+            }
+           },
+           "f2": {
+            "linear": {
+             "start": 0.0,
+             "end": 1.0
+            }
+           }
+          }
+         }
         }
        }
       }
