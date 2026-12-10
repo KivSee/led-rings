@@ -5,7 +5,7 @@
   "effects": [
    {
     "effect_config": {
-     "end_time": 3355,
+     "end_time": 3091,
      "start_time": 1711,
      "segments": "all"
     },
@@ -19,7 +19,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
+     "end_time": 3091,
      "start_time": 1711,
      "segments": "rad"
     },
@@ -60,7 +60,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
+     "end_time": 3091,
      "start_time": 1711,
      "segments": "rad"
     },
@@ -101,7 +101,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
+     "end_time": 3091,
      "start_time": 1711,
      "segments": "rad"
     },
@@ -428,7 +428,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3149,
+     "end_time": 3091,
      "start_time": 3047,
      "segments": "centric"
     },
@@ -453,33 +453,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 3149,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.20833333333333318
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "all"
     },
     "const_color": {
@@ -492,8 +467,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "rad"
     },
     "position_hue": {
@@ -533,8 +508,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "rad"
     },
     "position_saturation": {
@@ -574,8 +549,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "rad"
     },
     "position_brightness": {
@@ -589,15 +564,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9211,
-     "start_time": 9108,
+     "end_time": 9725,
+     "start_time": 9651,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.7083333333333333
+       "value": 0.04166666666666652
       }
      },
      "mult_factor_decrease": {
@@ -608,142 +583,6 @@
      "tail_length": {
       "const_value": {
        "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9519,
-     "start_time": 9211,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.8749999999999999
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10547,
-     "start_time": 9725,
-     "segments": "all"
-    },
-    "const_color": {
-     "color": {
-      "hue": 0.99,
-      "sat": 1,
-      "val": 1
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10547,
-     "start_time": 9725,
-     "segments": "rad"
-    },
-    "position_hue": {
-     "offset_factor": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.07
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": -0.25
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10547,
-     "start_time": 9725,
-     "segments": "rad"
-    },
-    "position_saturation": {
-     "mult_factor_decrease": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 1
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.5
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10547,
-     "start_time": 9725,
-     "segments": "rad"
-    },
-    "position_brightness": {
-     "mult_factor_decrease": {
-      "linear": {
-       "end": 0.45,
-       "start": 1
       }
      }
     }
@@ -775,8 +614,119 @@
    },
    {
     "effect_config": {
+     "end_time": 10959,
+     "start_time": 10137,
+     "segments": "all"
+    },
+    "const_color": {
+     "color": {
+      "hue": 0.99,
+      "sat": 1,
+      "val": 1
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 10959,
+     "start_time": 10137,
+     "segments": "rad"
+    },
+    "position_hue": {
+     "offset_factor": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.07
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": -0.25
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 10959,
+     "start_time": 10137,
+     "segments": "rad"
+    },
+    "position_saturation": {
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 1
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.5
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 10959,
+     "start_time": 10137,
+     "segments": "rad"
+    },
+    "position_brightness": {
+     "mult_factor_decrease": {
+      "linear": {
+       "end": 0.45,
+       "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "end_time": 10341,
-     "start_time": 9930,
+     "start_time": 10137,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -800,7 +750,7 @@
    },
    {
     "effect_config": {
-     "end_time": 10547,
+     "end_time": 10752,
      "start_time": 10341,
      "segments": "centric"
     },
@@ -825,8 +775,33 @@
    },
    {
     "effect_config": {
+     "end_time": 10959,
+     "start_time": 10752,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.708333333333333
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "end_time": 11574,
-     "start_time": 10958,
+     "start_time": 11369,
      "segments": "all"
     },
     "const_color": {
@@ -840,7 +815,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10958,
+     "start_time": 11369,
      "segments": "rad"
     },
     "position_hue": {
@@ -881,7 +856,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10958,
+     "start_time": 11369,
      "segments": "rad"
     },
     "position_saturation": {
@@ -922,7 +897,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10958,
+     "start_time": 11369,
      "segments": "rad"
     },
     "position_brightness": {
@@ -936,33 +911,8 @@
    },
    {
     "effect_config": {
-     "end_time": 11163,
-     "start_time": 10958,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.708333333333333
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 11574,
-     "start_time": 11163,
+     "start_time": 11369,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -10093,8 +10043,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "all"
     },
     "const_color": {
@@ -10107,8 +10057,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_hue": {
@@ -10148,8 +10098,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_saturation": {
@@ -10189,8 +10139,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_brightness": {
@@ -10204,15 +10154,15 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3149,
+     "start_time": 3091,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.7083333333333331
+       "value": 0.04166666666666652
       }
      },
      "mult_factor_decrease": {
@@ -10229,7 +10179,32 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
+     "end_time": 3251,
+     "start_time": 3149,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9651,
      "start_time": 8286,
      "segments": "all"
     },
@@ -10243,7 +10218,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
+     "end_time": 9651,
      "start_time": 8286,
      "segments": "rad"
     },
@@ -10284,7 +10259,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
+     "end_time": 9651,
      "start_time": 8286,
      "segments": "rad"
     },
@@ -10325,7 +10300,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
+     "end_time": 9651,
      "start_time": 8286,
      "segments": "rad"
     },
@@ -10415,7 +10390,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
+     "end_time": 9211,
      "start_time": 9006,
      "segments": "centric"
     },
@@ -10440,8 +10415,33 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
+     "end_time": 9622,
+     "start_time": 9211,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.8749999999999999
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "all"
     },
     "const_color": {
@@ -10454,8 +10454,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "rad"
     },
     "position_hue": {
@@ -10495,8 +10495,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "rad"
     },
     "position_saturation": {
@@ -10536,8 +10536,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "rad"
     },
     "position_brightness": {
@@ -10551,40 +10551,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9622,
-     "start_time": 9519,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.8749999999999999
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9725,
-     "start_time": 9622,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.04166666666666652
+       "value": 0.7083333333333331
       }
      },
      "mult_factor_decrease": {
@@ -19662,8 +19637,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "all"
     },
     "const_color": {
@@ -19676,8 +19651,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_hue": {
@@ -19717,8 +19692,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_saturation": {
@@ -19758,8 +19733,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_brightness": {
@@ -19767,6 +19742,56 @@
       "linear": {
        "end": 0.45,
        "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3355,
+     "start_time": 3251,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3766,
+     "start_time": 3355,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.7083333333333331
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
       }
      }
     }
@@ -19798,8 +19823,58 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 4588,
+     "start_time": 4177,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.708333333333333
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 4871,
+     "start_time": 4588,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333304
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "all"
     },
     "const_color": {
@@ -19812,8 +19887,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "rad"
     },
     "position_hue": {
@@ -19853,8 +19928,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "rad"
     },
     "position_saturation": {
@@ -19894,8 +19969,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "rad"
     },
     "position_brightness": {
@@ -19909,15 +19984,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9622,
-     "start_time": 9314,
+     "end_time": 9930,
+     "start_time": 9811,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.8749999999999999
+       "value": 0.20833333333333318
       }
      },
      "mult_factor_decrease": {
@@ -19934,143 +20009,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9622,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.04166666666666652
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10752,
-     "start_time": 9930,
-     "segments": "all"
-    },
-    "const_color": {
-     "color": {
-      "hue": 0.99,
-      "sat": 1,
-      "val": 1
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10752,
-     "start_time": 9930,
-     "segments": "rad"
-    },
-    "position_hue": {
-     "offset_factor": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.07
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": -0.25
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10752,
-     "start_time": 9930,
-     "segments": "rad"
-    },
-    "position_saturation": {
-     "mult_factor_decrease": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 1
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.5
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10752,
-     "start_time": 9930,
-     "segments": "rad"
-    },
-    "position_brightness": {
-     "mult_factor_decrease": {
-      "linear": {
-       "end": 0.45,
-       "start": 1
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10341,
+     "end_time": 10137,
      "start_time": 9930,
      "segments": "centric"
     },
@@ -20095,8 +20034,119 @@
    },
    {
     "effect_config": {
+     "end_time": 11164,
+     "start_time": 10342,
+     "segments": "all"
+    },
+    "const_color": {
+     "color": {
+      "hue": 0.99,
+      "sat": 1,
+      "val": 1
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11164,
+     "start_time": 10342,
+     "segments": "rad"
+    },
+    "position_hue": {
+     "offset_factor": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.07
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": -0.25
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11164,
+     "start_time": 10342,
+     "segments": "rad"
+    },
+    "position_saturation": {
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 1
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.5
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11164,
+     "start_time": 10342,
+     "segments": "rad"
+    },
+    "position_brightness": {
+     "mult_factor_decrease": {
+      "linear": {
+       "end": 0.45,
+       "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "end_time": 10752,
-     "start_time": 10341,
+     "start_time": 10342,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -20104,6 +20154,31 @@
      "head": {
       "const_value": {
        "value": 0.20833333333333304
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11163,
+     "start_time": 10752,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.708333333333333
       }
      },
      "mult_factor_decrease": {
@@ -28296,8 +28371,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2122,
+     "end_time": 3091,
+     "start_time": 1931,
      "segments": "all"
     },
     "const_color": {
@@ -28310,8 +28385,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2122,
+     "end_time": 3091,
+     "start_time": 1931,
      "segments": "rad"
     },
     "position_hue": {
@@ -28351,8 +28426,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2122,
+     "end_time": 3091,
+     "start_time": 1931,
      "segments": "rad"
     },
     "position_saturation": {
@@ -28392,8 +28467,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2122,
+     "end_time": 3091,
+     "start_time": 1931,
      "segments": "rad"
     },
     "position_brightness": {
@@ -28408,7 +28483,7 @@
    {
     "effect_config": {
      "end_time": 2225,
-     "start_time": 2122,
+     "start_time": 1931,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -28507,7 +28582,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3149,
+     "end_time": 3091,
      "start_time": 3047,
      "segments": "centric"
     },
@@ -28532,33 +28607,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 3149,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.20833333333333318
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "all"
     },
     "const_color": {
@@ -28572,7 +28622,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_hue": {
@@ -28613,7 +28663,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_saturation": {
@@ -28654,7 +28704,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_brightness": {
@@ -28668,33 +28718,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4588,
-     "start_time": 4177,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.708333333333333
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 4999,
-     "start_time": 4588,
+     "start_time": 4871,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -28718,8 +28743,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10547,
-     "start_time": 10136,
+     "end_time": 10959,
+     "start_time": 10548,
      "segments": "all"
     },
     "const_color": {
@@ -28732,8 +28757,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10547,
-     "start_time": 10136,
+     "end_time": 10959,
+     "start_time": 10548,
      "segments": "rad"
     },
     "position_hue": {
@@ -28773,8 +28798,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10547,
-     "start_time": 10136,
+     "end_time": 10959,
+     "start_time": 10548,
      "segments": "rad"
     },
     "position_saturation": {
@@ -28814,8 +28839,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10547,
-     "start_time": 10136,
+     "end_time": 10959,
+     "start_time": 10548,
      "segments": "rad"
     },
     "position_brightness": {
@@ -28829,33 +28854,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10341,
-     "start_time": 10136,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.7083333333333331
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10547,
-     "start_time": 10341,
+     "end_time": 10752,
+     "start_time": 10548,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -28879,119 +28879,8 @@
    },
    {
     "effect_config": {
-     "end_time": 11574,
-     "start_time": 10958,
-     "segments": "all"
-    },
-    "const_color": {
-     "color": {
-      "hue": 0.99,
-      "sat": 1,
-      "val": 1
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10958,
-     "segments": "rad"
-    },
-    "position_hue": {
-     "offset_factor": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.07
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": -0.25
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10958,
-     "segments": "rad"
-    },
-    "position_saturation": {
-     "mult_factor_decrease": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 1
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.5
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10958,
-     "segments": "rad"
-    },
-    "position_brightness": {
-     "mult_factor_decrease": {
-      "linear": {
-       "end": 0.45,
-       "start": 1
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11163,
-     "start_time": 10958,
+     "end_time": 10959,
+     "start_time": 10752,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -29016,7 +28905,118 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 11163,
+     "start_time": 11369,
+     "segments": "all"
+    },
+    "const_color": {
+     "color": {
+      "hue": 0.99,
+      "sat": 1,
+      "val": 1
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11369,
+     "segments": "rad"
+    },
+    "position_hue": {
+     "offset_factor": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.07
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": -0.25
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11369,
+     "segments": "rad"
+    },
+    "position_saturation": {
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 1
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.5
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11369,
+     "segments": "rad"
+    },
+    "position_brightness": {
+     "mult_factor_decrease": {
+      "linear": {
+       "end": 0.45,
+       "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11369,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -38187,8 +38187,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "all"
     },
     "const_color": {
@@ -38201,8 +38201,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_hue": {
@@ -38242,8 +38242,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_saturation": {
@@ -38283,8 +38283,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_brightness": {
@@ -38298,15 +38298,40 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3149,
+     "start_time": 3091,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.7083333333333331
+       "value": 0.04166666666666652
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3251,
+     "start_time": 3149,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
       }
      },
      "mult_factor_decrease": {
@@ -38324,7 +38349,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "all"
     },
     "const_color": {
@@ -38338,7 +38363,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_hue": {
@@ -38379,7 +38404,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_saturation": {
@@ -38420,7 +38445,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_brightness": {
@@ -38434,33 +38459,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4588,
-     "start_time": 4177,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.708333333333333
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 4999,
-     "start_time": 4588,
+     "start_time": 4871,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -38485,7 +38485,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10752,
+     "start_time": 11164,
      "segments": "all"
     },
     "const_color": {
@@ -38499,7 +38499,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10752,
+     "start_time": 11164,
      "segments": "rad"
     },
     "position_hue": {
@@ -38540,7 +38540,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10752,
+     "start_time": 11164,
      "segments": "rad"
     },
     "position_saturation": {
@@ -38581,7 +38581,7 @@
    {
     "effect_config": {
      "end_time": 11574,
-     "start_time": 10752,
+     "start_time": 11164,
      "segments": "rad"
     },
     "position_brightness": {
@@ -38595,33 +38595,8 @@
    },
    {
     "effect_config": {
-     "end_time": 11163,
-     "start_time": 10752,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.708333333333333
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 11574,
-     "start_time": 11163,
+     "start_time": 11164,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -47017,8 +46992,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "all"
     },
     "const_color": {
@@ -47031,8 +47006,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_hue": {
@@ -47072,8 +47047,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_saturation": {
@@ -47113,8 +47088,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_brightness": {
@@ -47128,8 +47103,108 @@
    },
    {
     "effect_config": {
+     "end_time": 3355,
+     "start_time": 3251,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3766,
+     "start_time": 3355,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.7083333333333331
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "end_time": 4177,
      "start_time": 3766,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333304
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 4588,
+     "start_time": 4177,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.708333333333333
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 4871,
+     "start_time": 4588,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -47193,8 +47268,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "all"
     },
     "const_color": {
@@ -47207,8 +47282,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "rad"
     },
     "position_hue": {
@@ -47248,8 +47323,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "rad"
     },
     "position_saturation": {
@@ -47289,8 +47364,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9314,
+     "end_time": 10137,
+     "start_time": 9811,
      "segments": "rad"
     },
     "position_brightness": {
@@ -47304,15 +47379,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9622,
-     "start_time": 9314,
+     "end_time": 9930,
+     "start_time": 9811,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.8749999999999999
+       "value": 0.20833333333333318
       }
      },
      "mult_factor_decrease": {
@@ -47329,15 +47404,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9622,
+     "end_time": 10137,
+     "start_time": 9930,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.04166666666666652
+       "value": 0.7083333333333331
       }
      },
      "mult_factor_decrease": {
@@ -56271,8 +56346,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2533,
+     "end_time": 3091,
+     "start_time": 2191,
      "segments": "all"
     },
     "const_color": {
@@ -56285,8 +56360,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2533,
+     "end_time": 3091,
+     "start_time": 2191,
      "segments": "rad"
     },
     "position_hue": {
@@ -56326,8 +56401,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2533,
+     "end_time": 3091,
+     "start_time": 2191,
      "segments": "rad"
     },
     "position_saturation": {
@@ -56367,8 +56442,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2533,
+     "end_time": 3091,
+     "start_time": 2191,
      "segments": "rad"
     },
     "position_brightness": {
@@ -56382,8 +56457,33 @@
    },
    {
     "effect_config": {
+     "end_time": 2430,
+     "start_time": 2225,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.5416666666666666
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "end_time": 2636,
-     "start_time": 2533,
+     "start_time": 2430,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -56432,7 +56532,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3149,
+     "end_time": 3091,
      "start_time": 3047,
      "segments": "centric"
     },
@@ -56457,33 +56557,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 3149,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.20833333333333318
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "all"
     },
     "const_color": {
@@ -56497,7 +56572,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_hue": {
@@ -56538,7 +56613,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_saturation": {
@@ -56579,7 +56654,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 4177,
+     "start_time": 4871,
      "segments": "rad"
     },
     "position_brightness": {
@@ -56593,33 +56668,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4588,
-     "start_time": 4177,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.708333333333333
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 4999,
-     "start_time": 4588,
+     "start_time": 4871,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -56643,8 +56693,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 11369,
+     "start_time": 10959,
      "segments": "all"
     },
     "const_color": {
@@ -56657,8 +56707,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 11369,
+     "start_time": 10959,
      "segments": "rad"
     },
     "position_hue": {
@@ -56698,8 +56748,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 11369,
+     "start_time": 10959,
      "segments": "rad"
     },
     "position_saturation": {
@@ -56739,8 +56789,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 11369,
+     "start_time": 10959,
      "segments": "rad"
     },
     "position_brightness": {
@@ -56754,15 +56804,15 @@
    },
    {
     "effect_config": {
-     "end_time": 10752,
-     "start_time": 10547,
+     "end_time": 11163,
+     "start_time": 10959,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.20833333333333304
+       "value": 0.708333333333333
       }
      },
      "mult_factor_decrease": {
@@ -56779,15 +56829,15 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10752,
+     "end_time": 11369,
+     "start_time": 11163,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.708333333333333
+       "value": 0.20833333333333304
       }
      },
      "mult_factor_decrease": {
@@ -65722,8 +65772,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "all"
     },
     "const_color": {
@@ -65736,8 +65786,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_hue": {
@@ -65777,8 +65827,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_saturation": {
@@ -65818,8 +65868,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_brightness": {
@@ -65833,15 +65883,15 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3149,
+     "start_time": 3091,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.7083333333333331
+       "value": 0.04166666666666652
       }
      },
      "mult_factor_decrease": {
@@ -65858,8 +65908,33 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 3251,
+     "start_time": 3149,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "all"
     },
     "const_color": {
@@ -65872,8 +65947,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "rad"
     },
     "position_hue": {
@@ -65913,8 +65988,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "rad"
     },
     "position_saturation": {
@@ -65954,8 +66029,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9108,
+     "end_time": 9931,
+     "start_time": 9651,
      "segments": "rad"
     },
     "position_brightness": {
@@ -65969,15 +66044,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9211,
-     "start_time": 9108,
+     "end_time": 9725,
+     "start_time": 9651,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.7083333333333333
+       "value": 0.04166666666666652
       }
      },
      "mult_factor_decrease": {
@@ -65994,15 +66069,15 @@
    },
    {
     "effect_config": {
-     "end_time": 9519,
-     "start_time": 9211,
+     "end_time": 9930,
+     "start_time": 9725,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.8749999999999999
+       "value": 0.20833333333333318
       }
      },
      "mult_factor_decrease": {
@@ -74635,8 +74710,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "all"
     },
     "const_color": {
@@ -74649,8 +74724,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_hue": {
@@ -74690,8 +74765,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_saturation": {
@@ -74731,8 +74806,8 @@
    },
    {
     "effect_config": {
-     "end_time": 4177,
-     "start_time": 3766,
+     "end_time": 4871,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_brightness": {
@@ -74740,6 +74815,56 @@
       "linear": {
        "end": 0.45,
        "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3355,
+     "start_time": 3251,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3766,
+     "start_time": 3355,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.7083333333333331
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
       }
      }
     }
@@ -74771,305 +74896,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9314,
-     "start_time": 8903,
-     "segments": "all"
-    },
-    "const_color": {
-     "color": {
-      "hue": 0.99,
-      "sat": 1,
-      "val": 1
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9314,
-     "start_time": 8903,
-     "segments": "rad"
-    },
-    "position_hue": {
-     "offset_factor": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.07
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": -0.25
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9314,
-     "start_time": 8903,
-     "segments": "rad"
-    },
-    "position_saturation": {
-     "mult_factor_decrease": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 1
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.5
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9314,
-     "start_time": 8903,
-     "segments": "rad"
-    },
-    "position_brightness": {
-     "mult_factor_decrease": {
-      "linear": {
-       "end": 0.45,
-       "start": 1
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9006,
-     "start_time": 8903,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.5416666666666666
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9211,
-     "start_time": 9006,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.7083333333333333
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9314,
-     "start_time": 9211,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.8749999999999999
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10752,
-     "segments": "all"
-    },
-    "const_color": {
-     "color": {
-      "hue": 0.99,
-      "sat": 1,
-      "val": 1
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10752,
-     "segments": "rad"
-    },
-    "position_hue": {
-     "offset_factor": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.07
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": -0.25
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10752,
-     "segments": "rad"
-    },
-    "position_saturation": {
-     "mult_factor_decrease": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 1
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.5
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11574,
-     "start_time": 10752,
-     "segments": "rad"
-    },
-    "position_brightness": {
-     "mult_factor_decrease": {
-      "linear": {
-       "end": 0.45,
-       "start": 1
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 11163,
-     "start_time": 10752,
+     "end_time": 4588,
+     "start_time": 4177,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -75093,8 +74921,330 @@
    },
    {
     "effect_config": {
+     "end_time": 4871,
+     "start_time": 4588,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333304
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9811,
+     "start_time": 9271,
+     "segments": "all"
+    },
+    "const_color": {
+     "color": {
+      "hue": 0.99,
+      "sat": 1,
+      "val": 1
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9811,
+     "start_time": 9271,
+     "segments": "rad"
+    },
+    "position_hue": {
+     "offset_factor": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.07
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": -0.25
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9811,
+     "start_time": 9271,
+     "segments": "rad"
+    },
+    "position_saturation": {
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 1
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.5
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9811,
+     "start_time": 9271,
+     "segments": "rad"
+    },
+    "position_brightness": {
+     "mult_factor_decrease": {
+      "linear": {
+       "end": 0.45,
+       "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9622,
+     "start_time": 9271,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.8749999999999999
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9725,
+     "start_time": 9622,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.04166666666666652
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9811,
+     "start_time": 9725,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
      "end_time": 11574,
-     "start_time": 11163,
+     "start_time": 11164,
+     "segments": "all"
+    },
+    "const_color": {
+     "color": {
+      "hue": 0.99,
+      "sat": 1,
+      "val": 1
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11164,
+     "segments": "rad"
+    },
+    "position_hue": {
+     "offset_factor": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.07
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": -0.25
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11164,
+     "segments": "rad"
+    },
+    "position_saturation": {
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 1
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.5
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11164,
+     "segments": "rad"
+    },
+    "position_brightness": {
+     "mult_factor_decrease": {
+      "linear": {
+       "end": 0.45,
+       "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11574,
+     "start_time": 11164,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -83226,8 +83376,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "all"
     },
     "const_color": {
@@ -83240,8 +83390,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_hue": {
@@ -83281,8 +83431,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_saturation": {
@@ -83322,8 +83472,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3251,
+     "start_time": 3091,
      "segments": "rad"
     },
     "position_brightness": {
@@ -83337,15 +83487,40 @@
    },
    {
     "effect_config": {
-     "end_time": 3766,
-     "start_time": 3355,
+     "end_time": 3149,
+     "start_time": 3091,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.7083333333333331
+       "value": 0.04166666666666652
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3251,
+     "start_time": 3149,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
       }
      },
      "mult_factor_decrease": {
@@ -83402,8 +83577,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9314,
-     "start_time": 8492,
+     "end_time": 9811,
+     "start_time": 8451,
      "segments": "all"
     },
     "const_color": {
@@ -83416,8 +83591,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9314,
-     "start_time": 8492,
+     "end_time": 9811,
+     "start_time": 8451,
      "segments": "rad"
     },
     "position_hue": {
@@ -83457,8 +83632,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9314,
-     "start_time": 8492,
+     "end_time": 9811,
+     "start_time": 8451,
      "segments": "rad"
     },
     "position_saturation": {
@@ -83498,8 +83673,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9314,
-     "start_time": 8492,
+     "end_time": 9811,
+     "start_time": 8451,
      "segments": "rad"
     },
     "position_brightness": {
@@ -83507,6 +83682,31 @@
       "linear": {
        "end": 0.45,
        "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 8492,
+     "start_time": 8451,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333331
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
       }
      }
     }
@@ -83588,7 +83788,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9314,
+     "end_time": 9622,
      "start_time": 9211,
      "segments": "centric"
     },
@@ -83597,6 +83797,56 @@
      "head": {
       "const_value": {
        "value": 0.8749999999999999
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9725,
+     "start_time": 9622,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.04166666666666652
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 9811,
+     "start_time": 9725,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
       }
      },
      "mult_factor_decrease": {
@@ -92214,7 +92464,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 3766,
+     "start_time": 3251,
      "segments": "all"
     },
     "const_color": {
@@ -92228,7 +92478,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 3766,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_hue": {
@@ -92269,7 +92519,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 3766,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_saturation": {
@@ -92310,7 +92560,7 @@
    {
     "effect_config": {
      "end_time": 4999,
-     "start_time": 3766,
+     "start_time": 3251,
      "segments": "rad"
     },
     "position_brightness": {
@@ -92318,6 +92568,56 @@
       "linear": {
        "end": 0.45,
        "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3355,
+     "start_time": 3251,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333318
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 3766,
+     "start_time": 3355,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.7083333333333331
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
       }
      }
     }
@@ -92399,8 +92699,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
-     "start_time": 8697,
+     "end_time": 9651,
+     "start_time": 8791,
      "segments": "all"
     },
     "const_color": {
@@ -92413,8 +92713,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
-     "start_time": 8697,
+     "end_time": 9651,
+     "start_time": 8791,
      "segments": "rad"
     },
     "position_hue": {
@@ -92454,8 +92754,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
-     "start_time": 8697,
+     "end_time": 9651,
+     "start_time": 8791,
      "segments": "rad"
     },
     "position_saturation": {
@@ -92495,8 +92795,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
-     "start_time": 8697,
+     "end_time": 9651,
+     "start_time": 8791,
      "segments": "rad"
     },
     "position_brightness": {
@@ -92504,31 +92804,6 @@
       "linear": {
        "end": 0.45,
        "start": 1
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 8800,
-     "start_time": 8697,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.375
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
       }
      }
     }
@@ -92560,7 +92835,7 @@
    },
    {
     "effect_config": {
-     "end_time": 9108,
+     "end_time": 9211,
      "start_time": 9006,
      "segments": "centric"
     },
@@ -92585,119 +92860,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
-     "segments": "all"
-    },
-    "const_color": {
-     "color": {
-      "hue": 0.99,
-      "sat": 1,
-      "val": 1
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
-     "segments": "rad"
-    },
-    "position_hue": {
-     "offset_factor": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.07
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 0.0
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": -0.25
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
-     "segments": "rad"
-    },
-    "position_saturation": {
-     "mult_factor_decrease": {
-      "half": {
-       "f1": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 1
-          }
-         }
-        }
-       },
-       "f2": {
-        "half": {
-         "f1": {
-          "const_value": {
-           "value": 1
-          }
-         },
-         "f2": {
-          "const_value": {
-           "value": 0.5
-          }
-         }
-        }
-       }
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 9725,
-     "start_time": 9519,
-     "segments": "rad"
-    },
-    "position_brightness": {
-     "mult_factor_decrease": {
-      "linear": {
-       "end": 0.45,
-       "start": 1
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
      "end_time": 9622,
-     "start_time": 9519,
+     "start_time": 9211,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -92721,33 +92885,8 @@
    },
    {
     "effect_config": {
-     "end_time": 9725,
-     "start_time": 9622,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.04166666666666652
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "all"
     },
     "const_color": {
@@ -92760,8 +92899,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "rad"
     },
     "position_hue": {
@@ -92801,8 +92940,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "rad"
     },
     "position_saturation": {
@@ -92842,8 +92981,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10547,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "rad"
     },
     "position_brightness": {
@@ -92857,15 +92996,15 @@
    },
    {
     "effect_config": {
-     "end_time": 10752,
-     "start_time": 10547,
+     "end_time": 10137,
+     "start_time": 9931,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.20833333333333304
+       "value": 0.7083333333333331
       }
      },
      "mult_factor_decrease": {
@@ -92882,8 +93021,119 @@
    },
    {
     "effect_config": {
-     "end_time": 10958,
-     "start_time": 10752,
+     "end_time": 11369,
+     "start_time": 10959,
+     "segments": "all"
+    },
+    "const_color": {
+     "color": {
+      "hue": 0.99,
+      "sat": 1,
+      "val": 1
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11369,
+     "start_time": 10959,
+     "segments": "rad"
+    },
+    "position_hue": {
+     "offset_factor": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.07
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 0.0
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": -0.25
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11369,
+     "start_time": 10959,
+     "segments": "rad"
+    },
+    "position_saturation": {
+     "mult_factor_decrease": {
+      "half": {
+       "f1": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 1
+          }
+         }
+        }
+       },
+       "f2": {
+        "half": {
+         "f1": {
+          "const_value": {
+           "value": 1
+          }
+         },
+         "f2": {
+          "const_value": {
+           "value": 0.5
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11369,
+     "start_time": 10959,
+     "segments": "rad"
+    },
+    "position_brightness": {
+     "mult_factor_decrease": {
+      "linear": {
+       "end": 0.45,
+       "start": 1
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11163,
+     "start_time": 10959,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -92891,6 +93141,31 @@
      "head": {
       "const_value": {
        "value": 0.708333333333333
+      }
+     },
+     "mult_factor_decrease": {
+      "const_value": {
+       "value": 0
+      }
+     },
+     "tail_length": {
+      "const_value": {
+       "value": 0.5
+      }
+     }
+    }
+   },
+   {
+    "effect_config": {
+     "end_time": 11369,
+     "start_time": 11163,
+     "segments": "centric"
+    },
+    "snake_brightness": {
+     "cyclic": true,
+     "head": {
+      "const_value": {
+       "value": 0.20833333333333304
       }
      },
      "mult_factor_decrease": {
@@ -101913,8 +102188,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2944,
+     "end_time": 3091,
+     "start_time": 2731,
      "segments": "all"
     },
     "const_color": {
@@ -101927,8 +102202,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2944,
+     "end_time": 3091,
+     "start_time": 2731,
      "segments": "rad"
     },
     "position_hue": {
@@ -101968,8 +102243,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2944,
+     "end_time": 3091,
+     "start_time": 2731,
      "segments": "rad"
     },
     "position_saturation": {
@@ -102009,8 +102284,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 2944,
+     "end_time": 3091,
+     "start_time": 2731,
      "segments": "rad"
     },
     "position_brightness": {
@@ -102025,7 +102300,7 @@
    {
     "effect_config": {
      "end_time": 3047,
-     "start_time": 2944,
+     "start_time": 2731,
      "segments": "centric"
     },
     "snake_brightness": {
@@ -102049,7 +102324,7 @@
    },
    {
     "effect_config": {
-     "end_time": 3149,
+     "end_time": 3091,
      "start_time": 3047,
      "segments": "centric"
     },
@@ -102074,33 +102349,8 @@
    },
    {
     "effect_config": {
-     "end_time": 3355,
-     "start_time": 3149,
-     "segments": "centric"
-    },
-    "snake_brightness": {
-     "cyclic": true,
-     "head": {
-      "const_value": {
-       "value": 0.20833333333333318
-      }
-     },
-     "mult_factor_decrease": {
-      "const_value": {
-       "value": 0
-      }
-     },
-     "tail_length": {
-      "const_value": {
-       "value": 0.5
-      }
-     }
-    }
-   },
-   {
-    "effect_config": {
-     "end_time": 10752,
-     "start_time": 10341,
+     "end_time": 11164,
+     "start_time": 10753,
      "segments": "all"
     },
     "const_color": {
@@ -102113,8 +102363,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10752,
-     "start_time": 10341,
+     "end_time": 11164,
+     "start_time": 10753,
      "segments": "rad"
     },
     "position_hue": {
@@ -102154,8 +102404,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10752,
-     "start_time": 10341,
+     "end_time": 11164,
+     "start_time": 10753,
      "segments": "rad"
     },
     "position_saturation": {
@@ -102195,8 +102445,8 @@
    },
    {
     "effect_config": {
-     "end_time": 10752,
-     "start_time": 10341,
+     "end_time": 11164,
+     "start_time": 10753,
      "segments": "rad"
     },
     "position_brightness": {
@@ -102210,15 +102460,15 @@
    },
    {
     "effect_config": {
-     "end_time": 10752,
-     "start_time": 10341,
+     "end_time": 11163,
+     "start_time": 10753,
      "segments": "centric"
     },
     "snake_brightness": {
      "cyclic": true,
      "head": {
       "const_value": {
-       "value": 0.20833333333333304
+       "value": 0.708333333333333
       }
      },
      "mult_factor_decrease": {
