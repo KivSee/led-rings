@@ -5,6 +5,36 @@ Song TS (`src/songs/<name>.ts`, generated from `<name>.json` by the editor) → 
 → protobuf → ESP32 rings (kivsee-render). The C++ renderer applies effects in order: later effects overwrite earlier ones.
 `ui/src/player/render.ts` (Sequence Player) matches the renderer exactly; trust it over the editor's effect preview.
 
+## Start in `agentic/`
+Before you design or change a song's light show, read `agentic/README.md`. `agentic/` holds the tools and notes
+agents use for the music and its visualization:
+- **The music:** each song's sections, beats, drum hits and energy, queried with `songcues SONG [RANGE]`. Beat
+  numbers are the song file's own. One grid per song: the one in its song file, agreed with the user; never
+  a grid songcues or another model tracked. A song that isn't there yet: extract it on that grid
+  (`agentic/music_analysis/README.md`, "Add a song"); no agreed grid yet, or songcues says bar 1 is unsure: ask
+  the user.
+- **Light on the beat:** `agentic/beat_sync/README.md` (cycle / cycleBeats, pulse recipes, LED traps). Amir's layer
+  docs in `docs/` are the authority on how the layers work.
+- **How to add a tool:** your tool goes in `agentic/<tool>/` with a README, and gets a row in `agentic/README.md`'s
+  table in the same commit. It uses the shared call signature: whole song or one window (`drop_2`,
+  `bars 9-16`, `beats 280-392`, `30-45`), and `--json`.
+Hand section maps (below, or a lab section's marks) win over the automatic parts.
+
+## UI pages
+`yarn ui` serves them all at `http://localhost:5173`:
+- `/`: the Timeline editor (Oren). It edits a song's timeframes and presets in `src/songs/<name>.json`, generates
+  the `.ts` file, and sends the sequence to the Pi (Send Sequence, Live mode).
+- `/lab.html?song=&from=&to=&name=`: the Section Lab (Oren). It loops one section, compares option cards and mixes
+  them; "Copy for song" gives the section's recipe. Workflow below.
+- `/player.html?song=`: the Sequence Player (Amir). It plays the audio and draws exactly what the rings render.
+  Check a song here.
+- `/gallery.html?part=`: the Option Gallery (Amir). It shows options for one part of a song in sync with the audio;
+  pick one per block, and "Your mix" plays the picks.
+- `/background-gallery.html?set=<song>`: the Background Gallery (Amir). Each option of a set loops on a card.
+  The user stars options, and the stars are saved to `src/songs/options/<song>-picks.json`. The agent writes the
+  options (`src/songs/options/<song>-options.ts`) and builds from the picks.
+- `/sync.html?song=`: Song Sync (Amir). It plays a song over its beat grid, to check timing.
+
 ## Safety
 - Running `src/songs/*.ts` PUTs to the real sequence service on the Pi. Ask before sending anything to the Pi.
   To compile locally: `npx ts-node src/export-sequence.ts src/songs/<name>.ts [out.json]`. This writes
